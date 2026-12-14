@@ -1,0 +1,314 @@
+/* Code, diagrams and pictures inside a reply (components/RichBlocks.tsx). */
+
+:root {
+  --code-bg: #131313;
+  --code-head: #1b1b1b;
+  --code-fg: #e4e4e4;
+  --tok-comment: #7d8590;
+  --tok-keyword: #ff7b9c;
+  --tok-string: #8bd49c;
+  --tok-number: #f0b36a;
+  --tok-title: #6cb6ff;
+  --tok-type: #7ee0d6;
+  --tok-attr: #d2a8ff;
+  --tok-meta: #9aa7b8;
+  --tok-add: #8bd49c;
+  --tok-add-bg: rgba(63, 185, 80, 0.14);
+  --tok-del: #ff8f8f;
+  --tok-del-bg: rgba(248, 81, 73, 0.14);
+  --stage-bg: #f6f7f9;
+}
+:root[data-theme='light'] {
+  --code-bg: #f6f7f9;
+  --code-head: #eceef2;
+  --code-fg: #24292f;
+  --tok-comment: #6a737d;
+  --tok-keyword: #cf222e;
+  --tok-string: #0a6c36;
+  --tok-number: #a35200;
+  --tok-title: #0550ae;
+  --tok-type: #00756b;
+  --tok-attr: #7a3fc4;
+  --tok-meta: #57606a;
+  --tok-add: #116329;
+  --tok-add-bg: rgba(46, 160, 67, 0.15);
+  --tok-del: #b3261e;
+  --tok-del-bg: rgba(248, 81, 73, 0.12);
+  --stage-bg: #ffffff;
+}
+
+.rich-block {
+  margin: 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  overflow: hidden;
+  color: var(--code-fg);
+}
+.rich-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 6px 3px 12px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+.rich-label {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.rich-note {
+  font-style: italic;
+  opacity: 0.85;
+}
+.rich-spacer {
+  flex: 1;
+}
+.rich-btn {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.rich-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+  border-color: var(--border);
+}
+.rich-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Beats ".markdown pre": the block draws its own frame. */
+.markdown .rich-block pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.app .rich-block pre code.hljs,
+.md-reader .rich-block pre code.hljs {
+  display: block;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: var(--code-fg);
+  font-size: 12px;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+}
+
+/* Colours: highlight.js class names. */
+.hljs-comment,
+.hljs-quote {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-name,
+.hljs-section {
+  color: var(--tok-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+  color: var(--tok-string);
+}
+.hljs-number,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-link {
+  color: var(--tok-number);
+}
+.hljs-title,
+.hljs-function,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--tok-title);
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: var(--tok-type);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-params {
+  color: var(--tok-attr);
+}
+.hljs-meta,
+.hljs-subst,
+.hljs-punctuation {
+  color: var(--tok-meta);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}
+.hljs-addition {
+  background: var(--tok-add-bg);
+  color: var(--tok-add);
+}
+.hljs-deletion {
+  background: var(--tok-del-bg);
+  color: var(--tok-del);
+}
+
+/* Diagrams and pictures */
+.rich-stage {
+  display: flex;
+  justify-content: center;
+  padding: 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.rich-stage-svg {
+  background:
+    conic-gradient(var(--c-128-128-128-120) 25%, transparent 0 50%, var(--c-128-128-128-120) 0 75%, transparent 0) 0 0 / 16px 16px,
+    var(--stage-bg);
+}
+.rich-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  user-select: none;
+}
+.rich-loading,
+.rich-broken {
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rich-mermaid[aria-busy='true'] .rich-loading {
+  animation: rich-pulse 1.4s ease-in-out infinite;
+}
+@keyframes rich-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rich-loading {
+    animation: none !important;
+  }
+}
+
+/* The reader for .md files (components/MarkdownReader.tsx) */
+.md-reader {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-0-0-0-600);
+  backdrop-filter: blur(3px);
+  padding: 4vh 4vw;
+}
+.md-reader-frame {
+  position: relative; /* the comment box and its Comment button float inside it (docComments.css) */
+  container: md-reader / inline-size; /* its parts follow its own width, not the window's */
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, 100%);
+  min-height: min(100%, 580px);
+  max-height: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 24px 70px var(--c-0-0-0-450);
+  overflow: hidden;
+}
+.md-reader-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+.md-reader-head .md-reader-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.md-reader-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+.md-reader-body {
+  overflow: auto;
+  padding: 18px 26px 26px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.md-reader-body.markdown h1 {
+  font-size: 24px;
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.md-reader-body.markdown h2 {
+  font-size: 19px;
+  margin: 22px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.md-reader-body.markdown h3 {
+  font-size: 16px;
+  margin: 18px 0 6px;
+}
+.md-reader-body.markdown h4 {
+  font-size: 14px;
+  margin: 14px 0 4px;
+}
+.md-reader-body.markdown p,
+.md-reader-body.markdown ul,
+.md-reader-body.markdown ol {
+  margin-bottom: 12px;
+}
+.md-reader-body.markdown code {
+  font-size: 12.5px;
+}
+.md-reader-body.markdown :not(pre) > code {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.md-reader-body.markdown table {
+  font-size: 13px;
+}
+.md-reader-body.markdown th {
+  background: var(--bg-raised);
+}
+.md-reader-body.markdown img {
+  max-width: 100%;
+}
+.md-reader-body.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+.md-reader-empty {
+  padding: 30px;
+  color: var(--muted);
+  text-align: center;
+}

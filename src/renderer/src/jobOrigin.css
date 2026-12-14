@@ -1,0 +1,4 @@
+/* The PC badge on a job's row in the Threads tab (JobOriginBadge.tsx). The chat's badge sits absolutely in a message's side
+   margin; in a row it is an ordinary small item before the title, the same glyph and colours. */
+.job-origin { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; min-height: 18px; }
+.job-origin > .pc-badge { position: static; }

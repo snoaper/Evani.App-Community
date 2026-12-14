@@ -1,0 +1,240 @@
+/* Evani.Collaborate (Labs): CollaboratePanel.tsx. The approved look is
+   docs/collaboration/evani-collaborate-concept.html; colours come from the theme (look.css), the
+   shared/private tints are mixed from fixed hues so they read in Dark, Light and Sticker.
+   Sized by the panel's own width (@container), never the window. */
+
+.collab-panel {
+  --cb-blue: #4ea3e6;
+  --cb-gold: #d99a3d;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  container-name: collab;
+  color: var(--text);
+}
+.collab-panel .mono { font-family: 'Cascadia Mono', Consolas, Menlo, monospace; font-size: 12px; }
+.collab-panel .muted { color: var(--muted); }
+.collab-panel .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.collab-panel button.pill { border-radius: 999px; }
+.collab-panel button.danger { border-color: color-mix(in srgb, var(--red) 45%, var(--border)); }
+.collab-panel input[type='text'], .collab-panel textarea, .collab-panel select { min-width: 0; }
+.collab-panel textarea { width: 100%; border-radius: 10px; resize: vertical; }
+
+/* Sub-navigation */
+.collab-nav { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; min-width: 0; flex-wrap: wrap; flex: none; }
+.collab-nav .step { border-radius: 999px; padding: 3px 12px; font-size: 12px; background: transparent; border: 1px solid var(--border-strong); color: var(--muted); display: inline-flex; gap: 6px; align-items: center; flex: none; }
+.collab-nav .step.on { color: var(--on-accent, var(--c-0a0a0a)); background: var(--accent); border-color: var(--accent); }
+.collab-nav .step .n { font-weight: 700; }
+.collab-nav .spacer { flex: 1; min-width: 8px; }
+.collab-nav .status { font-size: 12px; flex: 0 1 auto; max-width: 45%; }
+
+.collab-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.collab-centre { width: 100%; max-width: 980px; margin: 0 auto; padding: 22px 18px 36px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.collab-card { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.collab-card h2 { margin: 0 0 6px; font-size: 16px; }
+.collab-card h3 { margin: 0 0 6px; font-size: 13px; }
+.collab-card p { margin: 6px 0; }
+.collab-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.collab-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.collab-code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 18px; letter-spacing: 2px; padding: 8px 14px; background: var(--bg); border: 1px dashed var(--border-strong); border-radius: 10px; user-select: all; overflow-wrap: anywhere; }
+.collab-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 180px; }
+.collab-field label { font-size: 12px; color: var(--muted); }
+.collab-diagram { width: 100%; height: auto; max-height: 200px; }
+.collab-error { color: var(--red); font-size: 12px; }
+.collab-ok { color: var(--green); font-size: 12px; }
+.collab-list { margin: 6px 0 0; padding-left: 18px; }
+.collab-list li { margin: 3px 0; }
+
+.cb-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; border: 1px solid; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cb-shared { color: var(--cb-blue); border-color: color-mix(in srgb, var(--cb-blue) 45%, var(--border)); background: color-mix(in srgb, var(--cb-blue) 9%, transparent); }
+.cb-private { color: var(--cb-gold); border-color: color-mix(in srgb, var(--cb-gold) 45%, var(--border)); background: color-mix(in srgb, var(--cb-gold) 9%, transparent); }
+.cb-ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--border)); background: color-mix(in srgb, var(--green) 9%, transparent); }
+.cb-warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, var(--border)); background: color-mix(in srgb, var(--amber) 9%, transparent); }
+.cb-bad { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--border)); background: color-mix(in srgb, var(--red) 9%, transparent); }
+
+/* Consent gate and goal */
+.collab-gate { max-width: 680px; width: 100%; margin: 0 auto; border-color: var(--border-strong); }
+.collab-warn { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--amber) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border)); margin-top: 12px; }
+.collab-tick { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; }
+.collab-tick input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+.collab-peer { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); margin-top: 8px; min-width: 0; }
+.collab-avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 11px; flex: none; background: color-mix(in srgb, var(--cb-blue) 25%, var(--bg-raised)); color: var(--text); }
+.collab-avatar.me { background: var(--bg-selected); }
+.collab-avatar.small { width: 18px; height: 18px; font-size: 9px; }
+.collab-sign { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); margin-top: 6px; flex-wrap: wrap; min-width: 0; }
+.collab-locked { margin: auto; text-align: center; max-width: 440px; padding: 36px 20px; min-width: 0; }
+/* Reconnecting after leaving or being removed. */
+.collab-rejoin { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left; min-width: 0; }
+.collab-rejoin h3 { margin: 0 0 6px; font-size: 14px; }
+.collab-rejoin p { margin: 0 0 10px; font-size: 13px; }
+.collab-rejoin .collab-row { flex-wrap: wrap; }
+.collab-rejoin input { flex: 1 1 200px; min-width: 0; border-radius: 999px; padding: 6px 12px; }
+/* The link: paused, checking files, back in step, a file changed on both sides. One bar each; the words wrap
+   rather than shorten, because they say what is happening to the person's work. */
+.collab-linkstack { flex: 0 1 auto; max-height: 45%; overflow-y: auto; min-height: 0; }
+.collab-linkbar.item { padding-left: 38px; }
+.collab-pausebtn { flex: none; font-size: 12px; padding: 3px 12px; border-radius: 999px; }
+.collab-linkbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--bg-panel); min-width: 0; font-size: 13px; }
+.collab-linkbar > .text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.collab-linkbar > button { flex: none; }
+.collab-linkbar > svg { flex: none; }
+.collab-linkbar.paused, .collab-linkbar.conflict { background: color-mix(in srgb, var(--amber) 10%, var(--bg-panel)); border-bottom-color: color-mix(in srgb, var(--amber) 40%, var(--border)); }
+.collab-linkbar.done { background: color-mix(in srgb, var(--green) 8%, var(--bg-panel)); }
+.collab-paused-tag { flex: none; font-size: 10px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--amber) 20%, var(--bg-panel)); }
+.collab-composer-note { flex: none; padding: 6px 12px; font-size: 12px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--amber) 10%, var(--bg-panel)); overflow-wrap: anywhere; }
+@container collab (max-width: 560px) {
+  .collab-linkbar { flex-wrap: wrap; padding: 7px 10px; }
+  .collab-linkbar > .text { flex-basis: calc(100% - 32px); }
+  .collab-nav .status { max-width: 100%; }
+}
+
+/* Workspace */
+.collab-goalbar { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--bg-panel); min-width: 0; flex: none; }
+.collab-goalbar.pending { background: color-mix(in srgb, var(--amber) 8%, var(--bg-panel)); border-bottom-color: color-mix(in srgb, var(--amber) 40%, var(--border)); flex-wrap: wrap; }
+.collab-goalbar > .ell { flex: 1 1 120px; }
+.collab-goalbar b { white-space: nowrap; }
+.collab-goalbar .cb-badge { max-width: 40%; }
+.collab-wswrap { flex: 1; min-height: 0; display: flex; container-type: inline-size; container-name: collabws; overflow: auto; }
+.collab-ws { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr) minmax(300px, 400px); }
+.collab-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+.collab-pane:last-child { border-right: none; }
+.collab-paneh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 600; min-height: 40px; min-width: 0; }
+.collab-paneb { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
+.collab-peers { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; min-width: 0; }
+.collab-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 2px 9px 2px 3px; border-radius: 999px; background: var(--bg-raised); border: 1px solid var(--border); max-width: 100%; min-width: 0; }
+.collab-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+.collab-chip .dot.off { background: transparent; border: 1.5px solid var(--muted); }
+.collab-zone { border-radius: 10px; margin: 6px 0 12px; border: 1px solid; min-width: 0; }
+.collab-zone.shared { border-color: color-mix(in srgb, var(--cb-blue) 45%, var(--border)); }
+.collab-zone.private { border-color: color-mix(in srgb, var(--cb-gold) 45%, var(--border)); border-style: dashed; }
+.collab-zoneh { display: flex; gap: 6px; align-items: center; padding: 7px 10px 2px; font-weight: 600; font-size: 11px; letter-spacing: 0.04em; }
+.collab-zone.shared .collab-zoneh { color: var(--cb-blue); }
+.collab-zone.private .collab-zoneh { color: var(--cb-gold); }
+.collab-zonesub { font-size: 11px; color: var(--muted); padding: 0 10px 6px; }
+.collab-node { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; cursor: pointer; min-width: 0; width: 100%; background: transparent; border: none; text-align: left; color: inherit; }
+.collab-node:hover { background: var(--bg-hover); }
+.collab-node.sel { background: var(--bg-selected); }
+.collab-node .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.collab-node .tag { font-size: 10px; color: var(--muted); white-space: nowrap; flex: none; }
+.collab-node .lock { font-size: 10px; padding: 0 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border)); color: var(--amber); white-space: nowrap; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.collab-section { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--border); min-width: 0; }
+.collab-section > h3 { margin: 0; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.collab-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 12px; }
+.collab-kv .k { color: var(--muted); }
+.collab-lease { border-radius: 12px; padding: 10px 12px; border: 1px solid var(--border-strong); background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.collab-lease.mine { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
+.collab-lease.other { border-color: color-mix(in srgb, var(--amber) 45%, var(--border)); }
+.collab-bar { height: 4px; border-radius: 4px; background: var(--border-strong); overflow: hidden; }
+.collab-bar > i { display: block; height: 100%; background: var(--accent); }
+.collab-log { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 11.5px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; max-height: 150px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.collab-log .ok { color: var(--green); }
+.collab-log .no { color: var(--red); }
+.collab-rev { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 12px; }
+.collab-rev:hover { background: var(--bg-hover); }
+.collab-rev .acts { display: flex; gap: 4px; }
+.collab-rev .acts button { padding: 1px 8px; font-size: 11px; }
+
+/* Chats */
+.collab-chats { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.collab-chattabs { display: flex; border-bottom: 1px solid var(--border); flex: none; }
+.collab-chattab { flex: 1; min-width: 0; border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); padding: 9px 8px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+.collab-chattab.active { color: var(--text); border-bottom-color: var(--accent); }
+.collab-chatpane { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+.collab-banner { margin: 8px; padding: 7px 10px; border-radius: 10px; font-size: 12px; display: flex; gap: 8px; align-items: flex-start; }
+.collab-banner.shared { background: color-mix(in srgb, var(--cb-blue) 9%, transparent); border: 1px solid color-mix(in srgb, var(--cb-blue) 40%, var(--border)); }
+.collab-banner.private { background: color-mix(in srgb, var(--cb-gold) 9%, transparent); border: 1px dashed color-mix(in srgb, var(--cb-gold) 45%, var(--border)); }
+.collab-msgs { flex: 1; min-height: 120px; overflow: auto; padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.collab-msg { max-width: 92%; padding: 7px 11px; border-radius: 14px; background: var(--bg-raised); border: 1px solid var(--border); overflow-wrap: anywhere; white-space: pre-wrap; }
+.collab-msg .meta { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-bottom: 2px; flex-wrap: wrap; white-space: normal; }
+.collab-msg.mine { align-self: flex-end; background: var(--bg-selected); }
+.collab-msg.agent { border-left: 3px solid var(--border-strong); }
+.collab-msg.sys { align-self: center; background: transparent; border: 1px dashed var(--border-strong); font-size: 12px; color: var(--muted); }
+.collab-msg.flag { border-color: color-mix(in srgb, var(--red) 50%, var(--border)); }
+.collab-kind { font-size: 10px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.collab-composer { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); flex: none; min-width: 0; }
+.collab-composer input { flex: 1; min-width: 0; border-radius: 999px; padding: 6px 12px; }
+/* Files on a message and in the box: the chat's own chips (.attachment), shortening with "…" while a file's real ending stays in sight. */
+.collab-composebox { flex: none; min-width: 0; border-top: 1px solid var(--border); }
+.collab-composebox .collab-composer { border-top: none; align-items: center; }
+.collab-composebox > .attachments { margin: 2px 4px 0; padding: 6px 6px 0; min-width: 0; max-height: 104px; overflow-y: auto; } /* many files: this list scrolls, the box stays in view */
+.collab-composebox .attachment.text-attachment { max-width: 100%; min-width: 0; }
+.collab-composebox .text-attachment-title { min-width: 0; }
+.collab-composebox .attach-error, .collab-composebox > .collab-att-line { margin: 6px 10px 0; min-width: 0; }
+.collab-att-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; min-width: 0; white-space: normal; }
+.attachment.text-attachment.collab-att { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; height: auto; min-height: 32px; width: fit-content; max-width: 100%; min-width: 0; padding: 4px 10px; }
+.attachment.collab-att.warned { border-color: color-mix(in srgb, var(--amber) 55%, var(--border)); }
+.collab-att-name { display: flex; flex: 0 1 auto; min-width: 60px; max-width: 100%; }
+.collab-att-name .text-attachment-title { min-width: 0; }
+.collab-att-ext { flex: none; font-weight: 600; white-space: nowrap; }
+.collab-att-type { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+.collab-att-acts { display: flex; gap: 4px; flex: none; }
+.attachment.collab-att .collab-att-acts button, .collab-att-ask .collab-att-acts button { position: static; border-radius: 6px; padding: 1px 8px; font-size: 11px; background: var(--bg-hover); }
+.collab-att-preview { display: block; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; max-width: 100%; overflow: hidden; cursor: pointer; }
+.collab-att-preview img { display: block; min-width: 64px; min-height: 48px; max-width: min(100%, 320px); max-height: 240px; object-fit: contain; }
+.collab-att-line { font-size: 12px; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.collab-att-line.bad { color: var(--red); white-space: normal; overflow-wrap: anywhere; }
+.collab-att-ask { display: flex; flex-direction: column; gap: 6px; font-size: 12px; padding: 6px 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--border)); background: color-mix(in srgb, var(--amber) 8%, transparent); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Incoming files */
+.collab-pipeline { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+.collab-pipeline .s { border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px 9px; background: var(--bg); }
+.collab-pipeline .arr { color: var(--muted); }
+.collab-qtable { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.collab-qtable th, .collab-qtable td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.collab-qtable th { color: var(--muted); font-weight: 500; }
+.collab-qtable td.f { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collab-checks { display: flex; flex-wrap: wrap; gap: 4px; }
+.collab-qrow.done td { opacity: 0.55; }
+.collab-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* People */
+.collab-people { display: flex; flex-direction: column; gap: 6px; }
+.collab-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.collab-person .who { min-width: 0; }
+.collab-person .ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.collab-decision { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+
+/* Narrower: the chats go under the files and folders; narrow: everything in one column. */
+/* Each part takes the height its content needs (the workspace scrolls), the chats a fixed height of
+   their own (their messages scroll inside). */
+@container collabws (max-width: 1050px) {
+  .collab-ws { grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); grid-template-rows: minmax(420px, auto) 480px; align-self: flex-start; }
+  .collab-pane { min-height: auto; }
+  .collab-chats { grid-column: 1 / -1; border-top: 1px solid var(--border); border-right: none; }
+}
+@container collabws (max-width: 640px) {
+  .collab-ws { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 480px; }
+  .collab-pane { border-right: none; border-bottom: 1px solid var(--border); }
+}
+/* Wide: both chats side by side, and wider files. */
+@container collabws (min-width: 1900px) {
+  .collab-ws { grid-template-columns: 300px minmax(480px, 1fr) minmax(0, 440px) minmax(0, 440px); }
+  .collab-chats { display: contents; }
+  .collab-chattabs { display: none; }
+  .collab-chatpane.both { display: flex !important; border-right: 1px solid var(--border); min-height: 0; }
+}
+@container collab (max-width: 560px) {
+  .collab-centre { padding: 14px 10px 28px; }
+  .collab-qtable th:nth-child(3), .collab-qtable td:nth-child(3) { display: none; }
+  .collab-person { grid-template-columns: auto minmax(0, 1fr); }
+  .collab-person .ctl { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* Stage 2: connection and offline states under the bar (src/shared/collabStatus.ts says what). One line
+   each; long text shortens with "…" and the whole line is in its tooltip. */
+.collab-netbar { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 14px; border-bottom: 1px solid var(--border); background: var(--bg-panel); min-width: 0; }
+.collab-netbar-line { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.collab-warnline { color: var(--amber); }
+/* A pull waiting for people: files that changed both here and in the repo. */
+.collab-conflicts { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); min-width: 0; }
+.collab-conflicts h3 { margin: 0 0 6px; font-size: 13px; }
+.collab-conflict { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+.collab-conflict .pill.on { outline: 2px solid var(--green); }
+@container collab (max-width: 560px) {
+  .collab-netbar-line { white-space: normal; }
+}
+
+/* Evani Plus: the locked screen (the app's own upgrade card). */
+.collab-plus { max-width: 640px; margin: 24px auto; padding: 0 14px; min-width: 0; }

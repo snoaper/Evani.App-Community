@@ -1,0 +1,208 @@
+/* A kit review card that passed QQ (KitReviewCard.tsx), inside its chat card. Same frame as
+   QQloop's review block (ask.css .qq-review); colours from the theme, light and dark. */
+
+.kit-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.kit-review-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kit-verdict {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.kit-title {
+  font-size: 14px;
+}
+.kit-lines {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kit-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.kit-count.zero {
+  opacity: 0.5;
+}
+.kit-pill {
+  display: inline-block;
+  min-width: 42px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.kit-pill.pass {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.kit-pill.fail {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 55%, var(--border-strong));
+}
+.kit-pill.flag {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border-strong));
+}
+.kit-pill.manual {
+  color: var(--text);
+}
+.kit-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.kit-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.kit-media figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kit-video {
+  grid-column: span 2;
+}
+.kit-media img,
+.kit-media video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--c-000000);
+  display: block;
+}
+.kit-shot-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+}
+.kit-play {
+  position: relative;
+  cursor: pointer;
+}
+.kit-play-off {
+  cursor: default;
+}
+.kit-play-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 3px;
+  font-size: 18px;
+  color: var(--c-ffffff);
+  background: var(--c-0-0-0-600);
+  border: 2px solid var(--c-255-255-255-850);
+  pointer-events: none;
+}
+.kit-play:hover .kit-play-mark {
+  background: var(--c-0-0-0-800);
+}
+.kit-play-note {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--c-ffffff);
+  background: var(--c-0-0-0-700);
+}
+.kit-noimg {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.kit-big {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+.kit-big img {
+  width: 100%;
+  border-radius: 4px;
+  display: block;
+}
+.kit-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.kit-details h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+}
+.kit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.kit-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 3px 6px;
+}
+.kit-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 3px 6px;
+  vertical-align: top;
+}
+.kit-table tr.off-card td {
+  color: var(--muted);
+}
+.kit-evidence {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.kit-findings {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}

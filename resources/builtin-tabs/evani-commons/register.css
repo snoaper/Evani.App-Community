@@ -1,0 +1,37 @@
+/* Used in this project (register.js, v1.5.183): the register's panel under the header. Sized by its own space (@container). */
+.wsviews .rgcount{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--warn);color:#1a1200;font-size:11px;font-weight:700;line-height:18px}
+.rgpanel{position:fixed;left:0;right:0;bottom:0;z-index:40;overflow:auto;background:var(--bg);color:var(--tx);container-type:inline-size}
+.rgwrap{max-width:1120px;margin:0 auto;padding:14px 18px 40px;box-sizing:border-box}
+.rghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.rghead h2{margin:0;font-size:16px}
+.rghead .sp{flex:1 1 auto}
+.rgsum{color:var(--mut)}
+.rgfilters{display:flex;flex-wrap:wrap;gap:6px}
+.rgfilters button{border-radius:999px;padding:4px 12px;border:1px solid var(--line);background:var(--panel);color:var(--tx);cursor:pointer}
+.rgfilters button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.rgnote,.rgempty{color:var(--mut);margin:8px 0 12px}
+.rgerr{color:var(--bad);margin:8px 0}
+.rglist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rgrow{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;min-width:0}
+.rgrow.upd{border-color:var(--warn)}
+.rgmain{display:flex;align-items:center;gap:12px;min-width:0}
+.rgpic{flex:0 0 auto;width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+.rgtx{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+.rgtx b,.rgsub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgsub{color:var(--mut);font-size:12px}
+.rgst{flex:0 0 auto;font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.rgst.upd{border-color:var(--warn);color:var(--warn);font-weight:700}
+.rgst.gone{color:var(--bad);border-color:var(--bad)}
+.rgcmp{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rgfig{margin:0;flex:0 0 auto;display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:11px}
+.rgfig img{width:120px;height:90px;object-fit:cover;border-radius:8px;background:var(--panel2)}
+.rgv{display:flex;flex-direction:column;gap:2px;min-width:150px;flex:1 1 150px}
+.rgv span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.rgv.new b{color:var(--warn)}
+.rgact{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.rgact button{border-radius:8px;padding:6px 12px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);cursor:pointer}
+.rgact button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.rgreq{flex:1 1 100%;margin:0;color:var(--tx);font-size:12px}
+.rgreq textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:12px/1.4 inherit;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;resize:vertical}
+@container (max-width:560px){.rgst{display:none}.rgrow.upd .rgtx b::after{content:" · update";color:var(--warn)}.rgfig img{width:96px;height:72px}}
+.rgsub.rgwarn{color:var(--warn)}

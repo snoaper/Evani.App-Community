@@ -1,0 +1,76 @@
+/* The build id in the sidebar's footer (components/BuildVersionLabel.tsx): the last line under the buttons, left-aligned,
+   in the page's own colours (--muted, --text, --green: Dark, Light and Sticker all set them). The line's own width
+   decides how much of the label shows, so it never widens the sidebar or wraps. */
+
+.build-version {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 18px;
+  padding: 2px 6px 0;
+  container-type: inline-size;
+  container-name: build-version;
+}
+.build-version-text {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.build-version-text:hover,
+.build-version-text:focus-visible {
+  color: var(--text);
+}
+.build-version-text.copied {
+  color: var(--green);
+}
+/* "dev": this install was built from the source folder. */
+.bv-dev {
+  margin-right: 5px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.bv-other.bv-same {
+  color: var(--green);
+  font-weight: 700;
+}
+.bv-other.bv-different {
+  color: var(--c-c77d00);
+  font-weight: 700;
+}
+
+/* Narrow: "build" goes first, then the count, then the id; the version itself stays. */
+@container build-version (max-width: 230px) {
+  .bv-word {
+    display: none;
+  }
+}
+@container build-version (max-width: 190px) {
+  .bv-count {
+    display: none;
+  }
+}
+@container build-version (max-width: 120px) {
+  .bv-id,
+  .bv-unknown,
+  .bv-dev {
+    display: none;
+  }
+}

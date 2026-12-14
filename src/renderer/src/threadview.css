@@ -1,0 +1,1112 @@
+/* The thread view (components/ThreadView.tsx): a thread full size in place of the orchestrator chat,
+   "You are here" under its project and "← Orchestrator" pinned at the bottom of the left rail (Sidebar.tsx).
+   Colours come from the theme variables, so light and dark both follow; the Sticker look adds its ink
+   outlines and violet buttons at the end. */
+
+/* ---- The chat side: the view covers the chat, which stays mounted (and inert) under it ---- */
+.chat-side-chat {
+  display: contents;
+}
+.chat-side.thread-view-open {
+  position: relative;
+}
+.thread-view-host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  min-width: 0;
+  background: var(--bg);
+  container: tv / inline-size;
+}
+.thread-view-host[hidden] {
+  display: none;
+}
+
+.thread-view {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---- Breadcrumb ---- */
+.tv-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  min-width: 0;
+}
+.tv-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  flex: none;
+  max-width: 40%;
+  min-width: 0;
+}
+.tv-home-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv-home:hover {
+  color: var(--accent-hover);
+}
+.tv-logo {
+  display: inline-flex;
+  flex: none;
+}
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.tv-sep {
+  color: var(--muted);
+  font-weight: 700;
+  flex: none;
+}
+.tv-crumb-title {
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv-spacer {
+  flex: 1;
+}
+.tv-pill {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.tv-status.working,
+.tv-status.review,
+.tv-status.waiting {
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border));
+  color: var(--amber);
+}
+.tv-status.verified,
+.tv-status.committed,
+.tv-status.resolved {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border));
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.tv-status.failed {
+  border-color: color-mix(in srgb, var(--red) 55%, var(--border));
+  color: var(--red);
+}
+.tv-status.paused {
+  color: var(--muted);
+}
+
+/* ---- Body ---- */
+.tv-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 36px 28px;
+}
+.tv-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tv-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tv-when {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.tv-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.tv-bar > .mplan,
+.tv-bar > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 560px;
+}
+.tv-steps {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tv-steps.all {
+  color: var(--green);
+}
+.tv-qq {
+  margin-top: 8px;
+}
+.tv-rule {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+
+/* The task, as a message from the orchestrator (right-hand, like the user's bubbles in the chat). */
+/* Drawn like the chat's own message bubbles (.bubble in styles.css), on the right at about two thirds. */
+.tv-task {
+  margin-left: auto;
+  max-width: min(620px, 66%);
+  padding: 12px 16px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-raised);
+}
+.tv-task-who {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.tv-task-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.tv-task-text.clipped {
+  max-height: 15em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 75%, transparent);
+}
+.tv-task-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tv-task-time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tv-progress {
+  margin-top: 16px;
+}
+/* Pictures ChatGPT made in this thread (GeneratedImage.tsx): full width of the thread, no step indent. */
+.tv-pictures {
+  margin-top: 16px;
+  min-width: 0;
+}
+.tv-pictures .gen-images {
+  margin-left: 0;
+}
+.tv-update {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.tv-updates-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* One Visual review: the reviewer and the helper's back and forth in its own box (ThreadReviewBox.tsx). Sized by its own
+   width (the thread can be 420–700 px wide in a split), so the pictures wrap and nothing is squeezed. */
+.tv-review {
+  container-type: inline-size;
+  margin: 16px 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg));
+  min-width: 0;
+}
+.tv-review.running {
+  border-color: var(--accent);
+}
+.tv-review-head {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.tv-review-head:hover {
+  background: var(--bg-hover);
+}
+.tv-review-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tv-review-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv-review-head .tv-report-time {
+  flex: none;
+}
+.tv-review.running .tv-review-title::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: tv-review-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tv-review-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-review.running .tv-review-title::after {
+    animation: none;
+  }
+}
+.tv-review-body {
+  padding: 2px 14px 12px;
+  border-top: 1px solid var(--border);
+}
+.tv-review-entry {
+  margin: 12px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tv-review-entry.reviewer {
+  border-left-color: var(--accent);
+}
+.tv-review-entry.helper {
+  border-left-color: var(--green);
+}
+.tv-review-entry .tv-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.tv-review-entry .tv-report-time {
+  margin-left: 0;
+}
+/* A long reviewer name ("Reviewer (GPT-6.1 Sol on … (OpenAI))") wraps inside a narrow chat instead of pushing it wide. */
+.tv-review-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tv-review-who.reviewer {
+  color: var(--accent);
+}
+.tv-review-who.helper {
+  color: var(--green);
+}
+.tv-review-step {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* What the reviewer was asked: its own words and lines, smaller, shortened until "Show all". */
+.tv-review-brief {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.tv-review-brief.clipped {
+  max-height: 9.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+.tv-review-text .thread-report {
+  margin: 0;
+}
+/* A reviewer's upgrade brief (QQ-08): read as a short document, its sections clearly headed. */
+.tv-review-text.upgrade-brief .thread-report h3 {
+  font-size: 14.5px;
+  margin: 14px 0 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.tv-review-text.upgrade-brief .thread-report h4 {
+  font-size: 13.5px;
+  margin: 12px 0 4px;
+}
+.tv-review-text.upgrade-brief .thread-report ul,
+.tv-review-text.upgrade-brief .thread-report ol {
+  margin: 2px 0 6px;
+}
+/* A review step's pictures in rows (reviewPictureRows): the reference photos, the target, on top in their own framed
+   row; the work's renders below under their own heading. */
+.tv-review-pictures {
+  margin-top: 10px;
+  min-width: 0;
+}
+.tv-review-pictures .tv-media {
+  margin-top: 4px;
+}
+.tv-review-pictures-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-review-pictures.target {
+  padding: 6px 8px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.tv-review-pictures.target .tv-review-pictures-head {
+  color: var(--accent);
+}
+:root[data-skin='sticker'] .tv-review-pictures.target {
+  border-color: var(--stk-violet);
+}
+:root[data-skin='sticker'] .tv-review-pictures.target .tv-review-pictures-head {
+  color: var(--stk-violet-ink);
+}
+@container (max-width: 520px) {
+  .tv-review-body {
+    padding: 2px 10px 10px;
+  }
+  .tv-review .tv-media-cell.posted {
+    width: min(200px, 100%);
+  }
+}
+
+/* Pictures, videos and links the agent looked at, made or opened (ThreadMedia.tsx). */
+.tv-media {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tv-media-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tv-media-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 120px;
+  min-width: 0;
+}
+.tv-media-cell.video {
+  width: 160px;
+}
+/* A sound: a compact bar, wider than a thumbnail (it wraps onto its own line in a narrow thread view). */
+.tv-media-cell.audio {
+  width: min(420px, 100%);
+}
+.tv-media-thumb {
+  width: 120px;
+  height: 90px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  cursor: zoom-in;
+}
+.tv-media-thumb:disabled {
+  cursor: default;
+}
+.tv-media-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tv-media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tv-media-video {
+  width: 160px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--c-000000);
+}
+.tv-media-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.tv-media-wait {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tv-media-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A picture the helper showed in its update (WORK-18): bigger, with its progress note under it. */
+.tv-media-cell.posted {
+  width: min(240px, 100%);
+}
+.tv-media-cell.posted .tv-media-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+.tv-media-cell.posted .tv-media-gone {
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+}
+.tv-media-progress {
+  align-items: flex-start;
+  white-space: normal;
+  line-height: 1.35;
+}
+.tv-verdict {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 10.5px;
+  line-height: 16px;
+  border: 1px solid currentColor;
+}
+.tv-verdict.progressing {
+  color: var(--green);
+}
+.tv-verdict.regressed {
+  color: var(--red);
+}
+.tv-verdict.no-change {
+  color: var(--muted);
+}
+.tv-verdict-note {
+  min-width: 0;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.tv-media-open {
+  margin-left: auto;
+  font-size: 11px;
+}
+.tv-media-gone {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 90px;
+  padding: 6px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tv-media-gone .text-button {
+  align-self: flex-start;
+  font-size: 11px;
+}
+.tv-media-note {
+  font-style: italic;
+}
+.tv-media-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tv-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 320px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+}
+.tv-link-chip:hover {
+  background: var(--bg-hover);
+  color: var(--accent-hover);
+}
+.tv-link-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tv-link-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-checklist {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tv-check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.tv-check-mark {
+  width: 16px;
+  flex: none;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tv-check.done .tv-check-mark {
+  color: var(--green);
+}
+.tv-check.current .tv-check-mark {
+  color: var(--accent);
+}
+.tv-check.blocked .tv-check-mark,
+.tv-check.stopped .tv-check-mark,
+.tv-check.waiting .tv-check-mark {
+  color: var(--amber);
+}
+.tv-check.todo,
+.tv-check.skipped {
+  color: var(--muted);
+}
+.tv-now {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tv-report,
+.tv-files {
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+}
+.tv-help {
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--border));
+  border-radius: 12px;
+  background: var(--bg-panel);
+}
+.tv-help-head {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 6px;
+  color: var(--amber);
+}
+.tv-help-question {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.tv-help-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tv-help .thread-action {
+  margin-top: 10px;
+}
+.tv-recovering {
+  margin-top: 16px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--accent);
+}
+:root[data-skin='sticker'] .tv-help {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow);
+}
+.tv-checks {
+  margin-top: 20px;
+}
+.tv-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.tv-check-entry + .tv-check-entry {
+  margin-top: 4px;
+}
+.tv-check-outcome {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.tv-check-outcome.stalled,
+.tv-check-outcome.escalated {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border));
+}
+.tv-report-head,
+.tv-section-head {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.tv-report-time {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tv-report .thread-report {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+}
+.tv-files .thread-files {
+  margin: 0;
+}
+
+/* What you sent to the agent: your bubbles at the end of the thread (drawn like the task). */
+.tv-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+.tv-you .tv-task-foot .pill {
+  font-size: 11px;
+  white-space: normal;
+  max-width: 100%;
+}
+.tv-you .tv-task-foot {
+  flex-wrap: wrap;
+}
+
+/* ---- Footer: the orchestrator chat's own message box (look.css), sending to this agent ---- */
+.tv-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tv-composer-wrap {
+  position: relative;
+}
+.tv-compose-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tv-compose-blocked {
+  margin: 0 8px 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.composer.is-blocked {
+  opacity: 0.7;
+}
+.app .composer-meta.tv-compose-meta {
+  justify-content: flex-start;
+}
+.tv-compose-to {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.back-to-orchestrator:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.tv-more {
+  position: relative;
+  flex: none;
+}
+.tv-more-button {
+  padding: 3px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.tv-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  box-shadow: 0 8px 24px var(--c-0-0-0-350);
+}
+.tv-more-menu button {
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tv-more-menu button:hover,
+.tv-more-menu button:focus-visible {
+  background: var(--bg-hover);
+}
+
+/* ---- Threads list: the row that is open in the view ---- */
+.thread.viewing {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* ---- Pinned chips: a linked thread opens again on click ---- */
+.pin-chip-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.pin-chip-link:hover {
+  text-decoration: underline;
+}
+
+/* ---- Sidebar: "You are here" and "← Orchestrator" ---- */
+/* A sub-item of its project: indented, hung off the project row by a small connector, an accent edge on the left. */
+.sidebar .thread-here {
+  position: relative;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* Tight at the usual 230px rail so the title keeps about 20 characters beside the pill. */
+  margin: 2px 0 4px 28px;
+  padding: 4px 3px 4px 5px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  font-size: 12px;
+  min-width: 0;
+}
+.sidebar .thread-here::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: -6px;
+  width: 6px;
+  height: calc(50% + 6px);
+  border-left: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  border-bottom-left-radius: 5px;
+  opacity: 0.7;
+}
+.sidebar .thread-here.in-group {
+  margin-left: 40px;
+}
+.thread-here-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thread-here-pill {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.back-to-orchestrator {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.back-to-orchestrator:hover {
+  background: var(--accent-hover);
+}
+.bto-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+}
+.bto-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bto-label {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A narrow rail (it can be dragged down to 200px): a smaller label and icon, so the button stays inside it. */
+.back-to-orchestrator {
+  container: bto / inline-size;
+}
+@container bto (max-width: 175px) {
+  .bto-label {
+    font-size: 16px;
+  }
+  .bto-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+/* The hint wraps onto a second line rather than losing the project's name (the rail is often narrow). */
+.bto-hint {
+  font-size: 11.5px;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance; /* two even lines, never one word left alone */
+}
+
+/* ---- Narrow: the chat side is small (container queries on the host, so it follows the column, not the window) ---- */
+@container tv (max-width: 760px) {
+  .tv-body {
+    padding: 16px 18px 20px;
+  }
+  .tv-title {
+    font-size: 19px;
+  }
+  .tv-chip.agent {
+    font-size: 11px;
+  }
+  .tv-task {
+    max-width: 82%;
+  }
+}
+/* Only a really narrow view drops the orchestrator's model chip (the chat side is usually 600-750px wide). */
+@container tv (max-width: 560px) {
+  .tv-crumbs .tv-chip {
+    display: none;
+  }
+  .tv-task {
+    max-width: 100%;
+  }
+  /* The message box narrows as the orchestrator's does (look.css, @container chat). */
+  .app .composer-wrap.tv-composer-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .app .tv-composer-wrap .composer {
+    padding-left: 14px;
+  }
+  .tv-pill:not(.tv-status) {
+    display: none;
+  }
+}
+
+/* ---- Sticker look: ink outlines, hard shadows, violet buttons (sticker.css) ---- */
+:root[data-skin='sticker'] .tv-crumbs {
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .tv-home {
+  color: var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .tv-chip,
+:root[data-skin='sticker'] .tv-pill,
+:root[data-skin='sticker'] .tv-more-button {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tv-status.verified,
+:root[data-skin='sticker'] .tv-status.committed,
+:root[data-skin='sticker'] .tv-status.resolved,
+:root[data-skin='sticker'] .tv-status.review {
+  background: var(--stk-lime);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tv-review {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .tv-review.running {
+  border-color: var(--stk-violet);
+}
+:root[data-skin='sticker'] .tv-review-entry.reviewer {
+  border-left-color: var(--stk-violet);
+}
+:root[data-skin='sticker'] .tv-review-who.reviewer {
+  color: var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .tv-task {
+  border: 2px solid var(--stk-violet);
+  background: var(--stk-lavender);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .tv-task-who {
+  color: var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .tv-report,
+:root[data-skin='sticker'] .tv-files {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .back-to-orchestrator {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-violet);
+  color: var(--stk-white);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .back-to-orchestrator:hover {
+  background: var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .bto-icon {
+  background: var(--stk-white);
+  color: var(--stk-violet-ink);
+  border: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .sidebar .thread-here {
+  border: 2px solid var(--stk-violet);
+  background: var(--stk-card);
+}
+:root[data-skin='sticker'] .thread-here-pill {
+  background: var(--stk-violet);
+  color: var(--stk-white);
+}
+:root[data-skin='sticker'] .thread.viewing {
+  outline: 2px solid var(--stk-violet);
+}
+/* A capped review's open problems, inside the thread (ThreadView.tsx, src/shared/cappedReview.ts). */
+.tv-left-open .tv-help-hint {
+  margin: 2px 0 6px;
+}
+.tv-left-open .tv-check-entry {
+  overflow-wrap: anywhere;
+}
+/* Why your message couldn't pick its helper back up yet (shared/threadView.ts sentProblem): in view, wrapping. */
+.tv-you .tv-sent-problem {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}

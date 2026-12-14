@@ -1,0 +1,828 @@
+/* ---- Evani.dev tab (components/EvaniDevPanel.tsx); the rest is browser.css ---- */
+
+.evanidev-strip {
+  gap: 4px 16px; /* between the groups below; the buttons inside a group sit 6px apart */
+  min-width: 0;
+  flex-wrap: wrap; /* a narrow window wraps whole groups onto the next row, never over each other */
+}
+/* The toolbar's groups, left to right: view, [notice], environment, ship, AI, settings. */
+.evanidev-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+/* The note and the build notice ("needs a fresh start - Reload"): take the space between view and environment. */
+.evanidev-notice {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.evanidev-notice.has-issue {
+  min-width: 210px; /* the notice stays readable: it wraps to its own row before it shrinks below this */
+}
+.evanidev-kill:not(:disabled):hover {
+  color: var(--red, var(--c-e02e2a));
+}
+.evanidev-name {
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  margin: 0 4px;
+}
+/* The Live API version Evani.App speaks (the handshake); "not reported" for an older engine. */
+.evanidev-api {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.evanidev-api.legacy {
+  font-style: italic;
+}
+.evanidev-note {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.evanidev-note.tight {
+  visibility: hidden; /* too little room to say anything: its tooltip keeps it (EvaniDevPanel noteRef) */
+}
+.evanidev-talk {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.evanidev-tool {
+  white-space: nowrap;
+  font-size: 12px;
+}
+/* The view group with Open / Close material library: in a narrow tab it wraps inside itself rather
+   than spill past the toolbar, and the library button's label shortens with "…" (its tooltip keeps it). */
+.evanidev-group.view {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  max-width: 100%;
+}
+/* The environment group (game picker, Load / Loading…, Kill Dev-server, Games): at the smallest window (a tab about 360 px wide)
+   "Loading…" is wider than "Load", so it wraps inside itself rather than push Games past the tab's edge. */
+.evanidev-group.environment {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  max-width: 100%;
+}
+.evanidev-matlib {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.evanidev-matlib > .ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The shared Evani Library's status line and Refresh, beside the button: the line shortens with "…" (its tooltip
+   keeps the full words) and, in a narrow tab, wraps with Refresh onto the group's next row rather than squeeze. */
+.evanidev-lib {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.evanidev-libstatus {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 240px;
+}
+.evanidev-libstatus.busy {
+  font-style: italic;
+}
+.evanidev-librefresh {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.evanidev-matlib-wait p.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* "Opening the material library…" in the page slot until its page shows: it stays inside the slot however
+   narrow (the Look Lab can leave it little room), shortening to the title alone when there is no room. */
+.evanidev-matlib-wait {
+  container-type: inline-size;
+  overflow: hidden;
+  min-width: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.evanidev-matlib-wait h2 {
+  margin-bottom: 4px;
+}
+@container (max-width: 240px) {
+  .evanidev-matlib-wait h2 {
+    font-size: 14px;
+  }
+  .evanidev-matlib-wait p {
+    display: none;
+  }
+}
+/* Too narrow even for the title (the toolbar's "Close material library" still says it is open). */
+@container (max-width: 140px) {
+  .evanidev-matlib-wait h2 {
+    display: none;
+  }
+}
+.evanidev-tool:focus-visible,
+.evanidev-talk:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.evanidev-tool.on,
+.evanidev-talk.on,
+.evanidev-strip .icon-button.on {
+  background: var(--bg-selected);
+}
+.evanidev-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.evanidev-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+}
+.evanidev-field.grow {
+  flex: 1;
+  min-width: 180px;
+}
+.evanidev-field input,
+.evanidev-field select {
+  font-size: 12px;
+}
+.evanidev-keycap {
+  min-width: 90px;
+  font-family: var(--mono, monospace);
+}
+.evanidev-keycap.on {
+  background: var(--bg-selected);
+}
+.evanidev-keynote {
+  flex-basis: 100%;
+  margin: 0;
+}
+.evanidev-down {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  overflow: hidden; /* a very narrow slot (the Look Lab beside it) never spills its text over the toolbar */
+}
+.evanidev-down .row {
+  justify-content: center;
+}
+/* "Starting <game>…" and the plain held-address message: wrap inside the slot at any width (700 px to 2560 px), never spill. */
+.evanidev-down > p {
+  max-width: min(64ch, 100%);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.evanidev-chat {
+  display: flex;
+  flex-direction: column;
+  max-height: 40%;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.evanidev-lines {
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 180px;
+  padding: 6px 10px;
+  font-size: 13px;
+  user-select: text;
+}
+.evanidev-lines p {
+  margin: 2px 0;
+}
+.evanidev-line {
+  margin: 3px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.evanidev-line.ai b {
+  color: var(--accent, inherit);
+}
+.evanidev-line.note,
+.evanidev-line.note b {
+  color: var(--muted);
+}
+.evanidev-line.bad span {
+  color: var(--danger, inherit);
+}
+.evanidev-draft,
+.evanidev-sendnote {
+  margin: 2px 8px;
+}
+.evanidev-input {
+  gap: 6px;
+  padding: 6px 8px;
+  align-items: center;
+}
+.evanidev-input textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+}
+.evanidev-model {
+  font-size: 12px;
+  max-width: 120px;
+  padding: 2px 4px;
+}
+.evanidev-target {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.evanidev-tag {
+  white-space: nowrap;
+}
+.evanidev-buildissue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--warn, var(--text));
+}
+
+/* ---- The Publish button's build and its result (docs/one-click-publish.md) ---- */
+
+.evanidev-publish {
+  margin: 4px 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ok, var(--c-3fb950));
+  background: var(--bg-panel, var(--bg-selected));
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.evanidev-publish.running {
+  border-left-color: var(--accent, var(--c-d29922));
+}
+.evanidev-publish.warn {
+  border-left-color: var(--warn, var(--c-d29922));
+}
+.evanidev-publish.block {
+  border-left-color: var(--danger, var(--c-f85149));
+}
+.evanidev-publish-busy {
+  margin: 2px 8px;
+}
+.evanidev-publish-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.evanidev-publish-head > .ellipsis,
+.evanidev-publish-msg {
+  flex: 1;
+  min-width: 0;
+}
+.evanidev-publish-lines {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.evanidev-publish-lines li.warn {
+  color: var(--warn, var(--c-d29922));
+}
+.evanidev-publish-lines li.block {
+  color: var(--danger, var(--c-f85149));
+}
+.evanidev-publish-fix {
+  color: var(--text);
+  opacity: 0.85;
+}
+
+/* ---- The Look Lab sidebar (components/EvaniDevLab.tsx) ---- */
+
+.evanilab {
+  width: 340px;
+  min-width: 240px;
+  max-width: calc(100% - 420px); /* sized by the body beside it: the game keeps 420px (labFits in EvaniDevLab.tsx) */
+  flex-shrink: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 12px;
+}
+.evanilab.collapsed {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  flex-shrink: 0;
+}
+.evanilab-open:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.evanilab-open {
+  writing-mode: vertical-rl;
+  padding: 10px 4px;
+  font-size: 12px;
+  border-radius: 0;
+  height: 100%;
+}
+.evanilab-top {
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.evanilab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+.evanilab-dot.ready {
+  background: var(--ok, var(--c-3fb950));
+}
+.evanilab-dot.error {
+  background: var(--danger, var(--c-f85149));
+}
+.evanilab-dot.connecting,
+.evanilab-dot.waiting {
+  background: var(--warn, var(--c-d29922));
+}
+.evanilab-state,
+.evanilab-msg,
+.evanilab-busy {
+  margin: 6px 8px;
+}
+.evanilab-state p {
+  margin: 2px 0;
+}
+.evanilab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+.evanilab-section {
+  border-bottom: 1px solid var(--border);
+}
+.evanilab-head {
+  padding: 4px 8px;
+  gap: 6px;
+}
+.evanilab-fold {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.evanilab-fold.small {
+  font-weight: 500;
+}
+.evanilab-body {
+  padding: 2px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.evanilab .grow {
+  flex: 1;
+  min-width: 0;
+}
+.evanilab .row {
+  gap: 6px;
+  align-items: center;
+}
+.evanilab-latest {
+  margin: 6px 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-selected);
+}
+.evanilab-latest.revert {
+  border-left: 3px solid var(--warn, var(--c-d29922));
+}
+.evanilab-who {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.evanilab-why {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.evanilab-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.evanilab-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 0;
+  border-radius: 4px;
+  background: var(--c-141414, var(--c-0-0-0-200));
+}
+.evanilab-stat .v {
+  font-family: var(--mono, monospace);
+  font-size: 13px;
+}
+.evanilab-stat .l {
+  color: var(--muted);
+  font-size: 10px;
+}
+.evanilab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.evanilab-table td,
+.evanilab-table th {
+  padding: 1px 4px;
+  text-align: left;
+}
+.evanilab-table .num {
+  text-align: right;
+  font-family: var(--mono, monospace);
+}
+.evanilab-tiers {
+  gap: 4px;
+}
+.evanilab-tier.on {
+  background: var(--bg-selected);
+  font-weight: 600;
+}
+.evanilab-effect {
+  cursor: pointer;
+}
+.evanilab-scope {
+  align-items: flex-start;
+}
+.evanilab-filter,
+.evanilab-bake input,
+.evanilab select {
+  font-size: 12px;
+}
+.evanilab-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.evanilab-param {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+}
+.evanilab-pname {
+  color: var(--muted);
+}
+.evanilab-num input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+.evanilab-numbox {
+  width: 72px;
+  font-size: 12px;
+  font-family: var(--mono, monospace);
+}
+.evanilab-vec .evanilab-numbox {
+  width: 60px;
+}
+.evanilab-sig {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.evanilab-code {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.evanilab-gutter {
+  padding: 4px 4px;
+  text-align: right;
+  color: var(--muted);
+  font: 11px/1.45 var(--mono, monospace);
+  user-select: none;
+  background: var(--c-141414, var(--c-0-0-0-200));
+}
+.evanilab-gutter .bad {
+  color: var(--danger, var(--c-f85149));
+  font-weight: 700;
+}
+.evanilab-code textarea {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  resize: vertical;
+  padding: 4px 6px;
+  font: 11px/1.45 var(--mono, monospace);
+  white-space: pre;
+  overflow-x: auto;
+}
+.evanilab-compile-msg {
+  margin: 3px 0;
+}
+.evanilab-compile-msg pre,
+.evanilab-pre {
+  margin: 2px 0;
+  padding: 4px 6px;
+  font: 11px/1.4 var(--mono, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--c-141414, var(--c-0-0-0-200));
+  border-radius: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  user-select: text;
+}
+.evanilab-actions {
+  gap: 6px;
+}
+.evanilab-plot {
+  width: 100%;
+  height: 90px;
+}
+.evanilab-plot .frame {
+  fill: none;
+  stroke: var(--border);
+}
+.evanilab-plot .line {
+  fill: none;
+  stroke: var(--accent, var(--c-58a6ff));
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.evanilab-plot .dot {
+  fill: var(--accent, var(--c-58a6ff));
+}
+.evanilab-pic {
+  margin: 0;
+}
+.evanilab-pic img {
+  width: 100%;
+  display: block;
+  border-radius: 4px;
+}
+.evanilab-pics.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.evanilab-result p {
+  margin: 2px 0;
+}
+.evanilab-ab {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.evanilab-snap,
+.evanilab-entry {
+  padding: 2px 0;
+}
+.evanilab-entry.undone {
+  opacity: 0.5;
+}
+.evanilab-entry.reverted b {
+  text-decoration: line-through;
+}
+.evanilab-history {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.evanidev-fixline {
+  margin: 0;
+}
+
+/* ---- Asset view: the list (a row, never over the game page), the focus bar ---- */
+.evanidev-assets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.evanidev-assets-search {
+  width: 220px;
+  font-size: 12px;
+}
+.evanidev-assets-list {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.evanidev-asset {
+  font-size: 12px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.evanidev-asset.on {
+  background: var(--bg-selected);
+}
+.evanidev-assets-note {
+  flex: 1 1 300px;
+  margin: 0;
+  align-self: center;
+}
+.evanidev-assets > .icon-button:last-child {
+  margin-left: auto;
+}
+.evanidev-focus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-selected);
+  font-size: 12px;
+  min-width: 0;
+}
+.evanidev-modes {
+  display: inline-flex;
+}
+.evanidev-modes button {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 0;
+}
+.evanidev-modes button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.evanidev-modes button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.evanidev-modes button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border-strong, var(--border));
+}
+.evanidev-modes button + button {
+  border-left: none;
+}
+.evanidev-modes button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.evanidev-focusline {
+  margin: 2px 10px;
+  color: var(--muted);
+}
+
+/* ---- Pictures in the strip ---- */
+.evanidev-pics {
+  padding: 8px 10px 0;
+}
+.evanidev-input .attach {
+  cursor: pointer;
+}
+.evanidev-panel.dragging .evanidev-chat,
+.evanidev-panel.dragging .evanidev-strip {
+  outline: 2px dashed var(--accent, var(--border));
+  outline-offset: -2px;
+}
+
+/* Full screen (shared/evaniDevFullscreen.ts): the panel covers the whole window, above
+   Evani.App's sidebars, header and tab strip; only the game (and the chat strip, when it's
+   open) shows. The game's page follows the slot (viewSlot.ts), so it fills the screen. */
+.evanidev-panel.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-000000);
+}
+.evanidev-panel.fullscreen > :not(.browser-body):not(.evanidev-chat),
+.evanidev-panel.fullscreen > .browser-body > :not(.evanidev-slot) {
+  display: none !important;
+}
+.evanidev-panel.fullscreen .evanidev-slot {
+  background: var(--c-000000);
+}
+
+/* The shared game server's Loaded / Running panel (GameServerPanel.tsx): a strip in the tab's flow, sized by its own width. */
+.gs-panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  max-height: 180px;
+  min-width: 0;
+}
+.gs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gs-head strong {
+  flex: none;
+}
+.gs-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--muted, inherit);
+}
+.gs-error {
+  color: var(--danger, var(--c-c0392b));
+}
+.gs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+.gs-row {
+  display: grid;
+  grid-template-columns: 10px minmax(80px, 1.4fr) minmax(70px, 1fr) minmax(70px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  min-width: 0;
+}
+.gs-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.gs-dot.running {
+  background: var(--ok, var(--c-2e9d5b));
+}
+.gs-dot.starting {
+  background: var(--warn, var(--c-d9a323));
+}
+.gs-dot.error {
+  background: var(--danger, var(--c-c0392b));
+}
+.gs-actions {
+  display: flex;
+  gap: 4px;
+  justify-self: end;
+}
+.gs-name,
+.gs-state,
+.gs-source {
+  min-width: 0;
+}
+@container (max-width: 520px) {
+  .gs-row {
+    grid-template-columns: 10px minmax(60px, 1fr) minmax(60px, 1fr) auto;
+  }
+  .gs-source {
+    display: none;
+  }
+}

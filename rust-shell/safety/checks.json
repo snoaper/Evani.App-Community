@@ -1,0 +1,18 @@
+{
+  "about": "What a new version of Evani.App must prove before it counts as good (the Stage 2 safety net, docs/spec/update.md UPDATE-051). It runs in the hidden smoke test (evani-shell.exe --smoke-test: a throwaway profile, muted, no window on screen) with stand-in Claude and OpenAI services on this PC, so no real session starts and no usage is spent. 'required': any failure (or a check that doesn't report) stops the update and the previous version stays; 'wanted': a failure is a warning in the report. The updater holds every new version to the required checks of the last version that worked (its kept copy of this file), so a change can't lower the bar it is checked against. Part of the safety net: changing this file needs the owner's click.",
+  "version": 1,
+  "budgetMs": 120000,
+  "checks": [
+    { "id": "start", "level": "required", "timeoutMs": 45000, "what": "Evani.App starts: the window says it is ready and every call it makes to its engine has an answer" },
+    { "id": "chat", "level": "required", "timeoutMs": 15000, "what": "A chat opens in each of the three sample projects (a web page, a game, a code project)" },
+    { "id": "threads-tab", "level": "required", "timeoutMs": 10000, "what": "The Threads tab shows" },
+    { "id": "helper-claude", "level": "required", "timeoutMs": 75000, "what": "A helper starts on Claude: the app's bundled Claude Code runs a turn against a stand-in Claude on this PC and uses one of Evani.App's own tools" },
+    { "id": "helper-openai", "level": "required", "timeoutMs": 40000, "what": "A helper starts on OpenAI: Codex runs a turn against a stand-in OpenAI service on this PC (when Codex is installed)" },
+    { "id": "tools", "level": "required", "timeoutMs": 15000, "what": "The main tools are there and answer: ask the owner, ask the orchestrator, next steps, threads, plans, keys, resources" },
+    { "id": "phone-link", "level": "required", "timeoutMs": 15000, "what": "The phone link pairs and answers: a stand-in phone on this PC pairs with the app's own phone hub through its server and gets an answer" },
+    { "id": "restart-update", "level": "required", "timeoutMs": 30000, "what": "The manual update path has a valid community build and no release updater" },
+    { "id": "game-engine", "level": "required", "timeoutMs": 10000, "what": "The built-in game engine resolves: installed and in place, or plainly not installed" },
+    { "id": "switches", "level": "wanted", "timeoutMs": 5000, "what": "The switches file is read, and safe mode turns every switch off" },
+    { "id": "conformance", "level": "wanted", "timeoutMs": 45000, "what": "Each AI engine this version carries can still do a helper's basic jobs through Evani.App's own tools (a plan, a decision card, asking the orchestrator, keys, finding a tool it wasn't shown, a report), against stand-in models on this PC; skipped while its switch is off, a note only in its shadow; wanted (a warning, never a blocked update) until it is measured in the hidden copy and on by default, then required (Stage 6 T11)" }
+  ]
+}

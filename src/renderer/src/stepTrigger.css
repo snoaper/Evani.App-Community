@@ -1,0 +1,299 @@
+/* Next steps that start by themselves (components/StepTrigger.tsx): the trigger
+   editor, the line under a step and the chain view. Shared by the desktop's
+   Next steps tab and the phone's Next steps pane (phone.css adds touch sizes). */
+
+.trig-chip {
+  display: inline-block;
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trig-chip.trig-waiting,
+.trig-chip.trig-running,
+.trig-chip.trig-queued {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+.trig-chip.trig-held,
+.trig-chip.trig-missed {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.trig-chip.trig-blocked {
+  color: var(--red);
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
+.trig-chip.trig-done {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+/* ---- The line under a step ---- */
+.trig-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.trig-line-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trig-line-blocked .trig-line-text {
+  color: var(--red);
+}
+.trig-line-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.trig-act {
+  font-size: 12px;
+}
+
+/* ---- The editor ---- */
+.trig-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  cursor: default;
+}
+.trig-editor-title {
+  font-weight: 700;
+}
+.trig-editor-step {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.trig-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trig-mode {
+  border-radius: 16px;
+  padding: 4px 12px;
+}
+.trig-mode.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.trig-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trig-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trig-time {
+  max-width: 260px;
+  color-scheme: light dark;
+}
+.trig-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trig-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.trig-pick {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+.trig-pick.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+.trig-pick:disabled {
+  opacity: 0.5;
+}
+.trig-check {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.trig-num {
+  border-radius: 50%;
+}
+.trig-pick.on .trig-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.trig-pick-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.trig-pick-title {
+  overflow-wrap: anywhere;
+}
+.trig-pick-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.trig-thread-running {
+  color: var(--accent);
+}
+.trig-thread-ok {
+  color: var(--green);
+}
+.trig-thread-failed,
+.trig-thread-gone {
+  color: var(--red);
+}
+.trig-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.trig-summary {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.trig-error {
+  font-size: 12px;
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+.trig-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- Chains: numbered steps with "then" between them ---- */
+.trig-chains {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.trig-chains-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trig-chain {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trig-preview {
+  background: transparent;
+}
+.trig-chain-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.trig-then {
+  flex: 0 0 100%;
+  padding-left: 30px;
+  font-size: 11px;
+  font-style: italic;
+  color: var(--muted);
+}
+.trig-num-badge {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(var(--accent-rgb), 0.15);
+  color: var(--accent);
+}
+.trig-this .trig-num-badge {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.trig-chain-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- On the phone: the editor over the whole pane ---- */
+.trig-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow-y: auto;
+  padding: 14px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.trig-sheet .trig-editor {
+  margin: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.trig-sheet .trig-picks {
+  max-height: none;
+}

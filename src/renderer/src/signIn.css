@@ -1,0 +1,121 @@
+/* Sign-in expired (shared/signInAlert.ts): the bar across the top of the app (SignInBar.tsx) and the
+   expired state on an account's card and usage panel. The app's own error look (.error-line,
+   .update-notice.failed): no new colours. */
+
+/* With the bar showing, the app is a column: the bar on top, the app below it (the bar takes room,
+   it never covers the chat header). */
+#root:has(> .signin-bar) {
+  display: flex;
+  flex-direction: column;
+}
+#root:has(> .signin-bar) > .app:not(.gate-pass) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.signin-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-3a2320);
+  color: var(--c-f2b2a6);
+  border-bottom: 2px solid var(--red);
+  z-index: 8;
+}
+.signin-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.signin-bar-row + .signin-bar-row {
+  border-top: 1px solid var(--c-6a3a32);
+}
+.signin-bar-icon {
+  color: var(--red);
+  font-size: 15px;
+  line-height: 1;
+}
+.signin-bar-text {
+  font-weight: 600;
+  min-width: 0;
+}
+.signin-bar-note {
+  font-size: 12px;
+  opacity: 0.85;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signin-bar-row .spacer {
+  flex: 1;
+}
+.signin-bar .text-button {
+  color: inherit;
+  text-decoration: underline;
+}
+.signin-bar-row > button.primary {
+  flex-shrink: 0;
+}
+
+/* An expired account's card and usage panel: the warning first, with its own button. */
+.signin-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border-left: 3px solid var(--red);
+  background: var(--c-3a2320);
+  color: var(--c-f2b2a6);
+  font-size: 12px;
+}
+.signin-card strong {
+  font-weight: 600;
+}
+.signin-card .spacer {
+  flex: 1;
+}
+.signin-card.compact {
+  padding: 4px 6px;
+  font-size: 11px;
+  gap: 4px 6px;
+}
+.signin-card.compact button {
+  font-size: 11px;
+  padding: 1px 8px;
+}
+.signin-card .signin-card-note {
+  flex-basis: 100%;
+  opacity: 0.85;
+}
+/* Being checked or renewed (not yet a confirmed failure): said quietly. */
+.signin-checking {
+  font-size: 11px;
+  color: var(--amber);
+}
+
+/* The figures from before the sign-in went: greyed out and labelled, never shown as current. */
+.signin-last-known {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.signin-last-known-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.usage-pct.signin-lost {
+  color: var(--red);
+  font-weight: 600;
+}
+.usage-total-note.signin-lost {
+  color: var(--red);
+}

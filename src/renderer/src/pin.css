@@ -1,0 +1,45 @@
+/* "Pin to chat": the chips above the message box (components/PinnedChips.tsx). Colours come from the theme variables, so light and dark both follow. */
+.pin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pin-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
+  /* One even, soft edge all round (a thick coloured left edge read like a "(" bracket); a faint accent tint marks it as pinned. */
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-raised));
+  color: var(--text);
+  font-size: 12px;
+}
+.pin-chip.sent {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+.pin-chip-icon {
+  flex: none;
+  color: var(--accent);
+}
+.pin-chip.sent .pin-chip-icon {
+  color: var(--muted);
+}
+.pin-chip-text {
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pin-chip-extra,
+.pin-chip-sent {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}

@@ -1,0 +1,396 @@
+/* ---- First-time setup (components/FirstRun.tsx) ----
+   The account gate's screen and card (accountGate.css), a little wider, with step dots,
+   progress bars and a row per AI. Dark, light, and Sticker Shop at the end. */
+
+.fr-card {
+  width: min(520px, 100%);
+  text-align: left;
+}
+/* The look step: room for three big pictures side by side (LookPicker.tsx). */
+.fr-card.fr-wide {
+  width: min(680px, 100%);
+}
+.fr-card .ag-title,
+.fr-card .ag-lead {
+  text-align: center;
+}
+.fr-body {
+  animation: fr-step-in var(--t-slow, 320ms) var(--ease, ease-out) both;
+}
+@keyframes fr-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fr-mark {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.fr-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+.fr-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+.fr-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong, var(--border));
+  transition: background-color var(--t-fast, 120ms) var(--ease, ease-out), width var(--t-fast, 120ms) var(--ease, ease-out);
+}
+.fr-dots i.past {
+  background: var(--accent);
+  opacity: 0.55;
+}
+.fr-dots i.now {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+/* A bar: how far (width), or a moving stripe when nobody can say. */
+.fr-progress {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.fr-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+}
+.fr-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 240ms var(--ease, ease-out);
+}
+.fr-bar.busy > span {
+  width: 36%;
+  animation: fr-slide 1.25s ease-in-out infinite;
+}
+@keyframes fr-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+.fr-providers {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.fr-provider {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-panel);
+  font-size: 14px;
+}
+.fr-provider.is-linked,
+.fr-provider.is-ready {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border));
+}
+.fr-provider-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fr-provider-text b {
+  font-weight: 650;
+}
+.fr-logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 16px;
+  --fx-color: #fff;
+  color: var(--fx-color);
+}
+.fr-logo-claude {
+  --fx-background: #d97757;
+  background: var(--fx-background);
+}
+.fr-logo-openai {
+  --fx-background: #10a37f;
+  background: var(--fx-background);
+}
+.fr-tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--green);
+  --fx-color: #fff;
+  color: var(--fx-color);
+  font-weight: 800;
+}
+.fr-error {
+  margin-top: 4px;
+  color: var(--red);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.fr-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.fr-toolbar .fr-bar {
+  height: 6px;
+}
+.fr-time {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ag-btn.small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.fr-foot-actions {
+  align-items: stretch;
+}
+.fr-link {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fr-link:hover {
+  color: var(--text);
+}
+.fr-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.fr-card .ag-foot {
+  text-align: center;
+}
+
+/* The reminder over the main window: skipped the AI step, nothing connected yet. */
+.fr-reminder {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 900;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(620px, calc(100vw - 32px));
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  color: var(--text);
+  --fx-box-shadow: 0 12px 32px var(--c-0-0-0-350, rgba(0, 0, 0, 0.3));
+  box-shadow: var(--fx-box-shadow);
+  font-size: 13.5px;
+}
+.fr-reminder button {
+  flex: none;
+}
+.first-run.fr-modal .ag-card {
+  position: relative;
+}
+.fr-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-body {
+    animation: none;
+  }
+  .fr-bar.busy > span {
+    animation-duration: 4s;
+  }
+  .fr-dots i,
+  .fr-bar > span {
+    transition: none;
+  }
+}
+
+/* ---- Sticker Shop ---- */
+:root[data-skin='sticker'] .fr-dots i {
+  border: 1.5px solid var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .fr-dots i.past {
+  background: var(--stk-lime);
+  opacity: 1;
+}
+:root[data-skin='sticker'] .fr-dots i.now {
+  background: var(--stk-pink);
+}
+:root[data-skin='sticker'] .fr-bar {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  height: 12px;
+}
+:root[data-skin='sticker'] .fr-bar > span {
+  background: var(--stk-pink);
+}
+:root[data-skin='sticker'] .fr-provider {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .fr-provider.is-linked,
+:root[data-skin='sticker'] .fr-provider.is-ready {
+  --fx-background: #eaffc2;
+  background: var(--fx-background);
+}
+:root[data-skin='sticker'] .fr-logo,
+:root[data-skin='sticker'] .fr-tick {
+  border: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .fr-tick {
+  background: var(--stk-lime);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .fr-reminder {
+  border: 3px solid var(--stk-ink);
+  background: var(--stk-needs);
+  box-shadow: var(--stk-shadow);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .fr-link {
+  color: var(--stk-ink);
+  font-weight: 700;
+}
+
+/* ---- Projects folder step ---- */
+.fr-logo-folder {
+  --fx-background: #6d5efc;
+  background: var(--fx-background);
+}
+.fr-path {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Google's row (GoogleSetup.tsx): the setup screen's AI and tools steps and Settings. */
+.fr-logo-google {
+  --fx-background: #4285f4;
+  background: var(--fx-background);
+}
+.gg-usage {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gg-confirm {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.gg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 4px;
+}
+.gg-left {
+  justify-self: start;
+  margin-top: 4px;
+}
+.gg-note,
+.gg-aside {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.gg-settings {
+  margin: 0;
+}
+.gg-foot {
+  margin: 2px 2px 0;
+  line-height: 1.45;
+}
+/* This project's Gemini switch (GoogleSetup.tsx GeminiSwitch): sized by its own box, never the window. */
+.gg-settings .gg-switch {
+  display: grid;
+  justify-items: stretch;
+  text-align: left;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.gg-settings .gg-switch .gg-switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+.gg-settings .gg-switch .gg-switch-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.gg-switch-text b {
+  min-width: 0;
+}
+.gg-settings .gg-switch .gg-model-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px 10px;
+  align-items: center;
+  min-width: 0;
+}
+.gg-settings .gg-switch .gg-model {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.gg-why {
+  line-height: 1.4;
+}

@@ -1,0 +1,349 @@
+/* The GitHub tab (GitHubPanel.tsx) and Settings → GitHub. Theme colours only. */
+
+.gh-panel {
+  padding: 12px 14px 20px;
+  overflow: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+.gh-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gh-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.gh-head .spacer {
+  flex: 1;
+}
+.gh-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gh-account b {
+  color: var(--text);
+}
+.gh-account.gh-expired {
+  color: var(--amber);
+  font-weight: 600;
+}
+.gh-test {
+  margin: -6px 0 0;
+}
+.gh-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gh-card h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gh-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+.gh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gh-row {
+  display: flex;
+  gap: 8px;
+}
+.gh-row input {
+  flex: 1;
+  min-width: 0;
+}
+.gh-link {
+  color: var(--accent);
+  padding: 0;
+}
+.gh-link:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.gh-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The sign-in code */
+.gh-code {
+  font: 600 28px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.14em;
+  padding: 10px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  align-self: flex-start;
+  user-select: all;
+}
+.gh-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: gh-spin 0.9s linear infinite;
+}
+@keyframes gh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The form */
+.gh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.gh-field > label,
+.gh-field > legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gh-field select,
+.gh-field input:not([type='radio']):not([type='checkbox']) {
+  max-width: 420px;
+}
+.gh-choice {
+  border: none;
+  padding: 0;
+  gap: 6px;
+}
+.gh-choice label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.gh-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gh-hint.bad {
+  color: var(--amber);
+}
+.gh-warn {
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+fieldset.gh-warn > legend {
+  padding: 0 4px;
+  color: var(--amber);
+}
+.gh-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.gh-findings,
+.gh-files {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.gh-files {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 6px 6px 22px;
+  background: var(--bg);
+}
+.gh-finding-why {
+  color: var(--muted);
+}
+.gh-card code,
+.gh-warn code {
+  font: 12px ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  word-break: break-all;
+}
+
+/* Steps */
+.gh-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gh-step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.gh-step-icon {
+  width: 16px;
+  text-align: center;
+  flex: none;
+  color: var(--muted);
+}
+.gh-step.done .gh-step-icon {
+  color: var(--green);
+}
+.gh-step.failed .gh-step-icon,
+.gh-step.failed .gh-step-label {
+  color: var(--red);
+}
+.gh-step.running .gh-step-icon::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: gh-spin 0.9s linear infinite;
+}
+.gh-step.waiting .gh-step-label {
+  color: var(--muted);
+}
+.gh-step-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Problems and good news */
+.gh-error {
+  border: 1px solid var(--red);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.gh-error > p {
+  margin: 0;
+  color: var(--text);
+}
+.gh-error details {
+  font-size: 12px;
+  color: var(--muted);
+  align-self: stretch;
+}
+.gh-error pre {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow: auto;
+}
+.gh-ok {
+  color: var(--green);
+  margin: 0;
+}
+.gh-published {
+  border-color: var(--green);
+}
+.gh-published > .text-button {
+  align-self: flex-start;
+}
+
+/* Linked */
+.gh-repo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gh-repo-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 0;
+}
+.gh-repo-name:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.gh-badge {
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 8px;
+  color: var(--muted);
+}
+.gh-badge.public {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.gh-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+.gh-facts dt {
+  color: var(--muted);
+}
+.gh-facts dd {
+  margin: 0;
+}
+.gh-facts dd.ahead {
+  color: var(--amber);
+}
+
+/* Settings → GitHub */
+.gh-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gh-settings ol {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+/* Radios and ticks: the plain kind, not the text-box look inputs get elsewhere. */
+.gh-panel input[type='radio'],
+.gh-panel input[type='checkbox'] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+  align-self: center;
+}
+.gh-panel input[type='radio']:focus,
+.gh-panel input[type='checkbox']:focus {
+  outline: none;
+}
+.gh-panel input[type='radio']:focus-visible,
+.gh-panel input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

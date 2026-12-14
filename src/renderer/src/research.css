@@ -1,0 +1,539 @@
+/* "Prior art" cards (PriorArtCard.tsx, src/shared/research.ts) */
+.prior-art-card {
+  border-color: var(--c-2f4a5e);
+  background: var(--c-17222b);
+}
+.prior-art-card .ask-card-head {
+  color: var(--c-8fc3e6);
+}
+.prior-art-card .ask-card-icon {
+  background: var(--c-24394a);
+}
+.pa-verdict {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--c-24394a);
+  color: var(--c-cfe3f2);
+  white-space: nowrap;
+}
+.pa-verdict.fresh {
+  background: var(--c-3a3324);
+  color: var(--amber);
+}
+.pa-recommendation {
+  font-size: 13px;
+}
+.pa-findings {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pa-finding {
+  font-size: 13px;
+}
+/* Ranked reports: the top pick has a green edge like a Recommended answer; the badge is the shared .rec-badge */
+.pa-finding.top {
+  border-left: 2px solid color-mix(in srgb, var(--green) 70%, transparent);
+  padding-left: 8px;
+  margin-left: -10px;
+}
+.pa-top {
+  margin-left: 2px;
+}
+.pa-why {
+  margin-top: 2px;
+}
+.pa-ranked-note {
+  margin: 0 0 2px;
+}
+.pa-finding.picked {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.pa-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pa-title-row a {
+  font-weight: 600;
+}
+.pa-external {
+  padding: 0 4px;
+  font-size: 12px;
+}
+.pa-licence {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pa-licence.permissive {
+  border-color: var(--c-1f6b3a);
+  color: var(--c-6fd394);
+}
+.pa-licence.weak {
+  border-color: var(--c-6b5a1f);
+  color: var(--amber);
+}
+.pa-licence.copyleft,
+.pa-licence.content,
+.pa-licence.none {
+  border-color: var(--c-6b2a28);
+  color: var(--c-f08a86);
+}
+.pa-what {
+  margin-top: 2px;
+}
+.pa-borrow {
+  margin-top: 2px;
+}
+.pa-use {
+  margin-top: 4px;
+}
+.pa-use {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pa-use button {
+  font-size: 12px;
+}
+.pa-question-this {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pa-question-this:hover {
+  color: var(--accent);
+}
+/* Ask or challenge: one line until focused (or while it has text) */
+.pa-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pa-ask textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  min-height: 28px;
+  max-height: 160px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  resize: none;
+  overflow: hidden;
+  transition: height 0.12s ease;
+}
+.pa-ask textarea:focus,
+.pa-ask textarea.has-text {
+  height: 64px;
+  overflow: auto;
+}
+.pa-ask button {
+  font-size: 12px;
+  height: 28px;
+}
+.pa-asked {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.pa-asked ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  flex: 1;
+}
+.pa-asked li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "What I need from you": the boxed, plain-words part at the top (whatINeed in src/shared/research.ts),
+   in the amber of the ask/decision cards; green once you've chosen, neutral when nothing needs deciding */
+.pa-need {
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2a2418);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.pa-need.done {
+  border-color: var(--c-2f5a3c);
+  background: var(--c-1c2a21);
+}
+.pa-need.info {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+.pa-need-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.pa-need.done .pa-need-title {
+  color: var(--c-8fd19e);
+}
+.pa-need.info .pa-need-title {
+  color: var(--muted);
+}
+.pa-need-researched {
+  color: var(--muted);
+}
+.pa-need-decision,
+.pa-need-answered {
+  font-weight: 600;
+  font-size: 14px;
+}
+.pa-need-check {
+  color: var(--green);
+}
+.pa-need-options {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pa-need-options > li {
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid transparent;
+}
+.pa-need-options > li.rec {
+  border-left-color: color-mix(in srgb, var(--green) 70%, transparent);
+}
+.pa-need-options > li.picked {
+  border-left-color: var(--accent);
+}
+.pa-need-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pa-need-n {
+  font-weight: 600;
+  flex: none;
+}
+.pa-need-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.pa-need-chosen {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pa-need-how {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.pa-need-how strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.pa-need-how button {
+  margin-top: 4px;
+  font-size: 12px;
+}
+/* A tick per approach, and Use selected / Build fresh together under them */
+.pa-tick {
+  flex: none;
+  align-self: center;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.pa-submit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* The technical part, closed by default */
+.pa-details {
+  font-size: 12px;
+}
+.pa-details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.pa-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pa-details-verdict {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Settings > Chat & agents > Research first (ResearchSourcesSettings.tsx) */
+.rs-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.rs-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.rs-topic input,
+.rs-topic textarea {
+  width: 100%;
+  font-size: 12px;
+}
+.rs-topic .row input {
+  flex: 1;
+  font-weight: 600;
+}
+.rs-topic textarea {
+  resize: vertical;
+}
+
+/* A closed card: one dimmed line, opened read-only on click (ClosedResearchCard.tsx) */
+.prior-art-card.pa-closed {
+  padding: 6px 12px;
+  gap: 6px;
+}
+.pa-closed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.pa-closed-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa-closed-wrap .pa-closed-text {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pa-closed-toggle {
+  flex: none;
+  font-size: 11px;
+}
+.pa-closed-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.settled-body {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+/* "We found a ready-made project on GitHub that does this. Should we use it?" (githubOffer): four plain choices
+   on the GitHub project's own row; the licence and link sit in its closed Details. Sized by the card, wraps. */
+.pa-gh {
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  min-width: 0;
+}
+/* Floated, so the question sits inside the box (not across its border) however many lines it wraps to. */
+.pa-gh-q {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pa-gh-note {
+  clear: both;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pa-gh-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 6px;
+}
+.pa-gh-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+.pa-gh-choice.on {
+  border-color: var(--accent);
+}
+.pa-gh-choice input {
+  margin-top: 3px;
+  flex: none;
+}
+.pa-gh-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pa-gh-label {
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.pa-gh-cons {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pa-gh .pa-why {
+  margin-top: 6px;
+}
+.pa-gh-details {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.pa-gh-details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.pa-gh-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Research that was for information only (ORCH-34, ResearchInfoCard.tsx): "What I found", a reading list with
+   links and a suggested next request. Sized by the card's own width, so it works in a narrow chat too. */
+.pa-found {
+  container-type: inline-size;
+}
+.pa-found-rec {
+  font-size: 13px;
+}
+.pa-read,
+.pa-next {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+.pa-read-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pa-read-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pa-read-list > li {
+  min-width: 0;
+}
+.pa-read-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.pa-read-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa-read-what {
+  color: var(--muted);
+  font-size: 12px;
+  padding-left: 18px;
+}
+.pa-read-list .pa-use {
+  padding-left: 18px;
+}
+.pa-next-help {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pa-next-text {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 56px;
+  max-height: 200px;
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  resize: vertical;
+}
+.pa-next-placed {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+@container (max-width: 420px) {
+  .pa-read-what,
+  .pa-read-list .pa-use {
+    padding-left: 0;
+  }
+}

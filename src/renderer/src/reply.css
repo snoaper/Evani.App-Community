@@ -1,0 +1,200 @@
+/* Reply to one part of a message (components/ReplyBlocks.tsx, ReplyChips.tsx). */
+
+/* A block that can be replied to: the Reply button sits in the side margin just outside it
+   (right of a reply, left of your own message), so it never covers words. It is an icon in the
+   gutter reserved below; "Reply" is its label for screen readers and the tooltip. The button is
+   inside the block, so pointing at it keeps the block hovered; it touches the block, with a see-through
+   edge for air, so moving onto it never loses the hover. */
+.reply-block {
+  position: relative;
+}
+.msg-assistant.markdown:has(.reply-block),
+.thread-report:has(.reply-block) {
+  padding-right: 32px;
+}
+.reply-btn {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0; /* the word "Reply" is not drawn: the icon is, and the label and tooltip say it */
+  line-height: 0;
+  white-space: nowrap;
+  border-left: 4px solid transparent;
+  background-clip: padding-box;
+  color: var(--muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  /* Hidden until its block is hovered or has focus. Still reachable with Tab. */
+  opacity: 0;
+  pointer-events: none;
+}
+.reply-block:hover > .reply-btn,
+.reply-block:focus-within > .reply-btn,
+.reply-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.reply-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.reply-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Only the innermost block shows its button (a link in a list item shows the link's). */
+.reply-block:has(.reply-block:hover) > .reply-btn:not(:focus-visible),
+.reply-block:has(.reply-block:focus-within) > .reply-btn:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+/* While text is selected the buttons keep out of the way. */
+.reply-selecting .reply-btn:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A code block: the button sits level with its header. */
+.reply-code > .reply-btn {
+  top: 4px;
+}
+/* A table is as wide as it is (and scrolls if wider than the column): the table scrolls, not the
+   block, so the button in the margin is not clipped. */
+.reply-table {
+  width: 100%;
+}
+.reply-table > table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.reply-table > .reply-btn {
+  top: 4px;
+}
+.reply-image {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+.reply-image > img {
+  max-width: 100%;
+}
+/* A link or picture is inline, so its button is placed by the paragraph around it: out in the
+   margin (left: 100% of the paragraph), at the height of the link's own line (top: auto). */
+.reply-link,
+.reply-image {
+  position: static;
+}
+.reply-link > .reply-btn,
+.reply-image > .reply-btn {
+  top: auto;
+  /* The margin is a little way from the link, so its button lingers for a moment after the
+     pointer leaves the link: long enough to reach it. It shows at once. */
+  transition: opacity 0s 0.35s, pointer-events 0s 0.35s allow-discrete;
+}
+.reply-link:hover > .reply-btn,
+.reply-link:focus-within > .reply-btn,
+.reply-image:hover > .reply-btn,
+.reply-image:focus-within > .reply-btn {
+  transition: none;
+}
+
+/* Your own message: each paragraph is a block (spaced as the blank line was), and the parts you replied to show as quotes. */
+.bubble-para + .bubble-para {
+  margin-top: 1lh;
+}
+/* In your own message the margin is to the left of the bubble. The paragraph reaches over the
+   bubble's padding so the pointer stays on it all the way to the button. */
+.bubble-para {
+  margin-left: -14px;
+  padding-left: 14px;
+}
+.bubble-para > .reply-btn {
+  left: auto;
+  right: 100%;
+  border-left: 0;
+  border-right: 4px solid transparent;
+}
+.bubble-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.bubble-quote {
+  margin: 0;
+  padding: 1px 0 1px 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+/* The chips above a message box. */
+.reply-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.reply-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 4px 0 9px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 12px;
+}
+.reply-chip-mark {
+  color: var(--muted);
+}
+.reply-chip-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 5px;
+  margin: 2px 0;
+}
+.reply-chip-text {
+  min-width: 0;
+  max-width: 360px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A quote from another PC's answer: where the reply goes (a PC name, cut with "…" when long). */
+.reply-chip-to {
+  flex: none;
+  max-width: 140px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reply-chips.compact .reply-chip-text {
+  max-width: 220px;
+}

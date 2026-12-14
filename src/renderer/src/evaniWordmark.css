@@ -1,0 +1,53 @@
+/* The Evani wordmark (components/EvaniWordmark.tsx). Copied from the evani.app home page
+   (platform/site/style.css .mega .l): same colours, outline and hard shadow. The outline
+   and shadow are black on light, and cream and near-black on dark, as on the website.
+   It scales with the width of the box it sits in (container query units). */
+
+.evw-box {
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+}
+.evw {
+  --evw-ink: #fbf3e0;
+  --evw-shade: #05030c;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  font-family: 'Arial Black', 'Segoe UI Black', 'Helvetica Neue', Impact, sans-serif;
+  font-size: min(96px, 28cqw);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  user-select: none;
+  -webkit-user-select: none;
+  /* room for the shadow and the outline */
+  padding-right: 0.1em;
+}
+:root[data-theme='light'] .evw {
+  --evw-ink: #111111;
+  --evw-shade: #111111;
+}
+.evw-l {
+  display: inline-block;
+  color: var(--c);
+  -webkit-text-stroke: 0.04em var(--evw-ink);
+  paint-order: stroke fill;
+  text-shadow: 0.08em 0.08em 0 var(--evw-shade);
+  will-change: transform;
+}
+.evw-l.c1 {
+  --c: #ff4fa3;
+}
+.evw-l.c2 {
+  --c: #2f6bff;
+}
+.evw-l.c3 {
+  --c: #b6f23a;
+}
+.evw-l.c4 {
+  --c: #ff7a1a;
+}
+.evw-l.c5 {
+  --c: #8a4dff;
+}

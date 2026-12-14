@@ -1,0 +1,44 @@
+/* "Pick a content-growth concept": the full-screen overlay (ContentGrowthConcepts.tsx). */
+.cg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.cg-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 6px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.cg-note {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cg-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+.cg-down {
+  position: absolute;
+  inset: 48px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  text-align: center;
+}
+.website-howto.cg-open {
+  margin-left: 6px;
+}

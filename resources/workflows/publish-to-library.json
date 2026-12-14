@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "id": "publish-to-library",
+  "title": "Publish to the Evani library",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Check a playground or model asset, preview it, and offer it to the Evani library, where only the owner’s own Publish click uploads it.",
+  "needs": [
+    {
+      "name": "folder",
+      "required": true,
+      "kind": "file",
+      "about": "The folder with the playground or model in it."
+    },
+    {
+      "name": "kind",
+      "required": true,
+      "kind": "text",
+      "about": "A playground, a scene or a model asset."
+    },
+    {
+      "name": "origin",
+      "required": true,
+      "kind": "text",
+      "about": "Whose work it is: the owner’s own, or someone else’s MIT work with its source and author."
+    },
+    {
+      "name": "own_item",
+      "required": false,
+      "kind": "target",
+      "about": "The owner’s item it is a new version of."
+    }
+  ],
+  "output": "A checked item and a Publish card; after the owner’s click, its library page.",
+  "start": "check",
+  "nodes": [
+    {
+      "id": "check",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Check the item",
+        "says": "Check the folder against the library’s rules and fix what it lists."
+      },
+      "payload": {
+        "instructions": "Call evani_publish_check for the folder with its kind. Fix what it lists in the folder (a preview picture, a readme, a licence, the loading screen for a web playground, the size cap). Ask the owner rather than invent facts.",
+        "refs": [
+          "TOOL-05",
+          "REPO-09"
+        ],
+        "constraints": [
+          "You MUST NOT publish an engine, code pack or loose pictures on their own, because the library takes playgrounds and model assets only."
+        ],
+        "troubleshooting": "If the check says the owner isn’t signed in, ask him to sign in under Settings, Evani library; never ask for a password."
+      }
+    },
+    {
+      "id": "passes",
+      "kind": "decision",
+      "type": "test",
+      "front": {
+        "title": "Does the check pass?",
+        "says": "Does the item pass the library’s check?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, fix it"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when evani_publish_check finds nothing; no when it still lists something."
+      }
+    },
+    {
+      "id": "fix",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Fix what the check found",
+        "says": "Fix each thing the check listed, then check again."
+      },
+      "payload": {
+        "instructions": "Fix each thing evani_publish_check listed in the folder, one by one, then check again. After the third round, report what still fails. Keep the owner’s words where they are his.",
+        "refs": [
+          "TOOL-05"
+        ],
+        "constraints": [
+          "You SHOULD ask the owner for missing facts, because a made-up credit is worse than none."
+        ]
+      }
+    },
+    {
+      "id": "preview",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Preview it",
+        "says": "Open the item in a hidden window and take pictures, so the owner sees it first."
+      },
+      "payload": {
+        "instructions": "Open the playground with html_preview (or picture the model) and take pictures at a laptop and a wide screen. These are the owner’s preview before the Publish card.",
+        "refs": [
+          "TOOL-14",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ]
+      }
+    },
+    {
+      "id": "publish-card",
+      "kind": "step",
+      "type": "release",
+      "handover": "publish",
+      "front": {
+        "title": "Offer it to publish",
+        "says": "Show the owner the Publish card; only his click uploads it."
+      },
+      "payload": {
+        "instructions": "Call evani_publish with the folder, kind and origin (or evani_publish_version for a new version of own_item; evani_my_items finds it). That only shows the Publish card; the owner’s click uploads (TOOL-05). The owner’s yes is asked with that rule’s usual card (ask_user, or the tool’s own card); the workflow itself grants nothing, and a No ends this part with nothing done.",
+        "refs": [
+          "TOOL-05",
+          "TOOL-14",
+          "SAFE-01"
+        ],
+        "constraints": [
+          "You MUST NOT upload any other way, because only the owner’s click publishes."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Offered",
+        "says": "The Publish card waits for the owner."
+      },
+      "payload": {
+        "instructions": "Report the item, its preview pictures and that the Publish card waits for him; after his click, its library page."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "check",
+      "to": "passes"
+    },
+    {
+      "from": "passes",
+      "to": "preview",
+      "outcome": "yes"
+    },
+    {
+      "from": "passes",
+      "to": "fix",
+      "outcome": "no"
+    },
+    {
+      "from": "fix",
+      "to": "passes"
+    },
+    {
+      "from": "preview",
+      "to": "publish-card"
+    },
+    {
+      "from": "publish-card",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

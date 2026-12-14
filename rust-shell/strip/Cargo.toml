@@ -1,0 +1,43 @@
+# Evani.Live's reserved screen strip (docs/live-reserved-strip.md): a small separate program that,
+# while a stream is live, keeps the right-hand part of the shared screen for the streamer's panels.
+#
+#   reserve   a real Windows appbar on the right edge (SHAppBarMessage), so maximised and snapped
+#             windows fill only the 16:9 part on the left; it watches Evani.App and gives the strip
+#             back (ABM_REMOVE) when the app quits, is killed or its input closes
+#   recover   at the next start: a strip a crash left behind is given back (only if it still is)
+#   panels    the streamer's panels (mentions, the stream deck, the chat) in a topmost window in the
+#             strip, kept out of every capture (WDA_EXCLUDEFROMCAPTURE) and drawn by WebView2
+#   monitors  the screens, in physical pixels
+#
+# Our own code, written from Microsoft's documentation of SHAppBarMessage, SystemParametersInfo,
+# SetWindowDisplayAffinity and WebView2 (ideas only). No third-party code is in it.
+[package]
+name = "evani-strip"
+description = "Evani.App: keep a screen strip for the streamer's panels while live, and give it back"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "evani-strip"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde_json = "1"
+
+# The same versions the shell already locks (one copy of each in Cargo.lock).
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }

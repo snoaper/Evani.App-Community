@@ -1,0 +1,171 @@
+/* The Evani.dev tab's cards for the engine installed with Evani.App (EvaniDevEngineCards.tsx).
+   Sized by their own space: the requirements card stacks its buttons under the words when narrow. */
+
+.evd-engine-card {
+  container-type: inline-size;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 6px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  min-width: 0;
+}
+.evd-engine-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.evd-engine-text p,
+.evd-req p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.evd-req b,
+.evd-engine-text > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evd-req + .evd-req {
+  margin-top: 6px;
+}
+.evd-engine-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+.evd-engine-card .evd-engine-buttons {
+  max-width: 50%;
+  min-width: 0;
+}
+/* A long tool name in a button ends in "…" (its title has the whole label). */
+.evd-engine-buttons button {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 620px) {
+  .evd-engine-card {
+    flex-direction: column;
+  }
+  .evd-engine-card .evd-engine-buttons {
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
+.evd-engine-card pre {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+.evd-warn {
+  color: var(--amber, var(--muted));
+}
+
+.evd-engine-progress {
+  width: min(420px, 90%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.evd-engine-progress p {
+  margin: 0;
+}
+.evd-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-selected);
+  overflow: hidden;
+}
+.evd-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s;
+}
+.evd-bar .evd-bar-busy {
+  animation: evd-busy 1.4s ease-in-out infinite;
+}
+@keyframes evd-busy {
+  0% {
+    margin-left: -15%;
+  }
+  100% {
+    margin-left: 100%;
+  }
+}
+
+.evd-upgrade {
+  container-type: inline-size;
+  width: min(900px, 96%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.evd-upgrade h2,
+.evd-upgrade p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.evd-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.evd-pictures figure {
+  margin: 0;
+  min-width: 0;
+}
+.evd-pictures img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--c-000000);
+  border-radius: 4px;
+  display: block;
+}
+.evd-pictures figcaption {
+  font-size: 12px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What the PC can do: "Building games: ready", "Importing models: needs …" (contract 4.12). */
+.evd-caps {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.evd-caps li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evd-caps li.ok b {
+  color: var(--green);
+}
+.evd-caps li.needs b {
+  color: var(--amber, var(--muted));
+}

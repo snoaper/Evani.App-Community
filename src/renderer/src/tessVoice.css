@@ -1,0 +1,25 @@
+/* Settings > Voice > EVANI AI's voice (components/TessVoiceSettings.tsx) */
+.tess-voice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.tess-voice .row {
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tess-voice label .row select {
+  flex: 1;
+  min-width: 0;
+}
+.tess-voice input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.tess-voice .voice-model {
+  padding: 8px;
+}

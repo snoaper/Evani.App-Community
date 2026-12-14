@@ -1,0 +1,9 @@
+/* v1.5.30 (restore.js): ✕ asks first, and removed columns can come back */
+.rmask{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0;padding:7px 9px;border:1px solid var(--bad);border-radius:8px;font-size:12px;color:var(--tx);background:var(--panel2)}
+.rmask>span:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.rmask .rmbtns{display:flex;gap:6px;flex:0 0 auto}
+.rmask button.bad{color:var(--bad);border-color:var(--bad)}
+.removedbar{margin:8px 16px 0;font-size:12px}
+.removedbar .rmlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.removedbar .rmlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.removedbar .rmlist li>span{min-width:0;overflow-wrap:anywhere}

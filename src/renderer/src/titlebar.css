@@ -1,0 +1,107 @@
+/* ---- The window's top bar (Windows): drawn by the page, see components/TitleBar.tsx ----
+   Dark and light: a plain strip in the page's own colour, as tall as the system bar it
+   replaces (shared/titleBar.ts: 32px), so nothing below it moves. Sticker Shop gives it
+   neon colours in sticker.css. Windows draws the three buttons over the right-hand end. */
+
+:root[data-titlebar='custom'] #root {
+  display: flex;
+  flex-direction: column;
+}
+:root[data-titlebar='custom'] #root > .app {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+.titlebar {
+  flex: none;
+  position: relative;
+  z-index: 5;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  /* Leave the right-hand end to the system's three buttons (138px when it can't say). */
+  padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))) 0 10px;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.titlebar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1;
+}
+.titlebar-icon {
+  flex: none;
+  display: block;
+}
+/* The YouTube and Discord icons beside the logo (shared/headerSocialLinks.ts). Real buttons, so they
+   step out of the drag area. They never shrink or wrap, and sit at the left, clear of the system buttons. */
+.titlebar-social {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  -webkit-app-region: no-drag;
+}
+.titlebar-social-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.titlebar-social-btn:hover,
+.titlebar-social-btn:focus-visible {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  outline: none;
+}
+.titlebar-social-btn svg {
+  display: block;
+}
+
+/* ---- Full-window layers stay below the bar ----
+   Windows' three buttons are not part of the page: the window draws them in a hole cut out
+   of the page (the Rust shell, rust-shell/shell/src/titlebar.rs; Electron's titleBarOverlay
+   likewise), so no z-index can put a page layer over them. A layer fixed to the whole window
+   (inset: 0) therefore had its top right corner (its header buttons, its Close) under them.
+   Every such layer starts below the bar instead, here in one place: the bar stays visible,
+   draggable and its buttons keep working. A new full-window layer goes in this list.
+   The window's true full screen has no buttons at all (titlebar.rs: full_screen), so the
+   page's own full screen (a chat page or 3D model's "Full screen", the Evani.dev game) keeps
+   the whole screen and is not listed. */
+:root {
+  --titlebar-safe-top: 0px;
+}
+:root[data-titlebar='custom'] {
+  --titlebar-safe-top: calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 32px));
+}
+:root[data-titlebar='custom'] .modal-backdrop, /* every dialog (Settings too) */
+:root[data-titlebar='custom'] .lightbox, /* a picture opened big */
+:root[data-titlebar='custom'] .md-reader, /* a note opened to read */
+:root[data-titlebar='custom'] .live-big, /* Live's big view */
+:root[data-titlebar='custom'] .ls-modal-back, /* Evani.live's Review, Edit details and editor dialogs */
+:root[data-titlebar='custom'] .embed-item.embed-fs-window, /* a chat page or 3D model's Full screen when the window can't go full screen */
+:root[data-titlebar='custom'] .viewer-panel.expanded, /* the Viewer tab made big */
+:root[data-titlebar='custom'] .wf-center.is-full, /* a workflow opened full size */
+:root[data-titlebar='custom'] .cg-overlay, /* content growth's full view */
+:root[data-titlebar='custom'] .link-look-backdrop, /* Evani.Link's look picker */
+:root[data-titlebar='custom'] .trig-sheet, /* a step's trigger sheet */
+:root[data-titlebar='custom'] .cloud-credit-popout, /* buying Evani Cloud credit */
+:root[data-titlebar='custom'] .account-gate, /* the sign-in screen and its cards */
+:root[data-titlebar='custom'] .tour, /* tours */
+:root[data-titlebar='custom'] .tabcard-layer, /* tab cards */
+:root[data-titlebar='custom'] .cal-peek-shade /* Evani.Mail calendar: the click-away layer behind an event's card */ {
+  top: var(--titlebar-safe-top);
+}

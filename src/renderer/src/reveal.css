@@ -1,0 +1,123 @@
+/* "Unhide browser" / "Hide browser" (components/RevealButton.tsx). */
+.reveal-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.reveal-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: transparent;
+}
+.reveal-button:not(:disabled):hover {
+  border-color: var(--accent);
+}
+.reveal-button.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.reveal-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.reveal-eye {
+  flex-shrink: 0;
+}
+.reveal-error {
+  font-size: 11px;
+  color: var(--red, var(--c-e02e2a));
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* In the Browser tab's header: the same height as Monitor beside it. */
+.browser-markbar .reveal-button {
+  border-radius: 6px;
+}
+/* A live view's picture (a headless browser's page), like the video it replaces. */
+.watch-screen .watch-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.watch-screen.over .watch-frame {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+/* In the PC button's list: its own line under the row's details, so the name stays readable. */
+.proc-reveal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  min-width: 0;
+}
+.proc-reveal-why {
+  font-size: 11px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+/* Unhide on a browser with no window: it asks whoever runs it (components/RevealButton.tsx AskButton). */
+.proc-reveal {
+  flex-wrap: wrap;
+}
+.reveal-ask-wrap {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  max-width: 100%;
+}
+.reveal-sent {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--green, var(--accent));
+  min-width: 0;
+}
+.reveal-ask-error {
+  max-width: none;
+  white-space: normal;
+}
+.reveal-ask {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.reveal-ask-text {
+  flex: 1 1 100%;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.reveal-ask-text p {
+  margin: 3px 0;
+}
+.reveal-ask-text ul {
+  margin: 3px 0;
+  padding-left: 18px;
+}
+/* In the Browser tab's header there is no room in the row: the question drops below the button. */
+.browser-reveal {
+  position: relative;
+}
+.browser-reveal .reveal-ask {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 340px;
+  flex: none;
+}
+.browser-reveal .reveal-sent {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  white-space: nowrap;
+}

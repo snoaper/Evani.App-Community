@@ -1,0 +1,222 @@
+/* Pause / Resume / Stop (components/WorkControls.tsx) and the "remove what the
+   stopped work did" question (components/StopWorkDialog.tsx). */
+
+.work-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.work-button {
+  height: 24px;
+  border-radius: 12px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.work-button:hover:not(:disabled) {
+  color: var(--text);
+}
+.work-button.stop:hover:not(:disabled) {
+  color: var(--c-f2b2a6);
+  border-color: var(--c-6a3a32);
+}
+.work-button.resume,
+.queue-button.work-resume {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.work-error {
+  color: var(--c-f2b2a6);
+  font-size: 11px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.banner.work-paused {
+  background: var(--c-20303a);
+  color: var(--c-b9d9ea);
+}
+
+.modal.stop-work {
+  width: 620px;
+  max-height: calc(100% - 64px);
+}
+.stop-work-list {
+  overflow: auto;
+  max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.stop-work-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.modal label.stop-work-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  padding: 2px 0;
+}
+.stop-work-item > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.stop-work-label {
+  word-break: break-word;
+}
+.stop-work-item.kept .stop-work-label {
+  color: var(--muted);
+}
+.primary.danger {
+  background: var(--c-b5483a);
+  border-color: var(--c-b5483a);
+  color: var(--c-ffffff);
+}
+.primary.danger:hover:not(:disabled) {
+  background: var(--c-c85546);
+}
+
+.stop-work-notes {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 9;
+}
+.stop-work-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  box-shadow: 0 4px 16px var(--c-0-0-0-350);
+}
+
+/* The Threads tab's section header with Pause / Stop beside it. */
+.thread-section-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.thread-section-head > .thread-section-header {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Pause / Stop sit inside the bar, at its right end (aligned with the bar's text and border). */
+.thread-section-actions {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 140px);
+}
+
+/* The sidebar's "Paused" tag on a project. */
+.count-pill.paused {
+  background: var(--c-20303a);
+  color: var(--c-b9d9ea);
+  font-size: 10px;
+}
+
+/* One job (thread) paused on its own in the Threads tab (JobButtons). */
+.job-buttons {
+  flex: none;
+}
+.pill.job-paused {
+  background: var(--c-20303a);
+  color: var(--c-b9d9ea);
+}
+/* The "CEO mode" badge (CeoModeBadge.tsx): the job's row in the Threads tab (the small pill) and the top of its open
+   thread (the header's chip). It shrinks with its part and ends in "…" rather than pushing the title or buttons out. */
+.ceo-mode-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent);
+  font-weight: 650;
+  line-height: 1.5;
+}
+.ceo-mode-badge-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root[data-skin='sticker'] .ceo-mode-badge {
+  border-color: var(--stk-ink);
+  background: var(--stk-violet);
+  color: var(--c-ffffff);
+}
+.thread-dot.paused {
+  background: var(--c-6fa8c8);
+  animation: none;
+}
+.thread-sub.job-paused {
+  color: var(--c-b9d9ea);
+}
+
+/* Before a Stop that ends several helpers or a long-running one: "Stop 2 running helpers?" (src/shared/stopUndo.ts). */
+.stop-confirm-backdrop {
+  z-index: 12;
+}
+.modal.stop-confirm {
+  width: 440px;
+  max-width: calc(100vw - 32px);
+}
+.modal.stop-confirm h2 {
+  overflow-wrap: anywhere;
+}
+/* After a Stop: the Undo bar, for a minute, above the "Remove everything?" dialog's backdrop. */
+.stop-work-notes.stop-undos {
+  z-index: 11;
+  bottom: 64px;
+  max-width: calc(100vw - 32px);
+}
+.stop-undo-bar {
+  max-width: min(640px, calc(100vw - 32px));
+}
+.stop-undo-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-undo-bar > button,
+.stop-undo-left {
+  flex: none;
+}
+.modal.stop-work {
+  max-width: calc(100vw - 32px);
+}
+/* A thread you stopped: Carry on stands out from Restore (src/shared/stopUndo.ts). */
+.text-button.thread-action.carry-on {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}

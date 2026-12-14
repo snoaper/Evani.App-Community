@@ -1,0 +1,183 @@
+/* The Costs tab: Project Cost Tracker (CostsPanel.tsx). Theme colours only. */
+
+.costs-panel {
+  padding: 12px 14px 20px;
+  overflow: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.costs-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.costs-sub,
+.costs-start {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.costs-start {
+  color: var(--text);
+}
+.costs-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 0;
+}
+.costs-tiles {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 8px;
+}
+.costs-tile {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.costs-tile strong {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.costs-tile.main strong {
+  font-size: 26px;
+}
+.costs-tile-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.costs-tile .muted {
+  font-size: 11px;
+}
+.costs-section {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  min-width: 0;
+}
+.costs-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.costs-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.costs-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.costs-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.costs-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.costs-axis-label {
+  fill: var(--muted);
+  font-size: 9px;
+}
+.costs-axis-label.end {
+  text-anchor: end;
+}
+.costs-bar {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+.costs-bar.hot {
+  opacity: 1;
+}
+.costs-hit {
+  fill: transparent;
+}
+.costs-readout {
+  font-size: 12px;
+  min-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.costs-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.costs-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+.costs-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.costs-row-cost {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.costs-row-share {
+  width: 36px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.costs-meter {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-raised);
+  margin-top: 3px;
+  overflow: hidden;
+}
+.costs-meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.6;
+  border-radius: 2px;
+}
+.costs-row-detail {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.costs-empty {
+  margin: 0;
+  font-size: 12px;
+}
+.costs-cache {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.costs-notes p {
+  margin: 0 0 3px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+@media (max-width: 760px) {
+  .costs-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}

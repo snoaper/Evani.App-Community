@@ -1,0 +1,189 @@
+/* Custom tabs: a tab's page (CustomTabPage.tsx) and the after-update notice (CustomTabsNotice.tsx). */
+
+.ctab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  /* Its header sizes by the tab's own width (REPO-11), not the window's. */
+  container-type: inline-size;
+}
+.ctab-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.ctab-name {
+  font-weight: 600;
+}
+.ctab-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  color: var(--muted);
+}
+.ctab-spacer {
+  flex: 1;
+}
+/* The usage counter of a tab's helpers: shortens with "…" (its full words are in the tooltip). */
+.ctab-head {
+  min-width: 0;
+}
+.ctab-usage {
+  min-width: 0;
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ctab-name,
+.ctab-badge,
+.ctab-head button {
+  white-space: nowrap;
+}
+.ctab-badge,
+.ctab-head button {
+  flex-shrink: 0;
+}
+/* The counter gives way first (its full words stay in its tooltip). */
+.ctab-usage {
+  flex-shrink: 20;
+}
+.ctab-name {
+  flex-shrink: 0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* "Agents can use this tab: Allow / Turn off": its words shorten with "…" before the button does. */
+.ctab-agents {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex-shrink: 10;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ctab-agents-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 620px) {
+  .ctab-usage {
+    max-width: 22ch;
+  }
+  .ctab-agents-label {
+    max-width: 16ch;
+  }
+}
+/* A narrow part: the header wraps onto a second row (the counter on its own line) instead of squeezing. */
+@container (max-width: 560px) {
+  .ctab-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .ctab-badge {
+    display: none;
+  }
+  .ctab-usage {
+    order: 10;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+.ctab-card {
+  margin: 10px 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  font-size: 13px;
+}
+.ctab-card-title {
+  font-weight: 600;
+}
+.ctab-asks {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.ctab-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ctab-error {
+  margin: 8px 12px 0;
+}
+/* The frame and, until it paints its first content, the "Loading…" cover over it (never a blank panel). */
+.ctab-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ctab-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+.ctab-cover {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  justify-content: center;
+  flex-direction: row;
+  background: var(--bg);
+  color: var(--muted);
+}
+.ctab-state {
+  margin: auto;
+  max-width: 520px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  font-size: 13px;
+}
+.ctab-flag-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Its top is set by the component: the usual spot, or under any other update card. */
+.update-notice.custom-tabs-notice {
+  align-items: flex-start;
+  /* Its own width up to max-width (noticePlace.ts), not just the room right of its centre point. */
+  width: max-content;
+  max-width: min(560px, calc(100% - 48px));
+}
+.ctn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ctn-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+.ctn-flag {
+  color: var(--amber);
+}

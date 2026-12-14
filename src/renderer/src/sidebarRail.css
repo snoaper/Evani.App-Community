@@ -1,0 +1,1035 @@
+/* Desktop-only class: Remote never supplies the collapse control. The expanded
+   panes stay mounted so their folds and saved sizes survive. */
+.sidebar-top {
+  position: relative;
+  flex: none;
+}
+.sidebar-top.has-toggle .tess-entry > .project {
+  padding-right: 30px;
+}
+.sidebar-collapse {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.sidebar-collapse:focus-visible,
+.sidebar-rail [role='button']:focus-visible,
+.sidebar-rail button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.sidebar-navigation {
+  display: contents;
+}
+.sidebar-rail .sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sidebar-rail .sidebar-collapse {
+  position: static;
+  order: -1;
+  margin-top: 6px;
+}
+.sidebar-rail .tess-entry {
+  align-self: stretch;
+}
+.sidebar-rail .sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+.sidebar-rail .sb-projects,
+.sidebar-rail .sb-devices {
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.sidebar-rail .sidebar-scroll,
+.sidebar-rail .project-list {
+  flex: none;
+  overflow: visible;
+}
+.sidebar-rail .sidebar-header,
+.sidebar-rail .sb-splitter,
+.sidebar-rail .sb-lobby,
+.sidebar-rail .sidebar-footer,
+.sidebar-rail .back-to-orchestrator,
+.sidebar-rail .new-project,
+.sidebar-rail .sidebar-scroll > .padded,
+.sidebar-rail .project > .dot,
+.sidebar-rail .tess-entry .project-text,
+.sidebar-rail .tess-entry .count-pill,
+.sidebar-rail .tess-entry .webchat-busy {
+  display: none;
+}
+.sidebar-rail .project,
+.sidebar-rail .sidebar-top.has-toggle .tess-entry > .project {
+  justify-content: center;
+  padding: 6px 0;
+  margin: 2px 0;
+  min-height: 38px;
+  width: 100%;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+}
+.sidebar-rail .project.in-group {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+  border-radius: 6px;
+}
+.sidebar-rail .project:hover,
+.sidebar-rail .device-row.open {
+  background: var(--bg-hover);
+}
+.sidebar-rail .project.selected {
+  background: var(--bg-selected);
+}
+.sidebar-rail-tooltip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  max-width: min(280px, calc(100vw - 80px));
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The Evani.Link status box above the EVANI AI row (LinkQuickSwitch.tsx): this PC's icon on the left, the linked PC's on
+   the right, the live line and the link between them, the speed and response under it, and the switch. The sidebar
+   keeps a minimum width for it (shared/panelWidth.ts LINK_LANE_MIN); where the window is too narrow for that, the box
+   sizes by its own width (the lane is its container), in the order the owner chose: the computer icons become dots,
+   then the line goes, and at last only the speed and the connected name show (with the switch). Text shortens with …
+   and the whole line is in the tooltip; nothing ever leaves the box. In the rail only the switch shows. */
+.link-quick-lane {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  margin: 8px 10px 0 12px;
+  container: linkbox / inline-size;
+}
+.link-quick-lane.compact {
+  margin: 6px 0 0;
+  container-type: normal;
+}
+/* The small button that hides the whole Evani.Link area (shared/linkPanelHidden.ts): a 16 px round chip on the box's top
+   right corner, quiet until the pointer or the keyboard is on the lane. The switch to bring it back is in Settings. */
+.link-quick-hide {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.12s;
+}
+.link-quick-lane:hover .link-quick-hide,
+.link-quick-hide:focus-visible {
+  opacity: 1;
+}
+.link-quick-hide:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.link-quick-hide:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.link-quick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'mine words switch theirs'
+    'mine line line theirs'
+    'speed speed speed speed';
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.link-quick > .set-toggle {
+  grid-area: switch;
+  align-self: start;
+  justify-self: end;
+}
+/* The words span the switch's column too, so the live line has the whole width between the icons; only the name's own
+   line keeps clear of the switch. */
+.link-quick-text {
+  grid-row: 1;
+  grid-column: 2 / 4;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+.link-quick-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  min-height: 18px;
+  padding-right: 40px;
+}
+/* The live link under the name (linkConnectionWords): "Connected to EXAMPLE-LAPTOP" with a green dot, or "Reconnecting…",
+   shortened with … where the box is narrow; the whole line is in the tooltip. */
+.link-quick-conn,
+.link-quick-peer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.link-quick-peer {
+  display: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.link-quick-conn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-quick-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.link-quick-dot[data-tone='good'] {
+  background: var(--green);
+}
+.link-quick-dot[data-tone='busy'] {
+  background: var(--amber);
+}
+.link-quick-dot[data-tone='bad'] {
+  background: var(--red);
+}
+.link-quick-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.link-quick-state {
+  flex: none;
+  color: var(--muted);
+}
+.link-quick[data-on='true'] .link-quick-state {
+  color: var(--accent);
+}
+
+/* The two computers: yours on the left (a blue glow), the linked PC on the right (a purple one). Each is a button that
+   opens its icon menu. Not linked: the other PC's icon is greyed; switched off: both are. */
+.link-dev {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.link-dev.mine {
+  grid-area: mine;
+}
+.link-dev.theirs {
+  grid-area: theirs;
+}
+.link-dev:disabled {
+  cursor: default;
+}
+.link-dev:not(:disabled):hover {
+  background: var(--bg-hover);
+}
+.link-dev:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.link-dev-img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  user-select: none;
+}
+.link-dev.mine .link-dev-img {
+  filter: drop-shadow(0 0 5px var(--c-64-140-255-550));
+}
+.link-dev.theirs .link-dev-img {
+  filter: drop-shadow(0 0 5px var(--c-160-96-255-550));
+}
+.link-dev-dot {
+  display: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.link-dev.mine .link-dev-dot {
+  background: var(--c-64-140-255-1000);
+  box-shadow: 0 0 5px var(--c-64-140-255-600);
+}
+.link-dev.theirs .link-dev-dot {
+  background: var(--c-160-96-255-1000);
+  box-shadow: 0 0 5px var(--c-160-96-255-600);
+}
+.link-quick[data-connected='false'] .link-dev.theirs .link-dev-img,
+.link-quick[data-on='false'] .link-dev .link-dev-img {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+.link-quick[data-connected='false'] .link-dev.theirs .link-dev-dot,
+.link-quick[data-on='false'] .link-dev .link-dev-dot {
+  background: var(--muted);
+  box-shadow: none;
+}
+
+/* The link between them: a line with the two-arrow sign in the middle. Connected: it glows, blue at your end, purple at
+   the other; trying: amber dashes; down: red; off: plain. */
+.link-quick-line {
+  grid-area: line;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 15px;
+  margin: 0 -3px;
+  color: var(--muted);
+}
+.link-quick-line > i {
+  flex: 1;
+  min-width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.link-quick-line > svg {
+  flex: none;
+}
+.link-quick[data-tone='good'] .link-quick-line {
+  color: var(--c-255-196-60-1000);
+  filter: drop-shadow(0 0 3px var(--c-255-196-60-550));
+}
+.link-quick[data-tone='good'] .link-quick-line > i:first-child {
+  background: linear-gradient(90deg, var(--c-64-140-255-1000), var(--c-255-196-60-1000));
+}
+.link-quick[data-tone='good'] .link-quick-line > i:last-child {
+  background: linear-gradient(90deg, var(--c-255-196-60-1000), var(--c-160-96-255-1000));
+}
+.link-quick[data-tone='busy'] .link-quick-line {
+  color: var(--amber);
+}
+.link-quick[data-tone='busy'] .link-quick-line > i {
+  background: repeating-linear-gradient(90deg, var(--amber) 0 5px, transparent 5px 9px);
+}
+.link-quick[data-tone='bad'] .link-quick-line {
+  color: var(--red);
+}
+.link-quick[data-tone='bad'] .link-quick-line > i {
+  background: color-mix(in srgb, var(--red) 55%, transparent);
+}
+
+/* Speed and response, as Evani.Link reports them: one pill, "1.2 Mbps | Low latency". Absent when it reports neither. */
+.link-quick-speed {
+  grid-area: speed;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.link-quick-speed-part {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.link-quick-speed-part > svg {
+  flex: none;
+  color: var(--muted);
+}
+.link-quick-speed-sep {
+  flex: none;
+  width: 1px;
+  height: 11px;
+  background: var(--border);
+}
+
+/* A wide sidebar: one line, as in the owner's picture: your PC, the name and the live line, the link, the speed pill,
+   the switch, the other PC. */
+@container linkbox (min-width: 520px) {
+  .link-quick {
+    grid-template-columns: auto auto minmax(48px, 1fr) auto auto auto;
+    grid-template-areas: 'mine words line speed switch theirs';
+    column-gap: 10px;
+    padding: 6px 10px;
+  }
+  .link-quick > .set-toggle {
+    align-self: center;
+  }
+  .link-quick-text {
+    grid-area: words;
+    max-width: 260px;
+  }
+  .link-quick-top {
+    padding-right: 0;
+  }
+  .link-quick-speed {
+    margin-top: 0;
+  }
+  .link-dev {
+    width: 44px;
+    height: 44px;
+  }
+  .link-dev-img {
+    width: 42px;
+    height: 42px;
+  }
+}
+/* Too narrow for the pictures: the computer icons become dots first. */
+@container linkbox (max-width: 263px) {
+  .link-dev {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+  }
+  .link-dev-img {
+    display: none;
+  }
+  .link-dev-dot {
+    display: block;
+  }
+  .link-quick {
+    column-gap: 6px;
+  }
+}
+/* Narrower still: the line goes. */
+@container linkbox (max-width: 231px) {
+  .link-quick-line {
+    display: none;
+  }
+  .link-quick {
+    grid-template-areas:
+      'mine words switch theirs'
+      'speed speed speed speed';
+  }
+}
+/* The narrowest: only the speed and the connected name (and the switch). */
+@container linkbox (max-width: 199px) {
+  .link-dev,
+  .link-quick-top,
+  .link-quick-conn {
+    display: none;
+  }
+  .link-quick-peer {
+    display: flex;
+  }
+  .link-quick {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'words switch'
+      'speed speed';
+  }
+  .link-quick-text {
+    grid-area: words;
+  }
+  .link-quick > .set-toggle {
+    align-self: center;
+  }
+  .link-quick-speed {
+    gap: 5px;
+    padding: 2px 7px;
+  }
+  .link-quick-speed-part > svg {
+    display: none;
+  }
+}
+
+/* A short sidebar (a small window, a 13-inch laptop at 150%: shared/sidebarLayout.ts linkLaneShort, set as data-short by
+   LinkQuickSwitch.tsx from the sidebar's own height): the box in two rows instead of three (the speed takes the place of
+   the link glyph, which is only decoration), and the rest of the card behind one "More" button that opens its drop-down.
+   Only the mid-width box (the narrower ones are already two rows, the wide one is one). */
+@container linkbox (min-width: 264px) and (max-width: 519px) {
+  .link-quick-lane[data-short='true'] .link-quick {
+    grid-template-areas:
+      'mine words switch theirs'
+      'mine speed speed theirs';
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .link-quick-lane[data-short='true'] .link-quick-line {
+    display: none;
+  }
+  .link-quick-lane[data-short='true'] .link-quick-speed {
+    justify-self: start;
+  }
+}
+.link-quick-morebtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.link-quick-morebtn:hover {
+  background: var(--bg-hover);
+}
+.link-quick-morebtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.link-quick-morebtn > svg {
+  flex: none;
+  color: var(--muted);
+}
+.link-quick-morebtn[data-calm='true'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.link-quick-morebtn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The rail: only the switch, with the live dot at its corner. */
+.link-quick.compact {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+  border: 0;
+}
+.link-quick.compact .link-quick-dot {
+  position: absolute;
+  top: 0;
+  right: 6px;
+}
+
+/* The icon menu under a computer's icon (drawn on the page, not in the box). */
+.link-icon-menu {
+  width: 210px;
+  z-index: 60;
+}
+.link-icon-menu-img,
+.link-icon-menu-auto {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.link-icon-menu-auto {
+  border: 1px dashed var(--border);
+  border-radius: 5px;
+}
+
+/* The box's words open the drop-down (LinkQuickPanel.tsx): a plain button that looks like the words it always was. In
+   the rail, the dot beside the switch opens it. */
+button.link-quick-text {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+button.link-quick-text:focus-visible,
+.link-quick-dotbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.link-quick-dotbtn {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.link-quick-look-failed {
+  margin: 4px 2px 0;
+  color: var(--red);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The rest of the owner's card under the box in the wide sidebar, always shown (LinkQuickSwitch.tsx, shared/linkPanel.ts;
+   the owner, 20 Nov 2026): Pair a PC while none is paired, then "Use Remote Computer's Resources" and "View Screen
+   Share" (LinkResourcesRow.tsx, the lqp-res styles below). It sizes by its own width (the lqp container): under 560 px
+   the button goes under the switch, under 300 px the chip goes. In the sidebar the label and its line wrap rather than
+   cut off, so the whole name of the switch stays readable at the lane's minimum (320 px). */
+.link-quick-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 6px;
+  font-size: 12.5px;
+  container: lqp / inline-size;
+}
+.link-quick-more .lqp-res {
+  column-gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+.link-quick-more .lqp-res-label,
+.link-quick-more .lqp-res-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* At most two lines (a very long PC name ends in …; the whole line is in its tooltip), so the sidebar's other sections
+   keep their room in a 13-inch window. */
+.link-quick-more .lqp-res-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 11.5px;
+}
+/* Not connected: Pair a PC above takes the place of View Screen Share, which can't show anything yet. */
+.link-quick-more[data-calm='true'] .lqp-look,
+.link-quick-more[data-calm='true'] .lqp-sep {
+  display: none;
+}
+.link-quick-more .lqp-look {
+  justify-content: center;
+  padding: 7px 12px;
+}
+/* A very narrow sidebar (a half window): the full-screen mark goes so the button's words fit. */
+@container lqp (max-width: 230px) {
+  .link-quick-more .lqp-look-full {
+    display: none;
+  }
+  .link-quick-more .lqp-look {
+    gap: 6px;
+    padding: 7px 8px;
+  }
+  .link-quick-more .lqp-res {
+    padding: 8px;
+  }
+}
+/* The other PC's health (LinkPeerHealth.tsx, shared/pcHealth.ts): a few short lines that wrap within the box's own
+   width, at most two lines each (the whole line in its tooltip). */
+.link-peer-health {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.link-peer-health-title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-peer-health-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.link-peer-health-line .link-quick-dot {
+  flex: none;
+  transform: translateY(-1px);
+}
+.link-peer-health-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.link-peer-health-line[data-tone='bad'] .link-peer-health-text {
+  color: var(--red);
+}
+.link-quick-calm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.link-quick-calm-text {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.link-quick-pair {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.link-quick-pair:hover {
+  background: var(--bg-hover);
+}
+.link-quick-pair:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The drop-down under the box (LinkQuickPanel.tsx): the owner's picture, the EvaniLink card and, under it, "Use Remote
+   Computer's Resources" with its switch and "View Screen Share". On the page itself, never wider than the window less
+   a margin; its rows size by its own width: under 560 px the button goes under the switch, under 300 px the icons go. */
+.link-quick-panel {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 10px 32px var(--c-0-0-0-450);
+  font-size: 13px;
+  container: lqp / inline-size;
+}
+.lqp-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'mine head switch theirs'
+    'line line line line';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.lqp-card > .set-toggle {
+  grid-area: switch;
+}
+.lqp-dev {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.lqp-dev.mine {
+  grid-area: mine;
+}
+.lqp-dev.theirs {
+  grid-area: theirs;
+}
+.lqp-card[data-connected='false'] .lqp-dev.theirs,
+.lqp-card[data-on='false'] .lqp-dev {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.lqp-head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lqp-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lqp-title > svg {
+  flex: none;
+  color: var(--accent);
+}
+.lqp-conn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+}
+.lqp-conn-text,
+.lqp-res-label,
+.lqp-res-line,
+.lqp-look-text,
+.lqp-job-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lqp-line {
+  grid-area: line;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+.lqp-line > i {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.lqp-card[data-tone='good'] .lqp-line {
+  color: var(--amber);
+}
+.lqp-card[data-tone='good'] .lqp-line > i:first-child {
+  background: linear-gradient(90deg, var(--accent), var(--amber));
+}
+.lqp-card[data-tone='good'] .lqp-line > i:last-child {
+  background: linear-gradient(90deg, var(--amber), var(--accent));
+}
+.lqp-res {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'chip words switch sep look';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.lqp-chip {
+  grid-area: chip;
+  color: var(--accent);
+}
+.lqp-res-words {
+  grid-area: words;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.lqp-res-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lqp-res-label {
+  font-weight: 700;
+  cursor: pointer;
+}
+.lqp-info {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  cursor: help;
+}
+.lqp-res-line {
+  color: var(--muted);
+  font-size: 12px;
+}
+.lqp-res > .set-toggle {
+  grid-area: switch;
+}
+.lqp-sep {
+  grid-area: sep;
+  align-self: stretch;
+  width: 1px;
+  background: var(--border);
+}
+.lqp-look {
+  grid-area: look;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--c-1a1a1a);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lqp-look > svg {
+  flex: none;
+}
+.lqp-look:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lqp-drain,
+.lqp-missed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.lqp-going {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.lqp-missed > p,
+.lqp-failed {
+  margin: 0;
+  color: var(--amber);
+}
+.lqp-failed {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--red);
+}
+.lqp-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lqp-jobs > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-width: 0;
+}
+.lqp-job-step {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lqp-jobs > li[data-step='back'] .lqp-job-step {
+  color: var(--green);
+}
+.lqp-jobs > li[data-step='offline'] .lqp-job-step,
+.lqp-jobs > li[data-step='refused'] .lqp-job-step {
+  color: var(--amber);
+}
+@container lqp (max-width: 560px) {
+  .lqp-res {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'chip words switch'
+      'look look look';
+  }
+  .lqp-sep {
+    display: none;
+  }
+  .lqp-look {
+    justify-content: center;
+  }
+  .lqp-jobs > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@container lqp (max-width: 300px) {
+  .lqp-dev,
+  .lqp-chip {
+    display: none;
+  }
+  .lqp-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head switch'
+      'line line';
+  }
+  .lqp-res {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'words switch'
+      'look look';
+  }
+}

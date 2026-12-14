@@ -1,0 +1,3402 @@
+/* Evani Remote's phone page (RemoteApp.tsx): the desktop's views as five
+   full-screen panes you swipe between (shared/remotePager.ts), under a slim
+   strip with the pane dots. Theme colours only (the desktop's names,
+   dark and light). Desktop-only controls inside the reused views are hidden
+   here; the PC refuses them anyway (src/main/remoteApiCore.ts). */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  font-size: 15px;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.remote-app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  background: var(--bg);
+}
+
+/* ---- The strip at the top: where you are, connected, the look ---- */
+.remote-top {
+  flex: none;
+  padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 14px);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.remote-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.remote-title {
+  font-weight: 650;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.remote-subtitle {
+  font-weight: 450;
+  color: var(--muted);
+}
+.remote-spacer {
+  flex: 1;
+}
+.remote-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.remote-link {
+  font-size: 12px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.remote-link::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.remote-link.on::before {
+  background: var(--green);
+}
+.remote-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 12px;
+}
+/* The pane dots: small to look at, a full finger to tap. */
+.remote-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  height: 26px;
+}
+.remote-dots button {
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.remote-dots button span {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.45;
+  transition:
+    width 0.2s ease,
+    opacity 0.2s ease,
+    background 0.2s ease;
+}
+.remote-dots button.on span {
+  width: 20px;
+  opacity: 1;
+  background: var(--accent);
+}
+.remote-banner {
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--amber);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+/* Can't reach the PC: the reason with a Try again button beside it (remoteClient.ts retryNow). */
+.remote-banner-offline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.remote-banner-offline > span {
+  flex: 1;
+  min-width: 0;
+}
+.remote-banner-retry {
+  flex: none;
+  font: inherit;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+/* This page is older than the PC's (a relay copy; shared/relayPage.ts): a calm strip in the flow, never over controls. */
+.remote-stale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.remote-stale {
+  flex-wrap: wrap;
+  box-sizing: border-box;
+  max-width: 100%;
+  /* The same side margins as the top bar and the other phone cards (the notch edges included). */
+  padding: 8px calc(env(safe-area-inset-right) + 14px) 8px calc(env(safe-area-inset-left) + 14px);
+  position: relative;
+  z-index: 1;
+}
+.remote-stale span {
+  flex: 1;
+  min-width: 0;
+}
+.remote-stale-primary {
+  background: var(--accent, var(--bg));
+  font-weight: 600;
+}
+.remote-stale-hide:disabled {
+  opacity: 0.55;
+}
+.remote-stale-line {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+.remote-stale-hide {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+:root[data-skin='sticker'] .remote-stale {
+  background: var(--stk-card);
+  color: var(--stk-ink);
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .remote-stale-hide {
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-ink);
+  background: var(--stk-card);
+}
+
+/* ---- The panes: side by side, the track slides (RemoteApp.tsx) ---- */
+.remote-viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  /* Up and down scrolls the pane; sideways is the pager's. */
+  touch-action: pan-y;
+}
+.remote-track {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  will-change: transform;
+}
+.remote-page {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: var(--bg);
+}
+/* While the finger drags the panes, taps and text selection wait. */
+.remote-viewport[data-dragging] .remote-page {
+  pointer-events: none;
+  user-select: none;
+}
+.remote-empty {
+  padding: 32px 20px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .remote-track {
+    transition: none !important;
+  }
+}
+
+/* ---- Touch: bigger targets, no hover, words that wrap ---- */
+.remote-app button,
+.remote-app .text-button,
+.remote-app input[type='search'],
+.remote-app select {
+  min-height: 44px;
+}
+.remote-app .remote-dots button,
+.remote-app .remote-theme,
+.remote-app .worker-switch-pill,
+.remote-app .mail-archive-twisty {
+  min-height: 0;
+}
+/* The × on a picture or file waiting to be sent: round and finger-sized at the corner (not stretched by the 44 px
+   rule above), with room in a file's chip so its name isn't covered. */
+.remote-app .composer .attachment button {
+  min-height: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+}
+.remote-app .composer .attachments {
+  gap: 12px;
+  padding: 6px 8px 0 0;
+}
+.remote-app .composer .attachment.text-attachment {
+  padding-right: 26px;
+}
+.remote-app pre,
+.remote-app code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.remote-app .message,
+.remote-app .bubble {
+  overflow-wrap: anywhere;
+}
+/* ---- Before the views: pairing and messages ---- */
+.remote-gate {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.remote-gate-card {
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.remote-gate-card h1 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+.remote-gate-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.remote-logo {
+  border-radius: 14px;
+}
+.remote-code-big {
+  font-family: var(--mono);
+  font-size: 34px;
+  letter-spacing: 3px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--bg-raised);
+}
+
+/* ---- The project list (Sidebar.tsx) ---- */
+.remote-app .sidebar {
+  width: 100% !important;
+  flex: 1;
+  min-height: 0;
+  border-right: none;
+}
+/* EVANI AI stays at the top (tapping it opens her chat); adding a folder, groups
+   and Chats stay on the PC. New project is the one header button a phone keeps
+   (Sidebar.tsx; a view-only phone hides it, .phone-act). */
+.remote-app .sidebar .sidebar-header > button:not(.project-new),
+.remote-app .sidebar .lobby-header,
+.remote-app .sidebar .lobby-list,
+.remote-app .sidebar .lobby-empty,
+.remote-app .sidebar .project-actions,
+.remote-app .sidebar .context-menu {
+  display: none;
+}
+/* The foot of the list: "I'm away" and the account usage bars (with the AI
+   reading cost line). Settings, Schedules, Feedback, Burn mode and updates stay
+   on the PC. */
+.remote-app .sidebar .sidebar-footer-top > :not(.away-switch),
+.remote-app .sidebar .sidebar-footer-status > :not(.usage),
+.remote-app .sidebar .sidebar-footer-actions,
+.remote-app .sidebar .sb-splitter,
+.remote-app .sidebar .sb-devices,
+.remote-app .sidebar .sb-lobby {
+  display: none;
+}
+.remote-app .sidebar .sidebar-footer {
+  min-height: 0;
+  padding-bottom: 14px;
+}
+/* On a short phone the usage panel scrolls on its own: its bottom edge fades, so a line below it reads as "more
+   below", not cut off. The fade lies over empty bottom padding once scrolled to the end, so the last line shows whole. */
+.remote-app .sidebar .sidebar-footer-body {
+  padding-bottom: 12px;
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12px);
+  mask-image: linear-gradient(to top, transparent 0, #000 12px);
+}
+.remote-app .sidebar .away-switch-status {
+  display: none;
+}
+.remote-app .sidebar .project {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+/* Project groups (the PC's, view only): a big header to tap to fold or unfold, the name wraps (two lines, then
+   an ellipsis), and a tap never hides the tags, which the PC's hover rules would do on a touch screen. */
+.remote-app .sidebar .group-header {
+  min-height: 44px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  gap: 8px;
+  font-size: 14px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.remote-app .sidebar .group-chevron {
+  width: 20px;
+  font-size: 14px;
+}
+.remote-app .sidebar .group-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.remote-app .sidebar .group-count {
+  font-size: 13px;
+}
+.remote-app .sidebar .project:hover .count-pill,
+.remote-app .sidebar .group-header:hover .count-pill,
+.remote-app .sidebar .group-header:hover .webchat-busy,
+.remote-app .sidebar .group-header:hover .group-count {
+  display: inline-block;
+}
+.remote-app .sidebar .project-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The PC's test phones and tablets stay on the PC. */
+.remote-app .sidebar .devices-section {
+  display: none;
+}
+:root[data-skin='sticker'] .app.remote-app .sidebar {
+  border-right: none;
+}
+/* The list's own colour runs down behind the phone's home bar. */
+.remote-page[data-page='projects'] {
+  background: var(--bg-sidebar);
+}
+
+/* ---- The chat (ChatPanel.tsx) ---- */
+.remote-app .chat > .toolbar > :not(.toolbar-title) {
+  display: none;
+}
+.remote-app .chat > .toolbar {
+  display: none;
+}
+.remote-app .composer-meta,
+.remote-app .composer-bar .attach,
+.remote-app .composer-bar .perm-select,
+.remote-app .composer-bar .pe-toggle,
+.remote-app .composer-bar .composer-mic,
+.remote-app .composer-bar .spacer,
+.remote-app .work-buttons,
+.remote-app .start-screen-corner,
+.remote-app .tess-launch {
+  display: none;
+}
+/* The message box on one row: the words, then Send. */
+.remote-app .composer-wrap {
+  padding: 6px 10px 10px;
+}
+/* One row: the + (attachments), the words (MentionField's .mention-field wraps the textarea), then Send. Chips,
+   pictures and the opened attachment choices each take a full row above it (order 0 and 1; the row is order 2). */
+.remote-app .composer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 5px 5px 5px 6px;
+  border-radius: 24px;
+}
+.remote-app .composer > :not(.mention-field):not(.composer-bar):not(.phone-attach-toggle) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.remote-app .composer > .phone-attachment-actions {
+  order: 1;
+}
+.remote-app .composer > .phone-attach-toggle,
+.remote-app .composer > .mention-field,
+.remote-app .composer > .composer-bar {
+  order: 2;
+}
+.remote-app .composer > .mention-field {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+}
+.remote-app .composer textarea {
+  min-width: 0;
+  padding: 7px 0;
+  max-height: 30vh;
+  font-size: 16px; /* no zoom-in on iPhone */
+  line-height: 1.45;
+}
+/* The round box shows it has the focus (its own ring); no second box drawn round the words inside it. */
+:root[data-skin] .remote-app .composer textarea:focus-visible {
+  outline: none;
+}
+/* The highlight behind the words sits exactly under them (same size and padding as the textarea above). */
+.app.remote-app .composer .mention-mirror {
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 7px 0;
+}
+.remote-app .composer-bar {
+  flex: none;
+  min-height: 40px;
+}
+.app.remote-app .phone-attach-toggle {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.app.remote-app .phone-attach-toggle[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--bg-hover, var(--border));
+}
+/* Send: a round 40 px button that sits inside the box. */
+.app.remote-app .primary-action,
+.app.remote-app .primary-action .send {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  flex: 0 0 40px;
+}
+/* While a send waits for the PC the button stays in place, dimmed and not tappable. */
+.app.remote-app .primary-action .send[data-sending='1'] {
+  opacity: 0.45;
+  cursor: progress;
+}
+/* The page is exactly the screen, never taller: 100% of the window (an Android WebView's dvh can lag behind the
+   app's own resizing for the keyboard), less what an on-screen keyboard covers where only the visual viewport
+   shrinks (iPhone; keyboard.ts sets --remote-kb). The document itself never scrolls, and the panes' frames clip
+   rather than hide: a focused box can't scroll a clipping frame, so the panes never end up shifted half off. */
+html,
+body {
+  overflow: hidden;
+}
+.remote-app {
+  height: calc(100% - var(--remote-kb, 0px));
+  overflow: hidden;
+}
+.remote-viewport,
+.remote-page {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ---- The phone composer (PhoneComposerControls.tsx): folded until asked for ---- */
+.phone-attachment-actions,
+.phone-composer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.phone-attachment-actions {
+  padding: 2px 4px 6px;
+}
+.phone-pick {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.phone-attachment-actions small,
+.phone-composer-controls small {
+  flex: 1 0 100%;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.phone-composer-controls {
+  padding: 2px 4px 0;
+}
+.app.remote-app .phone-controls-toggle {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: none;
+  border-radius: 16px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+.phone-controls-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-controls-chevron {
+  flex: none;
+}
+.phone-composer-controls > label {
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.phone-composer-controls select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+.phone-composer-controls > .phone-pe-toggle {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+.remote-app[data-scope='view'] .phone-composer-controls > :not(.phone-controls-toggle) {
+  pointer-events: none;
+  opacity: 0.65;
+}
+/* iPhone zooms the whole page in when a box under 16 px gets the focus, and stays zoomed: never under 16 px there. */
+@supports (-webkit-touch-callout: none) {
+  .remote-app input:not([type='checkbox']):not([type='radio']),
+  .remote-app select,
+  .remote-app textarea {
+    font-size: 16px;
+  }
+}
+
+/* ---- The Prompt engineer card (PromptEngineerCard.tsx): the PC's one-view card, made for a thumb ----
+   The WHOLE card is one scrolling page (owner, 21 Nov 2026: "allow me to scroll the whole card, to keep the whole card
+   as one big card, so the blue bit goes underneath the top bar, and the buttons are right at the bottom"): the blue
+   header, the jump row, the body (questions, assumptions, decisions, details), the note box and the buttons all
+   scroll together inside the card, which takes the room between the app's top bar and the message box; the note box
+   and the buttons are the last thing in it, in the flow (nothing pinned, nothing sticky). The PC's card keeps its
+   pinned header and footer (promptEngineer.css); only this phone sheet changes the phone's. */
+.remote-app .pe-cards {
+  max-height: none;
+  overflow: visible;
+}
+.remote-app .pe-card {
+  max-height: var(--pe-room, 100dvh);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.remote-app .pe-card > * {
+  flex-shrink: 0;
+}
+.remote-app .pe-card .pe-body {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+}
+/* Typing in the card with the keyboard up (shared/phoneTyping.ts sets data-typing and --pe-room): the card fills the
+   room down to the keyboard and the box being edited is scrolled into view; the card was already one page. */
+/* The jump row scrolls away with the blue header (it wraps to two rows on a phone, and pinned it took that much room). */
+.remote-app .pe-card .pe-jump {
+  position: static;
+}
+.remote-app .pe-card .pe-hero {
+  padding: 12px;
+}
+.remote-app .pe-card .pe-headline {
+  font-size: 17px;
+}
+.remote-app .pe-card .pe-body {
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 12px 8px;
+}
+.remote-app .pe-card .pe-jump .pe-jump-link {
+  min-height: 36px;
+  font-size: 13px;
+}
+/* The jump row wraps on a phone: on 360-430 px its links (Questions, My assumptions, I'll decide, Details) don't fit
+   one line, and a row that scrolls sideways hid the last ones past the card's edge. Every link shows. */
+.remote-app .pe-card .pe-jump {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  gap: 6px;
+}
+.remote-app .pe-card .pe-jump .pe-jump-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 10px;
+  white-space: normal;
+}
+
+/* The message box always shows, above the keyboard too (owner, 21 Nov 2026: "when the keyboard comes up, it takes
+   over most of the screen, and then you can't see what you're editing"). The cards above the box give way: the
+   box and its row keep their size, and the cards get only the room left (flex), never a fixed share of the
+   screen that would push the box under the keyboard. Without a keyboard the card fits as before. */
+.remote-app .composer-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.remote-app .composer-wrap > * {
+  flex: none;
+}
+.remote-app .composer-wrap > .pe-cards {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.remote-app .pe-cards > .pe-card {
+  flex: 0 1 auto;
+}
+/* Pictures, files, the PC's account picker, dictation and costs stay on the PC (the worker and the switches have the phone's own
+   Helper settings, below; "How it runs" itself isn't drawn on a phone). */
+.remote-app .pe-card .pe-effort,
+.remote-app .pe-card .img-drop-row,
+.remote-app .pe-card .pe-files,
+.remote-app .pe-card .dictate-field-mic,
+.remote-app .pe-card .pe-cost,
+.remote-app .pe-card .pe-note-row .attach,
+.remote-app .pe-card .pe-extra .attachments {
+  display: none;
+}
+.remote-app .pe-card textarea,
+.remote-app .pe-card .pe-answer {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px; /* no zoom-in on iPhone */
+  padding-right: 10px;
+}
+.remote-app .pe-card .pe-answer {
+  min-height: 44px;
+}
+.remote-app .pe-card .pe-brief {
+  line-height: 1.4;
+}
+.remote-app .pe-card .pe-sec > summary {
+  font-size: 13px;
+  padding: 6px 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.remote-app .pe-card .pe-label {
+  font-size: 13px;
+}
+.remote-app .pe-card .pe-assumption {
+  font-size: 15px;
+  gap: 6px;
+  align-items: center;
+}
+.remote-app .pe-card .pe-mark {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 10px;
+}
+.remote-app .pe-card .pe-options {
+  gap: 8px;
+}
+.remote-app .pe-card .pe-option {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  white-space: normal;
+  text-align: left;
+}
+/* Helper settings (components/PhoneHelperSettings.tsx, src/shared/phoneHelper.ts): a fold-out under the summary, closed, the chosen
+   worker on its closed header. Everything wraps and shrinks to the card's width (360 px up): no sideways scrolling, and nothing
+   takes the focus, so no keyboard opens. */
+.remote-app .pe-card .pe-phone-helper > summary {
+  gap: 8px;
+}
+.remote-app .pe-card .pe-phone-helper-now {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 62%;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.remote-app .pe-card .pe-phone-helper .pe-sec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.remote-app .pe-card .pe-phone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.remote-app .pe-card .pe-phone-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 16px; /* no zoom-in on iPhone */
+}
+.remote-app .pe-card .pe-phone-ticks {
+  display: flex;
+  flex-direction: column;
+}
+.remote-app .pe-card .pe-phone-tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-left: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.remote-app .pe-card .pe-phone-tick input {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+/* The note box and the buttons are the last thing in the card's page, in the flow: the start button first, big. */
+.remote-app .pe-card .pe-foot {
+  position: static;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  padding: 8px 12px 12px;
+}
+.remote-app .pe-card .pe-foot .pe-extra,
+.remote-app .pe-card .pe-foot .pe-actions {
+  flex: none;
+  width: 100%;
+  margin-left: 0;
+  box-sizing: border-box;
+}
+.remote-app .pe-card .pe-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+/* Sticker Shop: the cream card the rest of the look uses (--stk-card), ink outline, hard shadow; Sticker dark swaps the names. */
+:root[data-skin='sticker'] .remote-app .pe-card {
+  background: var(--stk-card);
+  border-color: var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+.remote-app .pe-card .pe-actions .spacer {
+  display: none;
+}
+.remote-app .pe-card .pe-actions button {
+  min-height: 44px;
+  font-size: 15px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.remote-app .pe-card .pe-actions .primary {
+  grid-column: 1 / -1;
+  order: 1;
+  white-space: normal;
+}
+.remote-app .pe-card .pe-actions .pe-more {
+  order: 2;
+}
+.remote-app .pe-card .pe-actions .pe-more > button {
+  width: 100%;
+}
+.remote-app .pe-card .pe-actions .pe-more-menu button {
+  min-height: 48px;
+}
+.remote-app .pe-card .pe-actions .text-button {
+  order: 3;
+}
+.remote-app[data-scope='view'] .pe-cards .pe-actions button {
+  display: none;
+}
+
+/* View only: no message box. */
+.remote-app[data-scope='view'] .composer,
+.remote-app[data-scope='view'] .composer-meta {
+  display: none;
+}
+/* ---- Every card on the phone (components/PhoneCards.tsx, src/shared/remoteCards.ts) ---- */
+/* A card's one plain note on the phone (view only, reload). A view-only phone also hides the answer buttons. */
+.remote-app .phone-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.remote-app .phone-viewonly-note {
+  display: none;
+}
+.remote-app[data-scope='view'] .phone-viewonly-note {
+  display: block;
+}
+.remote-app[data-scope='view'] .phone-act {
+  display: none;
+}
+/* The desktop's own question cards on a view-only phone: the choices stay readable, nothing can be tapped or typed. */
+.remote-app[data-scope='view'] .ask-card.pending .ask-card-options button,
+.remote-app[data-scope='view'] .ask-card.pending .ask-tick-option {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.remote-app[data-scope='view'] .ask-card.pending form.ask-card-answer:not(.phone-act),
+.remote-app[data-scope='view'] .queue-skipped-row button,
+.remote-app[data-scope='view'] .prior-art-card .pa-submit,
+.remote-app[data-scope='view'] .queued-chip button {
+  display: none;
+}
+/* The queued messages under the chat (QueuedMessages.tsx): finger-sized buttons; view only reads them, no editing. */
+.remote-app .queued-chip button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.remote-app[data-scope='view'] .queued-text {
+  pointer-events: none;
+}
+/* A research card's choices (PriorArtCard.tsx): the tick, number and words stay on one line on a narrow card (the PC's
+   260 px basis would push the words under the number); the badges wrap below. */
+.remote-app .pa-need-text {
+  flex: 1 1 0;
+  min-width: 8em;
+}
+/* The choices of a card the PC answers: a plain list, not buttons. */
+.remote-app .phone-options {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* No box, no border, no fill: read as words with a dot in front, so nobody tries to tap them (the line under them says
+   where they're answered). */
+.remote-app .phone-options li {
+  position: relative;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.remote-app .phone-options li::before {
+  content: '•';
+  position: absolute;
+  left: 2px;
+  color: var(--muted, currentColor);
+}
+.remote-app .ask-card,
+.remote-app .permission,
+.remote-app .queue-skipped,
+.remote-app .notice {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* A permission card is a column on the phone: its words, then the line that says it's the PC's to answer. */
+.remote-app .permission {
+  flex-direction: column;
+  align-items: stretch;
+}
+.remote-app .ask-card .row,
+.remote-app .queue-skipped-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.remote-app .ask-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px; /* no zoom-in on iPhone */
+}
+/* A card's buttons never run off the side: a long label (an option, a link) wraps inside the card. */
+.remote-app .ask-card button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* A settled card's one line: a finger-sized row with its words in the middle, not a blank band under them. */
+.remote-app .pa-closed-row {
+  min-height: 44px;
+  align-items: center;
+  text-align: left;
+}
+/* "𝕏 Draft saved": its words wrap on a phone instead of running on past the card. */
+.remote-app .x-draft-notice > .ellipsis {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.remote-viewonly {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  flex: none;
+}
+
+/* ---- Threads (ThreadsPanel.tsx) ---- */
+.remote-app .threads {
+  padding: 14px 12px 20px;
+  overflow-y: auto;
+}
+/* Each thread's words get the whole width, its details wrap underneath; its
+   buttons (verify, close, transcript, answer) stay on the PC. */
+.remote-app .threads-header .header-menu,
+.remote-app .thread > .icon-button,
+.remote-app .thread > .thread-action,
+.remote-app .thread-main > .thread-action,
+.remote-app .thread-compose,
+.remote-app .worker-switch-caret,
+.remote-app .worker-switch-menu,
+.remote-app .worker-switch-confirm {
+  display: none;
+}
+/* The worker pill is a label on the phone: switching workers stays on the PC. */
+.remote-app .worker-switch-pill {
+  pointer-events: none;
+}
+.remote-app .thread {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-left: 22px;
+}
+.remote-app .thread-main {
+  flex: 1 0 100%;
+}
+.remote-app .thread-title,
+.remote-app .thread-sub {
+  white-space: normal;
+}
+/* A thread opened from the list (PhoneThreadView.tsx): the desktop's thread view over the whole pane. Its
+   message box and More menu stay on the PC, like the list's own buttons (they'd only say "Not available"). */
+.remote-app .remote-thread-view-host {
+  z-index: 6;
+}
+.remote-app .remote-thread-view-host .tv-foot {
+  display: none;
+}
+/* Why a thread couldn't open: at the top of the pane, over the list or the view. */
+.remote-app .remote-thread-notice {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  z-index: 7;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel, var(--bg));
+  color: var(--text);
+  font-size: 14px;
+  box-shadow: 0 4px 16px #0003;
+}
+.remote-app .remote-thread-notice > span {
+  flex: 1;
+  min-width: 0;
+}
+.remote-app .remote-thread-notice > button {
+  flex: none;
+  font-weight: 700;
+}
+
+/* ---- Mail (MailPanel.tsx): reading only ---- */
+.remote-app .mail-toolbar .primary,
+.remote-app .mail-toolbar [class*='mic'],
+.remote-app .mail-inbox-readonly,
+.remote-app .mail-check,
+.remote-app [data-test='mail-rules'],
+.remote-app .mail-actions > :not(.mail-back),
+.remote-app .mail-account-menu,
+.remote-app .mail-side-foot {
+  display: none;
+}
+/* No accounts yet: the card fits the phone, and accounts are added on the PC (the phone only reads). */
+.remote-app .mail-empty {
+  justify-content: stretch;
+  padding: 20px 14px;
+}
+.remote-app .mail-empty-card {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.remote-app .mail-empty-card .row,
+.remote-app .mail-empty-card .error-line {
+  display: none;
+}
+.remote-app .mail-empty-card::after {
+  content: 'Add one on your PC: open Mail there and tap Add an email account.';
+  font-weight: 700;
+}
+/* Accounts and folders above the list (the desktop hides them when narrow). */
+.remote-app .mail-panel {
+  flex-direction: column;
+}
+.remote-app .mail-side {
+  display: flex;
+  flex: none;
+  max-height: 32vh;
+  border-right: none;
+  border-bottom: 1px solid var(--border);
+}
+.remote-app .mail-panel.reading .mail-side {
+  display: none;
+}
+/* Folders as a row of chips that wraps; making and changing folders stays on the PC. */
+.remote-app .mail-folder-menu,
+.remote-app .mail-new-folder,
+.remote-app .mail-import-link {
+  display: none;
+}
+.remote-app .mail-folders,
+.remote-app .mail-archive-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 10px 10px;
+}
+.remote-app .mail-archive-side {
+  padding-top: 0;
+}
+.remote-app .mail-folders > .mail-archive-side {
+  display: contents;
+}
+.remote-app .mail-folder {
+  flex: none;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 12px !important; /* not the desktop's tree indent */
+  gap: 6px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+}
+.remote-app .mail-folder.selected {
+  border-color: var(--accent);
+}
+.remote-app .mail-folder .mail-count {
+  margin-left: 2px;
+}
+
+/* ---- The Evani library (EvaniPane.tsx) ---- */
+.evani-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.evani-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.remote-app a.evani-wordmark,
+.remote-app a.evani-open-site,
+.remote-app a.evani-item {
+  text-decoration: none;
+}
+.evani-wordmark {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
+}
+.evani-wordmark span {
+  color: var(--accent);
+}
+.evani-handle {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+.evani-pane-lede {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.evani-pane-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.evani-pane-tools input[type='search'] {
+  width: 100%;
+  font-size: 16px; /* no zoom-in on iPhone */
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.evani-kinds {
+  display: flex;
+  gap: 6px;
+}
+.evani-kinds button {
+  flex: 1;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.evani-kinds button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.evani-pane-note {
+  margin: 8px 2px;
+  font-size: 14px;
+}
+.evani-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* A card like evani.app's tiles: the picture (or its drawing) on top with the
+   kind and size stickers and the downloads count on it, the words below. */
+.evani-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+  text-decoration: none;
+}
+.evani-item:active {
+  background: var(--bg-selected);
+}
+.evani-item-art {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #ffd43b;
+  border-bottom: 1px solid var(--border);
+}
+.evani-item-art img,
+.evani-item-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.evani-item-stickers {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 76px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+.evani-item-kind,
+.evani-item-size,
+.evani-item-count {
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.evani-item-kind {
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #b6f23a;
+  color: #111;
+}
+.evani-item[data-kind='asset'] .evani-item-kind {
+  background: #ff4fa3;
+  color: #111;
+}
+.evani-item-size {
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+}
+.evani-item-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(17, 17, 17, 0.82);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.evani-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px 12px;
+}
+.evani-item-title {
+  font-size: 16px;
+  font-weight: 650;
+}
+.evani-item-summary {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.evani-item-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.evani-open-site {
+  align-self: center;
+  margin-top: 6px;
+  padding: 12px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+/* ---- Next steps (NextStepsPane.tsx): a read-only ranked list ---- */
+.nextsteps-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nextsteps-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nextsteps-heading {
+  flex: 1;
+  min-width: 0;
+}
+.nextsteps-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.nextsteps-heading p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nextsteps-refresh {
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 14px;
+  padding: 0 14px;
+}
+.nextsteps-note {
+  margin: 8px 2px;
+  font-size: 14px;
+}
+.nextsteps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nextsteps-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+.nextsteps-rank {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.nextsteps-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nextsteps-title {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.nextsteps-detail {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.nextsteps-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.nextsteps-chip {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.nextsteps-foot {
+  margin: 6px 2px 0;
+  text-align: center;
+}
+/* Start triggers on the phone (components/StepTrigger.tsx, stepTrigger.css): touch sizes. */
+.nextsteps-start {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 2px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.nextsteps-pane .trig-chains {
+  margin: 0 0 4px;
+}
+.nextsteps-pane .trig-act {
+  min-height: 32px;
+  font-size: 13px;
+}
+.trig-sheet .trig-mode {
+  min-height: 40px;
+  padding: 6px 14px;
+}
+.trig-sheet .trig-pick {
+  min-height: 48px;
+  padding: 8px 10px;
+}
+.trig-sheet .trig-time {
+  min-height: 44px;
+  font-size: 16px; /* no zoom on focus */
+  width: 100%;
+}
+.trig-sheet .trig-buttons {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 4px;
+  background: var(--bg);
+}
+.trig-sheet .trig-buttons button {
+  min-height: 44px;
+  flex: 1;
+}
+.trig-sheet .trig-toggle input {
+  width: 22px;
+  height: 22px;
+}
+:root[data-skin='sticker'] .nextsteps-start {
+  border: 2px solid var(--stk-ink);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .nextsteps-heading h2 {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .nextsteps-item {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+}
+:root[data-skin='sticker'] .nextsteps-rank {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-pink);
+  color: #111;
+}
+:root[data-skin='sticker'] .nextsteps-refresh,
+:root[data-skin='sticker'] .nextsteps-chip {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ---- The Clean Up pane (CleanupPane.tsx, src/shared/phoneCleanup.ts) ----
+   Long paths wrap anywhere (never pushed off the side), the size keeps its own column. */
+.cleanup-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cleanup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cleanup-heading {
+  flex: 1;
+  min-width: 0;
+}
+.cleanup-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.cleanup-heading p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cleanup-start {
+  flex: none;
+  min-height: 44px;
+  min-width: 92px;
+  padding: 0 18px;
+  border-radius: 22px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.cleanup-start:disabled {
+  opacity: 0.55;
+}
+.cleanup-note {
+  margin: 4px 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cleanup-running {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+.cleanup-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cleanup-run {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cleanup-run-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cleanup-run-when {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+}
+.cleanup-chip {
+  flex: none;
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.cleanup-chip.running {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cleanup-chip.failed {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+.cleanup-run-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cleanup-files summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cleanup-file-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cleanup-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.cleanup-file-path {
+  min-width: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.cleanup-file-size {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.cleanup-more {
+  margin: 6px 0 0;
+}
+.cleanup-total {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  text-align: right;
+}
+.cleanup-foot {
+  margin: 6px 2px 0;
+  text-align: center;
+}
+:root[data-skin='sticker'] .cleanup-heading h2 {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .cleanup-run,
+:root[data-skin='sticker'] .cleanup-running {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+}
+:root[data-skin='sticker'] .cleanup-start {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-lime, var(--accent));
+  color: var(--stk-ink, #111);
+}
+:root[data-skin='sticker'] .cleanup-chip {
+  border: 2px solid var(--stk-ink);
+  font-weight: 700;
+}
+
+/* ==== Sticker Shop on the phone: evani.app's look on every pane ====
+   Ink outlines, hard offset shadows (--stk-shadow*), bright stickers. Only the
+   phone gets these; the desktop's sticker.css is unchanged. */
+:root[data-skin='sticker'] .remote-top {
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .remote-title,
+:root[data-skin='sticker'] .evani-wordmark {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .remote-theme,
+:root[data-skin='sticker'] .evani-handle {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .remote-dots button.on span {
+  background: var(--stk-pink);
+  box-shadow: inset 0 0 0 1.5px var(--stk-ink);
+  height: 9px;
+  border-radius: 5px;
+}
+:root[data-skin='sticker'] .remote-page[data-page='projects'] {
+  background: var(--bg-sidebar);
+}
+/* The foot of Projects: "I'm away" as a sticker card, the usage bars outlined. */
+:root[data-skin='sticker'] .remote-app .sidebar .sidebar-footer {
+  border-top: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .remote-app .sidebar .away-switch {
+  border: 2px solid var(--stk-ink);
+  border-radius: 14px;
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+  padding: 8px 12px;
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .remote-app .sidebar .away-switch.on {
+  background: var(--stk-lime);
+  color: #111;
+}
+:root[data-skin='sticker'] .remote-app .usage-account {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .remote-app .usage-bar {
+  height: 10px;
+  border: 2px solid var(--stk-ink);
+  border-radius: 999px;
+  background: var(--stk-card);
+  overflow: hidden;
+}
+:root[data-skin='sticker'] .remote-app .usage-fill {
+  height: 100%;
+  border-radius: 0;
+  background: var(--stk-lime);
+}
+:root[data-skin='sticker'] .remote-app .usage-fill.high {
+  background: var(--stk-orange);
+}
+:root[data-skin='sticker'] .remote-app .usage-fill.full {
+  background: var(--stk-pink);
+}
+/* The percentage beside its bar (the phone's bigger words need more than 34 px). */
+.remote-app .sidebar .usage-line {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.remote-app .sidebar .usage-line > span {
+  min-width: 3.2em;
+  line-height: 1.2;
+  /* The digits sat a hair below the bar's middle: lifted so the number and its bar share one centre line. */
+  position: relative;
+  top: -1px;
+}
+/* "AI reading today ≈ $X …" wraps on a phone rather than ending in "…". */
+.remote-app .sidebar .usage .ellipsis.small {
+  white-space: normal;
+  overflow: visible;
+}
+
+/* Threads: each section is an outlined sticker bar. */
+:root[data-skin='sticker'] .app.remote-app .thread-section-header {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-family: var(--stk-display);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+:root[data-skin='sticker'] .app.remote-app .thread-section {
+  margin-bottom: 12px;
+}
+
+/* Mail: each email a small card; unread is a pink dot, Careful a yellow sticker. */
+:root[data-skin='sticker'] .remote-app .mail-list {
+  padding: 8px 10px 14px;
+}
+:root[data-skin='sticker'] .remote-app .mail-row {
+  margin-bottom: 8px;
+  padding: 10px 12px 10px 24px;
+  border: 2px solid var(--stk-ink);
+  border-radius: 14px;
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .remote-app .mail-row.selected {
+  background: var(--stk-lavender);
+}
+:root[data-skin='sticker'] .remote-app .mail-row.unread::before {
+  left: 8px;
+  top: 15px;
+  width: 9px;
+  height: 9px;
+  background: var(--stk-pink);
+  box-shadow: inset 0 0 0 1.5px var(--stk-ink);
+}
+:root[data-skin='sticker'] .remote-app .mail-subject {
+  font-size: 13px;
+}
+:root[data-skin='sticker'] .remote-app .mail-scam-dot {
+  --stk-ink: #111;
+  border: 1.5px solid #111;
+  background: var(--stk-yellow);
+  color: #111;
+  font-weight: 800;
+  padding: 0 8px;
+  line-height: 18px;
+  transform: rotate(-3deg);
+}
+:root[data-skin='sticker'] .remote-app .mail-scam-dot.scam {
+  background: var(--stk-pink);
+}
+:root[data-skin='sticker'] .remote-app .mail-folder {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .remote-app .mail-folder.selected {
+  --stk-ink: #111;
+  --text: #111;
+  --muted: #3b2f14;
+  background: var(--stk-yellow);
+  color: #111;
+  box-shadow: var(--stk-shadow-sm);
+}
+/* The count on the yellow chip stays dark in both sticker looks. */
+:root[data-skin='sticker'] .remote-app .mail-folder.selected .mail-count {
+  color: #111;
+}
+/* The account picked, and the search box, as stickers. */
+:root[data-skin='sticker'] .remote-app .mail-account.selected {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .remote-app .mail-search input {
+  border: 2px solid var(--stk-ink);
+  border-radius: 999px;
+  background: var(--stk-card);
+  padding-left: 16px;
+}
+
+/* The library: the website's tiles. */
+:root[data-skin='sticker'] .evani-item {
+  border: 3px solid var(--stk-ink);
+  border-radius: 22px;
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .evani-item:active {
+  transform: translate(var(--stk-press), var(--stk-press));
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .evani-item-art {
+  border-bottom: 3px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .evani-item-kind,
+:root[data-skin='sticker'] .evani-item-size {
+  border: 2px solid #111;
+  font-family: var(--stk-display);
+  font-weight: 900;
+  box-shadow: 2px 2px 0 #111;
+}
+:root[data-skin='sticker'] .evani-item-kind {
+  transform: rotate(-3deg);
+}
+:root[data-skin='sticker'] .evani-item-size {
+  background: var(--stk-white);
+  color: var(--stk-ink);
+  text-transform: none;
+}
+:root[data-skin='sticker'] .evani-item-count {
+  background: var(--stk-ink);
+  color: var(--stk-paper);
+  font-weight: 800;
+}
+:root[data-skin='sticker'] .evani-item-title {
+  font-family: var(--stk-display);
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+:root[data-skin='sticker'] .evani-pane-tools input[type='search'] {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .evani-kinds button {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  color: var(--stk-ink);
+  font-weight: 800;
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .evani-kinds button.on {
+  --stk-ink: #111;
+  background: var(--stk-yellow);
+  color: #111;
+}
+:root[data-skin='sticker'] .evani-open-site {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-pink);
+  color: #111;
+  font-family: var(--stk-display);
+  font-weight: 900;
+  box-shadow: var(--stk-shadow-sm);
+}
+
+/* ==== Sticker dark: the same sticker sheet at night, like evani.app's Dark ====
+   Deep purple paper, cream text and outlines, near-black hard shadows, the same
+   bright stickers (text on a bright fill stays dark). Phone only. */
+:root:root:root[data-skin='sticker'][data-theme='dark'] {
+  --stk-ink: #fbf3e0;
+  --stk-shade: #05030c;
+  --stk-paper: #17112a;
+  --stk-card: #2a2145;
+  --stk-white: #2a2145;
+  --stk-lavender: #3d2c74;
+  --stk-needs: #3a3015;
+  --stk-code: #0b0716;
+  --stk-placeholder: #a99fc6;
+  --stk-dots: rgba(251, 243, 224, 0.1);
+  --stk-scrim: rgba(5, 3, 12, 0.6);
+  --stk-shine-lo: rgba(255, 255, 255, 0.2);
+  --stk-shadow: 3px 3px 0 var(--stk-shade);
+  --stk-shadow-sm: 2px 2px 0 var(--stk-shade);
+  --stk-shadow-lg: 6px 6px 0 var(--stk-shade);
+
+  --bg: var(--stk-paper);
+  --bg-sidebar: #1e1637;
+  --bg-panel: #221a3b;
+  --bg-raised: var(--stk-card);
+  --bg-hover: #382c5e;
+  --bg-selected: #463775;
+  --border: #4d3f7a;
+  --border-strong: var(--stk-ink);
+  --text: var(--stk-ink);
+  --muted: #cfc6e6;
+  --accent: #b893ff;
+  --accent-hover: #c9adff;
+  --accent-rgb: 184, 147, 255;
+  --on-accent: #111111;
+  --green: #8ff0ac;
+  --red: #ff8f87;
+  --amber: #ffc46b;
+  color-scheme: dark;
+  scrollbar-color: var(--stk-ink) transparent;
+}
+/* Bright fills keep dark words and edges (the website's --on-color). */
+:root[data-skin='sticker'][data-theme='dark'] .app .project.selected,
+:root[data-skin='sticker'][data-theme='dark'] .app .count-pill,
+:root[data-skin='sticker'][data-theme='dark'] .app .tab.active,
+:root[data-skin='sticker'][data-theme='dark'] .app .primary-action .send,
+:root[data-skin='sticker'][data-theme='dark'] .app .ask-card-icon,
+:root[data-skin='sticker'][data-theme='dark'] .app .tess-launch:hover,
+:root[data-skin='sticker'][data-theme='dark'] .tess-chip:hover,
+:root[data-skin='sticker'][data-theme='dark'] .menu button:hover,
+:root[data-skin='sticker'][data-theme='dark'] .context-menu button:hover {
+  --stk-ink: #111;
+  --text: #111;
+  --muted: #3b2f14;
+  color: #111;
+}
+:root[data-skin='sticker'][data-theme='dark'] .app .project.selected .project-path,
+:root[data-skin='sticker'][data-theme='dark'] .app .project.selected .muted {
+  color: #3b2f14;
+}
+/* The violet main button keeps white words (its face is --stk-white in light). */
+:root[data-skin='sticker'][data-theme='dark'] .app button.primary,
+:root[data-skin='sticker'][data-theme='dark'] .app .ask-card button.primary:not(.link-button):not(.link) {
+  color: #fff;
+}
+:root[data-skin='sticker'][data-theme='dark'] .app :is(button.primary, .ask-card button:not(.link-button):not(.link), .tess-launch):hover:not(:disabled) {
+  box-shadow: 3px 3px 0 var(--stk-shade);
+}
+:root[data-skin='sticker'][data-theme='dark'] .app .composer {
+  box-shadow: 4px 4px 0 var(--stk-shade);
+}
+:root[data-skin='sticker'][data-theme='dark'] .app .composer:focus-within {
+  box-shadow:
+    5px 5px 0 var(--stk-shade),
+    0 0 0 4px var(--stk-focus-glow);
+}
+:root[data-skin='sticker'][data-theme='dark'] .menu,
+:root[data-skin='sticker'][data-theme='dark'] .context-menu {
+  box-shadow: 4px 4px 0 var(--stk-shade);
+}
+:root[data-skin='sticker'][data-theme='dark'] .mplan {
+  --mplan-groove: #382c5e;
+  --mplan-pill-fg: #fff;
+  --mplan-blocked: #ff8f87;
+}
+:root[data-skin='sticker'][data-theme='dark'] .evani-item-art {
+  background: #382c5e;
+}
+/* Sticker dark's code chip is near-black; the pale blue AI-to-AI card keeps dark ink (--ai-ink), so inline code there gets a light chip. */
+:root[data-skin='sticker'][data-theme='dark'] .msg-ai :not(pre) > code {
+  background: #c5d8f3;
+  color: var(--ai-ink);
+}
+
+/* ==== Keeping up with the PC (RemoteApp.tsx UpdatePrompt) and the app choice (Gate) ==== */
+.remote-updates {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.remote-update {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  animation: remote-update-in 260ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+button.remote-update {
+  cursor: pointer;
+}
+div.remote-update {
+  border-radius: 18px;
+}
+.remote-update-get {
+  font-weight: 700;
+  color: var(--accent);
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.remote-update-later {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  min-height: 32px;
+  padding: 0 4px;
+}
+@keyframes remote-update-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .remote-update {
+    animation: none;
+  }
+}
+.remote-gate-button {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 13px 16px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.remote-gate-button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-skin='sticker'] .remote-update,
+:root[data-skin='sticker'] .remote-gate-button {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] button.remote-update,
+:root[data-skin='sticker'] .remote-gate-button.primary {
+  background: var(--stk-pink);
+  color: #fff;
+}
+:root[data-skin='sticker'] .remote-update-get {
+  color: var(--stk-violet-ink);
+}
+
+/* ==== Restart & update from the phone (RestartPanel.tsx) ====
+   The strip under the top bar, the foot of Projects, the full-screen sheet with
+   its confirm step, and "Restarting… reconnecting" over everything. */
+.rs-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 4px);
+  margin: 0 0 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.rs-notice.warn {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.rs-notice.info {
+  border-color: var(--accent);
+}
+.rs-notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rs-notice-go {
+  font-size: 20px;
+  color: var(--muted);
+}
+.rs-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.rs-footer button {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.rs-footer .rs-footer-row:not(:disabled) {
+  border-color: var(--accent);
+}
+.rs-footer-text {
+  overflow-wrap: anywhere;
+}
+.rs-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+.rs-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 16px);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.rs-sheet-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.rs-sheet-close {
+  flex: none;
+  min-width: 64px;
+  padding: 0 14px;
+  border-radius: 22px;
+}
+.rs-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.rs-sheet-body p {
+  margin: 0;
+}
+/* The body scrolls; its parts keep their own height (never squeezed under the fixed foot). */
+.rs-sheet-body > *,
+.rs-sheet-foot > * {
+  flex: none;
+}
+.rs-sheet-foot {
+  flex: none;
+  max-height: 62%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px);
+  border-top: 1px solid var(--border);
+  background: var(--bg-sidebar);
+  overflow-wrap: anywhere;
+}
+/* Side by side when they fit (Back | Restart now), else one under the other; the main button last, on the right. */
+.rs-sheet-foot .rs-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.rs-sheet-foot .rs-actions button {
+  flex: 1 1 max-content;
+  width: auto;
+  min-width: 140px;
+  max-width: 100%;
+  padding: 10px 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rs-sheet-body .work-list,
+.rs-sheet-body .update-summary {
+  min-width: 0;
+  max-width: 100%;
+}
+.rs-sheet-body .update-summary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--bg-raised);
+}
+.rs-sheet-body .update-summary h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.rs-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rs-step-what {
+  color: var(--muted);
+}
+.rs-pre {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+}
+.rs-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 0;
+}
+.rs-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+}
+.rs-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rs-live {
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rs-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+.rs-actions button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.remote-app .phone-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+  background: var(--bg-raised);
+}
+.remote-app .phone-confirm-title {
+  font-weight: 700;
+  font-size: 16px;
+}
+.remote-app .phone-confirm-body {
+  color: var(--muted);
+  font-size: 14px;
+}
+.remote-app .phone-confirm .row {
+  display: flex;
+  gap: 10px;
+}
+.remote-app .phone-confirm .row button {
+  flex: 1;
+  min-height: 48px;
+}
+.remote-app .phone-restart-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.remote-app .phone-restart-options button {
+  width: 100%;
+  min-height: 48px;
+}
+/* A card's options as buttons: one tap is the answer (PhoneCards.tsx PhoneViewBody, shared/remoteCards.ts 'choose'). */
+.remote-app .phone-choose-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.remote-app .phone-choose-option button {
+  width: 100%;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.rs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  /* Solid: nothing from the screen behind shows next to or through the message. */
+  background: var(--bg);
+}
+.rs-overlay-card {
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.rs-overlay-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.rs-overlay-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.rs-big-spinner {
+  width: 34px !important;
+  height: 34px !important;
+  border-width: 3px !important;
+}
+.rs-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--on-accent);
+  background: var(--green);
+}
+.rs-mark.bad {
+  background: var(--red, #c4231f);
+  color: #fff;
+}
+.remote-app[data-scope='view'] .rs-sheet .phone-act {
+  display: none;
+}
+:root[data-skin='sticker'] .rs-notice {
+  background: var(--stk-yellow);
+  color: #111;
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .rs-footer {
+  border-top: 2.5px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .rs-footer button,
+:root[data-skin='sticker'] .rs-sheet-body .update-summary,
+:root[data-skin='sticker'] .rs-live,
+:root[data-skin='sticker'] .remote-app .phone-confirm {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-card);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .rs-footer .rs-footer-row:not(:disabled) {
+  background: var(--stk-pink);
+  color: #fff;
+}
+:root[data-skin='sticker'] .rs-sheet-head {
+  border-bottom: 2.5px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .rs-sheet-foot {
+  border-top: 2.5px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .rs-mark {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+
+/* ---- The bell and the notification list (NoticeBell.tsx): the computer's list, on the phone ---- */
+.remote-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.remote-app .remote-bell {
+  min-height: 36px;
+}
+.remote-bell[data-open='1'] {
+  border-color: var(--accent);
+}
+.remote-bell-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.remote-notices {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.remote-notices-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.remote-notices-title {
+  font-weight: 650;
+}
+.remote-notices-note {
+  padding: 8px 14px 0;
+}
+.remote-notices-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 14px;
+}
+.remote-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.remote-notice-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.remote-notice.seen .remote-notice-dot {
+  background: var(--muted);
+  opacity: 0.5;
+}
+.remote-notice.seen {
+  opacity: 0.8;
+}
+.remote-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.remote-notice-where {
+  font-weight: 650;
+}
+:root[data-skin='sticker'] .remote-bell,
+:root[data-skin='sticker'] .remote-notice {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  color: var(--text);
+}
+:root[data-skin='sticker'] .remote-bell {
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .remote-notices-head {
+  border-bottom: 2px solid var(--stk-ink);
+}
+
+/* ---- The top-left PC button (PcSwitch.tsx): a monitor with the PC's number; the bell's chrome ---- */
+.remote-pc {
+  flex: none;
+  padding: 0 6px;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.remote-pc-screen {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
+}
+.remote-pc-screen b {
+  position: absolute;
+  top: 0.16em;
+  left: 0;
+  right: 0;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 13px;
+  text-align: center;
+}
+.remote-pc[data-state='off'] .remote-pc-screen {
+  opacity: 0.42;
+}
+.remote-pc-note {
+  position: fixed;
+  z-index: 46;
+  top: calc(env(safe-area-inset-top) + 50px);
+  left: calc(env(safe-area-inset-left) + 10px);
+  max-width: calc(100vw - 20px);
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+.remote-pc-row .remote-pc-screen {
+  flex: none;
+  font-size: 22px;
+}
+.remote-pc-row.on {
+  border-color: var(--accent);
+}
+.remote-pc-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 4px 0;
+}
+.remote-pc-add p {
+  margin: 0;
+  line-height: 1.5;
+}
+.remote-gate-pc {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: calc(env(safe-area-inset-left) + 12px);
+}
+:root[data-skin='sticker'] .remote-pc-note {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow-sm);
+}
+
+/* ---- Phone approvals (PhoneApprovals.tsx): the agent's picture or file for the owner's OK ---- */
+.phone-approval {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.phone-approval-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.phone-approval-head .text-button {
+  min-height: 44px;
+  padding: 0 12px;
+}
+.phone-approval-title {
+  min-width: 0;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-approval-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.phone-approval-thread {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-approval-caption {
+  font-weight: 650;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.phone-approval-question {
+  overflow-wrap: anywhere;
+}
+.phone-approval-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.phone-approval-picture.loading {
+  color: var(--muted);
+  padding: 24px 12px;
+}
+.phone-approval-picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+}
+.phone-approval-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  min-width: 0;
+}
+.phone-approval-file-icon {
+  flex: none;
+  min-width: 40px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent, var(--bg));
+  font-size: 11px;
+  font-weight: 750;
+  text-align: center;
+}
+.phone-approval-file-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.phone-approval-file-name {
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-approval-file .text-button {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+}
+.phone-approval-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.phone-approval-comment textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px; /* iPhone zooms in on anything smaller */
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  resize: vertical;
+}
+.phone-approval-error {
+  margin: 0;
+  color: var(--amber);
+}
+.phone-approval-actions {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--border);
+}
+.phone-approval-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.phone-approval-actions .phone-approval-approve {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, var(--bg));
+}
+.phone-approval-actions button:disabled {
+  opacity: 0.6;
+}
+.phone-approval-strip {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.phone-approval-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.phone-approval-strip-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-approval-strip-open {
+  flex: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .phone-approval-head,
+:root[data-skin='sticker'] .phone-approval-actions {
+  border-color: var(--stk-ink);
+  border-width: 2px;
+}
+:root[data-skin='sticker'] .phone-approval-picture,
+:root[data-skin='sticker'] .phone-approval-file,
+:root[data-skin='sticker'] .phone-approval-comment textarea,
+:root[data-skin='sticker'] .phone-approval-actions button,
+:root[data-skin='sticker'] .phone-approval-strip {
+  border: 2.5px solid var(--stk-ink);
+  background: var(--stk-card);
+  color: var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .phone-approval-actions .phone-approval-approve {
+  background: var(--stk-pink);
+  color: #fff;
+}
+:root[data-skin='sticker'] .phone-approval-file-icon {
+  background: var(--stk-ink);
+  color: var(--stk-card);
+}
+:root[data-skin='sticker'] .phone-approval-strip-open {
+  color: var(--stk-ink);
+}
+/* Owner-approved admin work (AdminApprovals.tsx, SAFE-33): its button words are long ("No, carry on without admin"), so they
+   wrap instead of being cut, and on a tablet or a PC browser the ask keeps a readable width, centred. */
+.phone-approval.admin-approval .phone-approval-actions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  padding: 6px 10px;
+}
+.phone-approval.admin-approval .phone-approval-body,
+.phone-approval.admin-approval .phone-approval-actions {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* Stage 5 S7 (PHONE-033, switch jobs.phone on): the link to the PC is down, so the Threads pane says when what it shows
+   is from, and no chip pretends to be live: "Working" chips stop breathing and dim until the PC is back. */
+.remote-app .phone-asof {
+  display: block;
+  text-align: left;
+  padding: 6px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 10%, var(--bg));
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.remote-app .phone-asof-when {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.remote-app .phone-asof-why {
+  overflow-wrap: anywhere;
+}
+/* A timeline line on the phone wraps instead of ending in "…": a phone has no tooltip to read the rest in. */
+.remote-app .job-timeline .jt-text,
+.remote-app .job-timeline .jt-why {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.remote-app[data-stale] .run-status-chip {
+  opacity: 0.6;
+}
+.remote-app[data-stale] .run-status-chip .run-status-dot {
+  animation: none;
+}
+
+/* Stage 5 S7 (PHONE-012): an answer tapped while the PC was out of reach waits on its card, with no buttons. */
+.remote-app .phone-outbox .phone-outbox-answer {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.remote-app .phone-outbox .phone-outbox-line {
+  margin-top: 6px;
+  color: var(--amber);
+}
+
+/* "Don't worry, your work keeps going" on the phone's sheet (RestartPanel.tsx KeepsGoing): name and project stacked,
+   the "keeps running" state on the right; long names shorten with "…". */
+.rs-keeps-going {
+  border: 1px solid var(--green, var(--accent));
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  background: color-mix(in srgb, var(--green, var(--accent)) 8%, transparent);
+}
+.rs-keeps-going h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.rs-keeps-going p {
+  margin: 0;
+}
+.rs-keeps-going .keeps-going-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rs-keeps-going .keeps-going-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rs-keeps-going .keeps-going-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rs-keeps-going .keeps-going-state {
+  flex: none;
+  font-size: 12px;
+  color: var(--green, var(--accent));
+  white-space: nowrap;
+}
+.rs-keeps-going .keeps-going-state::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: currentColor;
+  vertical-align: 1px;
+}
+:root[data-skin='sticker'] .rs-keeps-going {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-lime, var(--stk-card));
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .rs-keeps-going .keeps-going-state {
+  color: var(--stk-ink);
+}
+
+/* ---- The stream deck pane (DeckPane.tsx, docs/phone-stream-deck.md) ---- */
+.remote-page[data-page='deck'] {
+  overflow: hidden;
+}
+.deck-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 10px 4px;
+  box-sizing: border-box;
+  gap: 6px;
+}
+.deck-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: none;
+}
+.deck-live {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.deck-live.on {
+  background: #d4182f;
+  border-color: #d4182f;
+  color: #fff;
+}
+.deck-project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.deck-note {
+  flex: none;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.deck-grid-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.deck-grid {
+  display: grid;
+  gap: 8px;
+}
+.deck-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  min-width: 0;
+  min-height: 0;
+  padding: 6%;
+  border-radius: 16%;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, filter 120ms ease;
+}
+.deck-button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.deck-button:disabled {
+  opacity: 0.45;
+}
+.deck-button.pending {
+  filter: brightness(1.25);
+}
+.deck-button.armed {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+  animation: deck-armed 0.6s ease-in-out infinite alternate;
+}
+@keyframes deck-armed {
+  to {
+    filter: brightness(1.35);
+  }
+}
+.deck-icon {
+  width: 42%;
+  height: 42%;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.deck-picture {
+  width: 58%;
+  height: 58%;
+  flex: none;
+  object-fit: contain;
+  border-radius: 10%;
+  pointer-events: none;
+}
+.deck-label,
+.deck-detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.deck-detail {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.deck-line {
+  flex: none;
+  margin: 0;
+  min-height: 1.3em;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+}
+.deck-line.bad {
+  color: var(--amber, #c77700);
+}
+:root[data-skin='sticker'] .deck-button {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+
+/* The phone's inline icons (PhoneIcons.tsx): sit on the text line like a character would. */
+.phone-icon {
+  display: inline-block;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
+/* A card's PDF page by page, and a big picture or video fetched in pieces (PhoneMedia.tsx). */
+.phone-media-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+a.phone-media-btn {
+  display: inline-flex;
+  align-items: center;
+}
+.phone-pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.phone-pdf-page {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+}
+.phone-pdf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.phone-pdf-bar [role='status'] {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+/* EVANI AI's Disk clean-up card on the phone (DiskAllChatCard.tsx): the PC's own view, narrowed to the phone. */
+.remote-app .disk-chat,
+.remote-app .disk-chat .disk-panel {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.remote-app .disk-chat button {
+  min-height: 44px;
+}
+.remote-app .disk-chat .disk-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+.remote-app .disk-chat .disk-head-actions {
+  flex-wrap: wrap;
+}
+/* A card that just took another's place (S4): said plainly while its buttons wait a moment. The folder a risky command
+   runs in (M3): on its own line, long paths wrap rather than run off the card. */
+.phone-approval.admin-approval .admin-approval-new {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.phone-approval.admin-approval .admin-command-folder code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
+}
+
+/* ---- The AI usage row in the Projects side panel (PhoneUsage.tsx; shared/phoneUsage.ts) ----
+   One compact row, no scrolling area: "AI usage", a coloured chip per account (the same state colours as the details) and
+   the count. The whole row is one button that opens the full details sheet (.pu-sheet) over the page. It reuses the PC
+   strip's look (.cap-chip tones, capacity.css) and wraps onto a second line when it must, never sideways. */
+.pu-row .cap-panel-head {
+  min-width: 0;
+}
+.pu-row-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pu-row-btn .cap-folded {
+  flex-wrap: wrap;
+  min-width: 0;
+  row-gap: 4px;
+}
+/* Bigger chips for a thumb, always shown, and the state colour kept on the account in use (a soft ring marks it). */
+.pu-row .cap-chip {
+  display: inline-block;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.pu-row .cap-chip.tone-good.in-use { color: var(--cap-good); }
+.pu-row .cap-chip.tone-warn.in-use { color: var(--cap-warn); }
+.pu-row .cap-chip.tone-bad.in-use { color: var(--cap-bad); }
+.pu-row .cap-chip.tone-muted.in-use { color: var(--muted); }
+.pu-row .cap-chip.in-use { box-shadow: 0 0 0 2px var(--cap-accent-soft); }
+.pu-flag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pu-flag.offline,
+.pu-flag.stale { color: var(--cap-warn); }
+:root[data-theme='light'] .pu-flag.offline,
+:root[data-theme='light'] .pu-flag.stale { color: #8a5a00; }
+:root[data-skin='sticker'] .pu-flag { color: #3a3a3a; }
+
+/* The full details: the PC window's own body, over the whole page, scrolling on its own. */
+.pu-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  color: var(--text);
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 12px);
+}
+.pu-sheet-body {
+  max-width: 1100px;
+  margin: 0 auto;
+  min-width: 0;
+}
+.pu-sheet .cap-dash-title h2 {
+  font-size: 22px;
+}
+.pu-sheet .cap-dash-head .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.pu-sheet .cap-refresh,
+.pu-sheet .cap-pill {
+  min-height: 36px;
+}
+/* The account filters on a row of their own, the reading time and Refresh under them (no filter stranded beside them). */
+.pu-sheet .cap-pills {
+  flex: 1 1 100%;
+}
+.pu-sheet .cap-dash-updated {
+  flex: 1 1 auto;
+  white-space: normal;
+}
+.pu-sheet-offline {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cap-warn);
+  background: color-mix(in srgb, var(--cap-warn) 14%, transparent);
+  overflow-wrap: anywhere;
+}
+:root[data-theme='light'] .pu-sheet-offline { color: #8a5a00; }
+:root[data-skin='sticker'] .pu-sheet {
+  background: var(--bg-sidebar, var(--bg));
+}
+
+/* ---- New project on the phone (Sidebar.tsx, the owner's ask of 2026-11-30) ----
+   The list's one header button, and its form at a phone's full width: the
+   app's own buttons and fields, sized for a thumb; 16px text so a phone's
+   browser doesn't zoom in on the fields. */
+.remote-app .sidebar .sidebar-header > .project-new {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.remote-app .sidebar .new-project input,
+.remote-app .sidebar .new-project textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.remote-app .sidebar .new-project textarea {
+  resize: vertical;
+  min-height: 64px;
+  font-family: inherit;
+}
+.remote-app .sidebar .new-project .row.end button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+/* ---- The New project form with the keyboard up (the owner, 2026-11-30: "It's a big picture when creating a new
+   project on the phone"). The page's own foot (the "I'm away" and usage panel, "Update GitHub and PC", "Pause all
+   and quit") stayed pinned and left the form a thin strip, with the usage panel's top line drawn through it. While the
+   form is open those feet step aside (they come back when it closes) and the Projects section scrolls inside the
+   room above the keyboard, so the field being typed in, the goal box and Create can all be reached. With the keyboard
+   up the EVANI AI row goes too (keyboard.ts marks <html data-keyboard="open">). */
+.remote-page[data-page='projects']:has(form.new-project) .rs-footer,
+.remote-app .sidebar:has(form.new-project) .sidebar-footer {
+  display: none;
+}
+.remote-app .sidebar:has(form.new-project) .sb-projects {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.remote-app .sidebar:has(form.new-project) .sb-projects > .sidebar-scroll {
+  flex: none;
+  overflow: visible;
+}
+:root[data-keyboard='open'] .remote-app .sidebar:has(form.new-project) .sidebar-top {
+  display: none;
+}
+/* The form never grows taller than it needs: the keyboard's room is what scrolls. */
+.remote-app .sidebar .new-project textarea {
+  max-height: 30vh;
+}

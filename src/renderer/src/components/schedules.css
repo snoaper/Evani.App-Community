@@ -1,0 +1,242 @@
+/* ---- Schedules (SchedulesDialog.tsx, ScheduleEditor.tsx) ---- */
+
+.sched-modal {
+  width: 860px;
+}
+.sched-modal h2 {
+  margin: 0;
+}
+.sched-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 80px;
+}
+.sched-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.sched-row.paused .sched-name,
+.sched-row.paused .thread-sub {
+  color: var(--muted);
+}
+.sched-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.sched-head:hover {
+  background: var(--bg-hover);
+  border-radius: 8px;
+}
+.sched-row.open .sched-head {
+  border-bottom: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+}
+.sched-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.sched-dot.on {
+  background: var(--green);
+}
+.sched-dot.running {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25);
+}
+.sched-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sched-when {
+  text-align: right;
+  min-width: 170px;
+  max-width: 240px;
+}
+.sched-when > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.sched-actions button:not(.icon-button) {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.sched-ask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--c-33291a);
+  color: var(--amber);
+  font-size: 12px;
+}
+.sched-history {
+  padding: 8px 12px 10px 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.sched-prompt {
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 2px solid var(--border);
+  padding-left: 8px;
+  margin-bottom: 4px;
+  max-height: 90px;
+  overflow-y: auto;
+}
+.sched-run {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sched-state {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sched-run > .sched-state {
+  margin-top: 1px;
+  min-width: 64px;
+  text-align: center;
+}
+.sched-state.done {
+  color: var(--green);
+  border-color: var(--c-2f4a37);
+}
+.sched-state.running,
+.sched-state.queued {
+  color: var(--accent);
+  border-color: var(--c-5a3a2e);
+}
+.sched-state.waiting,
+.sched-state.ask {
+  color: var(--amber);
+  border-color: var(--c-4d4127);
+}
+.sched-state.failed,
+.sched-state.stopped {
+  color: var(--red);
+  border-color: var(--c-5a2f28);
+}
+.link-button {
+  background: transparent;
+  border: none;
+  padding: 0 6px 0 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.link-button:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+.sched-badge {
+  align-self: center;
+  font-size: 13px;
+}
+.sched-badge.running {
+  color: var(--accent);
+}
+
+/* The editor */
+
+.sched-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sched-editor textarea {
+  resize: vertical;
+  min-height: 70px;
+  color: var(--text);
+}
+.sched-editor label select,
+.sched-editor label textarea {
+  color: var(--text);
+}
+.sched-gap {
+  gap: 10px;
+  align-items: flex-end;
+}
+.sched-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.sched-section.row {
+  flex-direction: row;
+}
+.sched-options {
+  flex-direction: row;
+  flex-wrap: wrap; /* the Claude account choice goes on its own line when it doesn't fit */
+  gap: 10px;
+}
+.modal label.sched-narrow {
+  flex: 0 0 140px;
+}
+.sched-days {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.sched-day {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.sched-day.on {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.sched-preview {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.sched-preview.bad {
+  color: var(--red);
+}
+.sched-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding-left: 24px;
+}
+.sched-num {
+  width: 64px;
+}
+.modal label.checkbox.sched-inline {
+  flex: 0 0 auto;
+  font-size: 12px;
+}

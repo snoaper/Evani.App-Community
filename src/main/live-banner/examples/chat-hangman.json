@@ -1,0 +1,522 @@
+{
+  "formatVersion": 1,
+  "id": "chat-hangman",
+  "name": "Chat hangman",
+  "description": "Viewers play hangman in chat: one letter each, the whole word wins at once; wrong letters build the gallows; the last winner stays on show.",
+  "canvas": {
+    "width": 1920,
+    "height": 140,
+    "dock": "bottom"
+  },
+  "options": {
+    "accent": {
+      "type": "color",
+      "label": "Main colour",
+      "default": "#2f6bff"
+    },
+    "accent2": {
+      "type": "color",
+      "label": "Second colour",
+      "default": "#1638a8"
+    },
+    "highlight": {
+      "type": "color",
+      "label": "Highlight",
+      "default": "#ffd43b"
+    },
+    "word": {
+      "type": "text",
+      "label": "The word so far (the game sets it)",
+      "default": "_ _ _ _ _ _",
+      "max": 30
+    },
+    "wrong": {
+      "type": "text",
+      "label": "Wrong letters (the game sets them)",
+      "default": "none yet",
+      "max": 30
+    },
+    "winner": {
+      "type": "text",
+      "label": "The last winner (the game sets it)",
+      "default": "Be the first!",
+      "max": 30
+    },
+    "partHead": {
+      "type": "color",
+      "label": "Wrong letter 1: head",
+      "default": "#ffd43b00"
+    },
+    "partBody": {
+      "type": "color",
+      "label": "Wrong letter 2: body",
+      "default": "#ffd43b00"
+    },
+    "partArmL": {
+      "type": "color",
+      "label": "Wrong letter 3: left arm",
+      "default": "#ffd43b00"
+    },
+    "partArmR": {
+      "type": "color",
+      "label": "Wrong letter 4: right arm",
+      "default": "#ffd43b00"
+    },
+    "partLegL": {
+      "type": "color",
+      "label": "Wrong letter 5: left leg",
+      "default": "#ffd43b00"
+    },
+    "partLegR": {
+      "type": "color",
+      "label": "Wrong letter 6: right leg",
+      "default": "#ffd43b00"
+    },
+    "words": {
+      "type": "text",
+      "label": "Words to use (commas, or empty)",
+      "default": "",
+      "max": 200
+    }
+  },
+  "bindings": {
+    "wordText": {
+      "source": "option",
+      "field": "word",
+      "format": "text",
+      "fallback": "_ _ _ _ _",
+      "sample": "_ A _ _ E R"
+    },
+    "wrongText": {
+      "source": "option",
+      "field": "wrong",
+      "format": "text",
+      "fallback": "none yet",
+      "sample": "X, Q, Z"
+    },
+    "winnerText": {
+      "source": "option",
+      "field": "winner",
+      "format": "text",
+      "fallback": "Be the first!",
+      "sample": "SpaceCat42"
+    }
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "id": "bar",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 140,
+      "fill": {
+        "type": "linear",
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "{{accent}}"
+          ],
+          [
+            1,
+            "{{accent2}}"
+          ]
+        ]
+      },
+      "animate": {
+        "in": {
+          "preset": "slideUp",
+          "duration": 0.5
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "edge",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 5,
+      "fill": "#ffffff59",
+      "animate": {
+        "in": {
+          "preset": "reveal",
+          "delay": 0.1,
+          "duration": 0.8
+        }
+      }
+    },
+    {
+      "type": "logo",
+      "id": "logo",
+      "x": 40,
+      "y": 26,
+      "h": 84,
+      "variant": "color",
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "divider",
+      "shape": "rect",
+      "x": 336,
+      "y": 34,
+      "w": 4,
+      "h": 72,
+      "fill": "#ffffff66",
+      "animate": {
+        "in": {
+          "preset": "fade",
+          "delay": 0.3
+        }
+      }
+    },
+    {
+      "type": "group",
+      "id": "gallows",
+      "x": 372,
+      "y": 16,
+      "w": 120,
+      "h": 108,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.35
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 0,
+          "y": 102,
+          "w": 100,
+          "h": 6,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 18,
+          "y": 0,
+          "w": 6,
+          "h": 108,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 18,
+          "y": 0,
+          "w": 66,
+          "h": 6,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 80,
+          "y": 0,
+          "w": 4,
+          "h": 20,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "x": 68,
+          "y": 20,
+          "w": 28,
+          "h": 28,
+          "fill": "#ffffff00",
+          "stroke": {
+            "color": "{{partHead}}",
+            "width": 4
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 80,
+          "y": 50,
+          "w": 4,
+          "h": 30,
+          "fill": "{{partBody}}"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 64,
+          "y": 58,
+          "w": 18,
+          "h": 4,
+          "fill": "{{partArmL}}"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 82,
+          "y": 58,
+          "w": 18,
+          "h": 4,
+          "fill": "{{partArmR}}"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 64,
+          "y": 88,
+          "w": 4,
+          "h": 26,
+          "fill": "{{partLegL}}",
+          "rotate": 30
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "x": 96,
+          "y": 88,
+          "w": 4,
+          "h": 26,
+          "fill": "{{partLegR}}",
+          "rotate": -30
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "word",
+      "text": "{{wordText}}",
+      "x": 520,
+      "y": 10,
+      "w": 630,
+      "h": 76,
+      "font": "mono",
+      "weight": 800,
+      "size": 60,
+      "color": "#ffffff",
+      "valign": "middle",
+      "letterSpacing": 0.15,
+      "fit": "shrink",
+      "shadow": {
+        "color": "#05030c66",
+        "x": 3,
+        "y": 3
+      },
+      "animate": {
+        "in": {
+          "preset": "slideUp",
+          "delay": 0.45
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "wrongline",
+      "text": "Wrong letters: {{wrongText}}",
+      "x": 520,
+      "y": 90,
+      "w": 630,
+      "h": 36,
+      "font": "body",
+      "weight": 700,
+      "size": 26,
+      "color": "{{highlight}}",
+      "valign": "middle",
+      "fit": "shrink",
+      "animate": {
+        "in": {
+          "preset": "fade",
+          "delay": 0.6
+        }
+      }
+    },
+    {
+      "type": "group",
+      "id": "winnerbox",
+      "x": 1170,
+      "y": 22,
+      "w": 350,
+      "h": 96,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.55
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "pill",
+          "x": 0,
+          "y": 0,
+          "w": 350,
+          "h": 92,
+          "fill": "{{highlight}}",
+          "stroke": {
+            "color": "#111111",
+            "width": 4
+          },
+          "shadow": {
+            "color": "#111111",
+            "x": 5,
+            "y": 5
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{winnerText}}",
+          "x": 20,
+          "y": 6,
+          "w": 310,
+          "h": 52,
+          "font": "display",
+          "size": 36,
+          "color": "#111111",
+          "align": "center",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "text",
+          "text": "last winner",
+          "x": 20,
+          "y": 56,
+          "w": 310,
+          "h": 30,
+          "font": "body",
+          "weight": 700,
+          "size": 22,
+          "color": "#2a2145",
+          "align": "center",
+          "uppercase": true,
+          "letterSpacing": 0.06,
+          "fit": "shrink"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "howto",
+      "x": 1540,
+      "y": 10,
+      "w": 370,
+      "h": 120,
+      "animate": {
+        "in": {
+          "preset": "slideLeft",
+          "delay": 0.65
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "radius": 22,
+          "x": 0,
+          "y": 0,
+          "w": 366,
+          "h": 116,
+          "fill": "#ffffff",
+          "stroke": {
+            "color": "#111111",
+            "width": 4
+          },
+          "shadow": {
+            "color": "#111111",
+            "x": 5,
+            "y": 5
+          }
+        },
+        {
+          "type": "text",
+          "text": "How to play",
+          "x": 16,
+          "y": 6,
+          "w": 334,
+          "h": 26,
+          "font": "display",
+          "size": 22,
+          "color": "#111111",
+          "valign": "middle",
+          "uppercase": true,
+          "fit": "shrink"
+        },
+        {
+          "type": "text",
+          "text": "Type ONE letter in chat",
+          "x": 16,
+          "y": 32,
+          "w": 334,
+          "h": 24,
+          "font": "body",
+          "weight": 700,
+          "size": 20,
+          "color": "#2a2145",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "text",
+          "text": "Finish the word to win!",
+          "x": 16,
+          "y": 55,
+          "w": 334,
+          "h": 24,
+          "font": "body",
+          "weight": 700,
+          "size": 20,
+          "color": "#2a2145",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "text",
+          "text": "6 wrong letters = he hangs",
+          "x": 16,
+          "y": 78,
+          "w": 334,
+          "h": 24,
+          "font": "body",
+          "weight": 700,
+          "size": 20,
+          "color": "#2a2145",
+          "valign": "middle",
+          "fit": "shrink"
+        }
+      ]
+    }
+  ],
+  "interactive": {
+    "script": "// Hangman: viewers type ONE letter in chat; the whole word wins at once. Six wrong letters and the\n// round is lost. A moderator types !newword (or \"!newword cat\" for a word of their own).\nconst PARTS = ['partHead', 'partBody', 'partArmL', 'partArmR', 'partLegL', 'partLegR']\nconst SHOW = '#ffd43b'\nconst HIDE = '#ffd43b00'\nconst DEFAULT_WORDS = ['ROCKET', 'PLANET', 'GALAXY', 'COMET', 'NEBULA', 'ORBIT', 'METEOR', 'SATURN', 'ECLIPSE', 'ASTEROID']\n\nlet word = ''\nlet guesses = [] // { letter, id, userId }\nlet over = false\nlet winner = 'Be the first!'\nlet nextRound = null\n\nfunction wordList() {\n  const own = String(evani.fields.words || '')\n    .toUpperCase()\n    .split(/[^A-Z]+/)\n    .filter((w) => w.length >= 3 && w.length <= 12)\n  return own.length ? own : DEFAULT_WORDS\n}\n\nfunction letters() {\n  return new Set(guesses.map((g) => g.letter))\n}\nfunction wrongLetters() {\n  return guesses.filter((g) => !word.includes(g.letter)).map((g) => g.letter)\n}\nfunction solved() {\n  const have = letters()\n  return [...word].every((c) => have.has(c))\n}\n\nfunction view(reveal) {\n  const have = letters()\n  const wrong = wrongLetters()\n  const values = {\n    word: [...word].map((c) => (reveal || have.has(c) ? c : '_')).join(' '),\n    wrong: wrong.length ? wrong.join(', ') : 'none yet',\n    winner\n  }\n  PARTS.forEach((p, i) => (values[p] = i < wrong.length ? SHOW : HIDE))\n  evani.set(values)\n}\n\nfunction newRound(own) {\n  if (nextRound) clearTimeout(nextRound)\n  nextRound = null\n  const list = wordList()\n  let next = own || list[Math.floor(Math.random() * list.length)]\n  if (!own && list.length > 1) while (next === word) next = list[Math.floor(Math.random() * list.length)]\n  word = next\n  guesses = []\n  over = false\n  evani.newRound()\n  view(false)\n}\n\nfunction finish(who) {\n  over = true\n  if (who) {\n    winner = who\n    evani.store.set('winner', who)\n    evani.say(`${who} solved it: ${word}! A new word in 8 seconds.`)\n  } else evani.say(`Out of guesses! The word was ${word}.`)\n  view(true)\n  nextRound = setTimeout(() => newRound(), 8000)\n}\n\naddEventListener('onWidgetLoad', (e) => {\n  winner = e.detail.store.winner || 'Be the first!'\n  newRound()\n})\n\naddEventListener('onEventReceived', (e) => {\n  const { listener, event } = e.detail\n  if (listener === 'delete') {\n    // a removed message's letter comes off the board\n    const before = guesses.length\n    guesses = guesses.filter((g) => g.id !== event.targetId)\n    if (!over && guesses.length !== before) view(false)\n    return\n  }\n  if (listener === 'ban') {\n    guesses = guesses.filter((g) => g.userId !== event.userId)\n    if (winner === event.name) winner = 'Be the first!'\n    if (!over) view(false)\n    return\n  }\n  if (event.command === 'newword') {\n    const own = String(event.args || '').toUpperCase().replace(/[^A-Z]/g, '')\n    newRound(own.length >= 3 && own.length <= 12 ? own : '')\n    return\n  }\n  if (over || (listener !== 'chat' && listener !== 'superchat')) return\n  const text = event.text.trim().toUpperCase()\n  if (text === word) {\n    finish(event.name)\n    return\n  }\n  if (!event.entry || !/^[A-Z]$/.test(text) || letters().has(text)) return\n  guesses.push({ letter: text, id: event.id, userId: event.userId })\n  if (solved()) finish(event.name)\n  else if (wrongLetters().length >= PARTS.length) finish('')\n  else view(false)\n})",
+    "drives": [
+      "word",
+      "wrong",
+      "winner",
+      "partHead",
+      "partBody",
+      "partArmL",
+      "partArmR",
+      "partLegL",
+      "partLegR"
+    ],
+    "chat": {
+      "entry": "letter",
+      "cooldownSeconds": 3,
+      "modCommands": [
+        "newword"
+      ],
+      "maxChars": 40
+    },
+    "say": true,
+    "note": "Viewers type one letter in chat (or the whole word to win at once). Moderators: !newword starts a new word."
+  }
+}

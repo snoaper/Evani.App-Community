@@ -1,0 +1,4804 @@
+/* The colours of OpenAI Codex's dark theme: its app defaults (background #181818,
+   foreground #ffffff, accent #339cff) and the diff green and red of its built-in
+   Codex theme. The greys are white over the background at low strength. Accent
+   tints elsewhere use rgba(var(--accent-rgb), x); red ones rgba(224, 46, 42, x). */
+:root {
+  --ai-bg: #1a2a42;
+  --ai-line: #4f73a8;
+  --ai-label: #b4cffa;
+  --ai-ink: #ffffff;
+  --bg: #181818;
+  --bg-sidebar: #141414;
+  --bg-panel: #181818;
+  --bg-raised: #242424;
+  --bg-hover: #2a2a2a;
+  --bg-selected: #2f2f2f;
+  --border: #2b2b2b;
+  --text: #ffffff;
+  --muted: #9b9b9b;
+  --accent: #339cff;
+  --accent-hover: #5cb0ff;
+  --accent-rgb: 51, 156, 255; /* the accent, for tints: rgba(var(--accent-rgb), x) */
+  --on-accent: #1a1a1a; /* text on an accent background */
+  --green: #00a240;
+  --red: #e02e2a;
+  --amber: #d9b45a;
+  --mono: 'Cascadia Mono', Consolas, Menlo, 'SF Mono', monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+
+body.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--c-1a1a1a);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.icon-button {
+  padding: 2px 8px;
+  background: transparent;
+  border-color: transparent;
+}
+.icon-button.small {
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.text-button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+.text-button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+input,
+select,
+textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 0;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--bg-raised);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+.padded {
+  padding: 12px;
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+.row.end {
+  justify-content: flex-end;
+}
+.spacer {
+  flex: 1;
+}
+
+.error-line,
+.info-line,
+.banner {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.error-line {
+  background: var(--c-3a2320);
+  color: var(--c-f2b2a6);
+}
+.info-line {
+  background: var(--c-1f2e24);
+  color: var(--c-b4e3c1);
+  font-family: inherit;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--c-3a3220);
+  color: var(--c-ead9a6);
+}
+
+/* ---- Layout ---- */
+
+/* Holding any width (sidebar | chat | project side; the project side can be narrow in a wide window):
+   1. Every flex or grid child that holds text gets min-width: 0 (grid: minmax(0, 1fr)), so it can shrink.
+   2. A row of text plus controls wraps (flex-wrap) and gives the text a flex-basis floor
+      (--thread-text-min), so the controls drop below instead of squeezing the text to one word per line.
+   3. Breakpoints inside a panel follow the panel, not the window: @container on a size container
+      (.threads, .prompt-group, .mplan), never @media (max-width) for panel content.
+   4. One line of text that may be long: nowrap + overflow hidden + text-overflow: ellipsis; wrapped text
+      that may hold long words or paths: overflow-wrap: anywhere.
+   5. A strip that can't wrap (the tab bar) scrolls sideways with a fade on the side that has more.
+   6. Floating cards stay inside the area they belong to (noticePlace.ts) and never cover the tab bar. */
+
+.app {
+  display: flex;
+  height: 100%;
+}
+/* The part of the app kept outside the inert wrapper (App.tsx): no box of its own. */
+.app.gate-pass {
+  display: contents;
+}
+
+.chat-side {
+  flex: 1;
+  min-width: 420px;
+  display: flex;
+  flex-direction: column;
+}
+
+.project-side {
+  flex-shrink: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  position: relative;
+}
+
+.splitter {
+  width: 5px;
+  cursor: col-resize;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.splitter:hover {
+  background: var(--accent);
+}
+/* The bar between the chat side and the project side: reachable by keyboard (arrows), a wider grab
+   area than its 5 px, and the same highlight while dragged or focused as on hover. */
+.project-splitter {
+  position: relative;
+  z-index: 1;
+}
+.project-splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+}
+.project-splitter:focus-visible,
+body.resizing .project-splitter:active,
+body.resizing .project-splitter.dragging {
+  background: var(--accent);
+  outline: none;
+}
+/* The expand button in a side's header (SplitExpandButton.tsx). */
+.split-expand {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  margin-right: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.toolbar > .split-expand {
+  margin-right: 0;
+}
+.split-expand:hover,
+.split-expand[data-expanded] {
+  color: var(--text);
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+.split-expand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+
+
+/* ---- Sidebar ---- */
+
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 8px 14px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.sidebar-header .icon-button {
+  font-size: 18px;
+  line-height: 18px;
+}
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+  overflow-y: auto;
+  flex: 1;
+}
+.project {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.project:hover {
+  background: var(--bg-hover);
+}
+.project.selected {
+  background: var(--bg-selected);
+}
+.project-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.project-name,
+.project-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-path {
+  color: var(--muted);
+  font-size: 11px;
+}
+.project-actions {
+  display: none;
+}
+.project:hover .project-actions {
+  display: flex;
+}
+.rename-input {
+  width: 100%;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--muted);
+  flex-shrink: 0;
+}
+.dot.live {
+  background: var(--green);
+  border-color: var(--green);
+}
+.sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding: 8px;
+}
+
+/* ---- Chat ---- */
+
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.toolbar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+/* The chat header's search box (ChatSearch.tsx): in the space between the title and the pills,
+   a pill like them. Never a sliver: at least 160px, up to 340px; when the header is short of
+   room (useHeaderFit.ts, src/shared/chatHeaderFit.ts) it's a search icon button instead, which
+   opens the box across the whole header. */
+.toolbar:has(> .chat-search, > .chat-search-toggle) > .toolbar-title {
+  flex: 0 1 auto;
+}
+.chat-search {
+  flex: 1 0 160px;
+  min-width: 160px;
+  max-width: 340px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  overflow: hidden;
+}
+.chat-search:focus-within {
+  border-color: var(--border-strong, var(--accent));
+}
+/* Short of room: the search icon, next to the pills (the title keeps the space on the left). */
+.chat-search-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+}
+.chat-search-toggle:hover {
+  background: var(--bg-hover);
+}
+.chat-search-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* Opened from the icon: the box lies over the whole header until Esc or a click elsewhere. */
+.toolbar {
+  position: relative;
+}
+.app .toolbar > .chat-search.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  max-width: none;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0 12px 0 16px;
+  gap: 6px;
+  border: none;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: inset 0 -1px 0 var(--border-strong, var(--accent));
+}
+.app .toolbar > .chat-search.overlay input {
+  height: 28px;
+  font-size: 13px;
+}
+.chat-search-icon {
+  display: inline-flex;
+  flex: none;
+}
+.chat-search input,
+.app .chat-search input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text);
+}
+.chat-search input:focus,
+.app .chat-search input:focus {
+  outline: none;
+  border: none;
+}
+.chat-search-count {
+  flex: none;
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.chat-search-count.none {
+  color: var(--muted);
+  font-style: italic;
+}
+.chat-search-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+.chat-search-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+::highlight(chat-search-match) {
+  background-color: var(--c-217-180-90-350);
+}
+::highlight(chat-search-current) {
+  background-color: var(--c-339cff);
+  color: var(--c-1a1a1a);
+}
+.status {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.status.live {
+  color: var(--green);
+  border-color: var(--c-2f5a3b);
+}
+.start-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--c-141414);
+  text-align: center;
+  padding: 20px;
+}
+.start-screen h2 {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---- Project side ---- */
+
+.project-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+.tab:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+/* The project's tabs scroll sideways when the panel is too narrow for them all (wheel, touch, or
+   Tab to a tab), without a scroll strip under them. */
+.project-panel > .tabs {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.project-panel > .tabs > .tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* Drag a tab left or right to reorder it (ProjectPanel.tsx, src/shared/tabOrder.ts): the dragged tab
+   dims, and a line in the accent colour (inside the tab's own box, so nothing shifts) shows where it
+   will land: on the left edge of the tab it goes before, on the right edge of the last one it goes at the end. */
+.project-panel > .tabs > .tab {
+  cursor: grab;
+  touch-action: pan-x;
+}
+.project-panel > .tabs[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.project-panel > .tabs[data-dragging],
+.project-panel > .tabs[data-dragging] > .tab {
+  cursor: grabbing;
+}
+.project-panel > .tabs > .tab[data-dragged] {
+  opacity: 0.45;
+}
+.project-panel > .tabs > .tab[data-drop='before'] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.project-panel > .tabs > .tab[data-drop='after'] {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+/* A fade on the side where more tabs are out of view (data-fade="left right", set by ProjectPanel.tsx
+   as the strip scrolls or resizes). The second mask layer keeps the bar's bottom line solid. A mask
+   only reads opacity, so the named colour (white in dark themes) doesn't matter. */
+.project-panel > .tabs[data-fade] {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--c-000000) var(--fade-l), var(--c-000000) calc(100% - var(--fade-r)), transparent 100%), linear-gradient(var(--c-000000), var(--c-000000));
+  mask-image: linear-gradient(to right, transparent 0, var(--c-000000) var(--fade-l), var(--c-000000) calc(100% - var(--fade-r)), transparent 100%), linear-gradient(var(--c-000000), var(--c-000000));
+  -webkit-mask-size: 100% 100%, 100% 3px;
+  mask-size: 100% 100%, 100% 3px;
+  -webkit-mask-position: 0 0, 0 100%;
+  mask-position: 0 0, 0 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.project-panel > .tabs[data-fade~='left'] {
+  --fade-l: 32px;
+}
+.project-panel > .tabs[data-fade~='right'] {
+  --fade-r: 32px;
+}
+.tab-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+/* clip, not hidden: a hidden box can still be scrolled by code (scrollIntoView), and once it is the
+   page sits shifted up with an empty band below and no scrollbar to bring it back (the Evani.live
+   tab, 2026-11-19). A clipped box never scrolls; the tab's own panel does its scrolling. */
+.tab-page {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Files */
+
+.files-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tree {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 0;
+  min-height: 80px;
+}
+.files-panel.with-file .tree {
+  flex: 0 0 34%;
+  border-bottom: 1px solid var(--border);
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-row:hover {
+  background: var(--bg-hover);
+}
+.tree-row.selected {
+  background: var(--bg-selected);
+}
+.tree-icon {
+  width: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.tree-name.folder {
+  color: var(--c-c9c9c9);
+}
+.editor-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.dirty-dot {
+  color: var(--accent);
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Git */
+
+.git-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px 10px;
+  gap: 6px;
+}
+.git-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.git-header form input {
+  flex: 1;
+}
+.git-lists {
+  flex: 1 1 30%;
+  overflow: auto;
+  min-height: 60px;
+}
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 8px 0 2px;
+}
+.git-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.git-row:hover {
+  background: var(--bg-hover);
+}
+.git-row.selected {
+  background: var(--bg-selected);
+}
+.git-row .ellipsis {
+  flex: 1;
+}
+.git-letter {
+  width: 14px;
+  font-family: var(--mono);
+  font-weight: 600;
+  text-align: center;
+  color: var(--amber);
+}
+.letter-A,
+.letter-U {
+  color: var(--green);
+}
+.letter-D {
+  color: var(--red);
+}
+.commit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.commit-box textarea {
+  resize: vertical;
+  min-height: 52px;
+}
+.diff {
+  flex: 1 1 40%;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.diff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--bg-raised);
+}
+.diff-body {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 0;
+}
+.diff-body div {
+  padding: 0 8px;
+  white-space: pre;
+}
+.diff-add {
+  background: var(--c-1d3324);
+  color: var(--c-b8e6c4);
+}
+.diff-del {
+  background: var(--c-3b2020);
+  color: var(--c-f0b8ae);
+}
+.diff-hunk {
+  color: var(--c-8fb3e8);
+}
+.diff-meta {
+  color: var(--muted);
+}
+
+/* MCP */
+
+.mcp-panel {
+  padding: 10px;
+  overflow: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mcp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.mcp-form label,
+.modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  flex: 1;
+}
+.mcp-form label input,
+.mcp-form label select,
+.mcp-form label textarea,
+.modal label input {
+  color: var(--text);
+}
+.mcp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mcp-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+}
+.badge {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mcp-status {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.mcp-status.ok {
+  color: var(--green);
+}
+.mcp-status.bad {
+  color: var(--red);
+}
+.mcp-status.warn {
+  color: var(--amber);
+}
+.mcp-target {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+/* ---- Settings dialog ---- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--c-0-0-0-550);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.modal {
+  width: 520px;
+  max-width: calc(100% - 32px);
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.modal p {
+  margin: 0;
+}
+.modal label.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* ---- Additions: project side, threads, menus, usage ---- */
+
+.tabs-path {
+  align-self: center;
+  max-width: 45%;
+  padding-right: 8px;
+}
+.tab-count {
+  margin-left: 6px;
+  background: var(--accent);
+  color: var(--c-1a1a1a);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mono {
+  font-family: var(--mono);
+}
+.narrow {
+  max-width: 420px;
+}
+
+/* Sidebar menu, new project form, counts */
+.sidebar-header {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  top: 34px;
+  right: 8px;
+  z-index: 5;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  /* Never wider than the sidebar (a long projects folder wraps instead of
+     pushing the menu off the left edge). */
+  max-width: calc(100% - 16px);
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: normal;
+  font-size: 13px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-400);
+}
+.menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 6px 10px;
+  color: var(--text);
+  white-space: normal;
+}
+.menu button:hover {
+  background: var(--bg-hover);
+}
+.new-project {
+  margin: 0 8px 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.count-pill {
+  font-size: 11px;
+  min-width: 18px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--c-2b3d31);
+  color: var(--green);
+  flex-shrink: 0;
+}
+.count-pill.waiting {
+  background: var(--c-4a3a1c);
+  color: var(--amber);
+}
+.project:hover .count-pill {
+  display: none;
+}
+
+/* Usage meter */
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 6px 4px;
+}
+.usage-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.usage-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+.usage-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 3px;
+}
+.usage-fill.high {
+  background: var(--amber);
+}
+.usage-fill.full {
+  background: var(--red);
+}
+/* No fresh reading lately (UsageMeter.tsx): the last one, a little faded; the tooltip says why. */
+.usage-item.stale .usage-fill {
+  opacity: 0.7;
+}
+/* Where the bar is expected to get to once current work finishes (UsageMeter.tsx):
+   a faint blue after the used part, about 2.4:1 against the track. */
+.usage-bar:has(.usage-forecast) {
+  display: flex;
+}
+.usage-bar:has(.usage-forecast) .usage-fill {
+  flex: none;
+  border-radius: 3px 0 0 3px;
+}
+.usage-forecast {
+  flex: none;
+  height: 100%;
+  background: var(--c-124-192-255-400);
+  border-radius: 0 3px 3px 0;
+  transition: width 0.4s ease;
+}
+/* Expected to reach the limit: a thin brighter end on the bar. */
+.usage-forecast.over {
+  box-shadow: inset -2px 0 0 var(--c-124-192-255-950);
+}
+.usage-row span:last-child {
+  text-align: right;
+}
+
+/* Threads */
+.threads {
+  height: 100%;
+  overflow-y: auto;
+  padding: 18px 16px 24px;
+}
+.threads-header h1 {
+  margin: 0;
+  font: 600 22px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.threads-header p {
+  margin: 4px 0 16px;
+}
+.thread-section {
+  margin-bottom: 6px;
+}
+.thread-section-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  background: var(--bg-raised);
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-weight: 600;
+}
+.thread-section-header .muted {
+  font-weight: normal;
+}
+.chevron {
+  width: 12px;
+  color: var(--muted);
+}
+.thread {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 30px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.thread:hover {
+  background: var(--bg-hover);
+}
+.thread.waiting {
+  cursor: default;
+}
+/* A helper start parked for your OK to run on ChatGPT (HeldOpenAiRow.tsx): the account picker shortens long names with "…". */
+.held-openai-pick select {
+  min-width: 0;
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+.thread-main {
+  flex: 1;
+  min-width: 0;
+}
+/* Thread rows (Threads, and the rows Next steps, Design and Schedules borrow): the text keeps at least
+   --thread-text-min beside the row's chips and buttons; with less room they drop below it as one group,
+   so the text is never squeezed to one word per line and nothing overlaps. In a narrow list (the nearest
+   size container: the Threads view, or a prompt in it) the text takes the whole line. :where() keeps
+   these below the rows' own rules (a row with a plan keeps its 340 px, milestones.css). */
+:where(.app) .threads {
+  container-type: inline-size;
+}
+:where(.app) .thread {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+:where(.app) .thread > .thread-main {
+  flex: 1 1 var(--thread-text-min, 180px);
+}
+:where(.app) .thread > .thread-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+@container (max-width: 520px) {
+  :where(.app) .thread > .thread-main {
+    flex-basis: 100%;
+  }
+  :where(.app) .thread > .thread-chips {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+.thread-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thread-sub {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thread-detail {
+  margin-top: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--c-c9c9c9);
+  max-height: 260px;
+  overflow: auto;
+}
+/* A thread's report as Markdown (ThreadReport.tsx): it folds with "Show more" instead of scrolling. */
+.thread-detail.thread-report {
+  white-space: normal;
+  max-height: none;
+  overflow: visible;
+  cursor: auto;
+  user-select: text;
+}
+.thread-report-more {
+  margin-top: 4px;
+}
+.thread.open .thread-sub {
+  white-space: normal;
+}
+.thread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+}
+.thread-dot.working {
+  background: var(--green);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.thread-time {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 34px;
+  text-align: right;
+}
+.thread-empty {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 10px 8px 30px;
+  margin: 0;
+}
+.show-more {
+  display: block;
+  margin: 4px auto;
+}
+/* Archived threads (threadTidyCore.ts): quieter rows with Restore, and the "Tidied N" line. */
+.thread.archived .thread-title,
+.thread.archived .thread-sub {
+  color: var(--muted);
+}
+.thread.archived .pill.archived-label {
+  border-color: var(--border);
+  color: var(--muted);
+}
+.threads-tidied {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+  padding-right: 10px;
+  white-space: nowrap;
+}
+
+/* Git groups */
+.git-group .section-title {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.group-empty {
+  margin: 2px 6px 6px;
+}
+.letter-C {
+  color: var(--muted);
+}
+/* Git: dates, bundles, selection, archive */
+.git-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+  font-size: 12px;
+}
+.git-toolbar select {
+  padding: 1px 4px;
+}
+.git-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.git-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.day-title {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 6px 0 2px 28px;
+}
+.row-check {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  flex-shrink: 0;
+  visibility: hidden;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.git-row:hover .row-check,
+.git-lists.selecting .row-check {
+  visibility: visible;
+}
+span.row-check {
+  visibility: hidden !important;
+}
+.git-row .row-action {
+  visibility: hidden;
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 0 2px;
+}
+.git-row:hover .row-action,
+.git-row .row-action:focus-visible {
+  visibility: visible;
+}
+.git-row.archived .ellipsis {
+  opacity: 0.7;
+}
+.git-caret {
+  width: 14px;
+  text-align: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.git-group-row .group-label {
+  font-weight: 600;
+}
+.git-counts {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+}
+.ignore-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 6px 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c-3a3220);
+  color: var(--c-ead9a6);
+  font-size: 12px;
+}
+.ignore-hint .text-button {
+  color: var(--accent);
+}
+.git-row .pill {
+  font-size: 10px;
+}.thread.waiting button:not(.icon-button) {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.allowed-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.subgroup {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0 2px 14px;
+  font-size: 12px;
+}
+.subgroup-title {
+  color: var(--muted);
+}
+.subgroup-title.ready {
+  color: var(--green);
+}
+.working-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.usage {
+  gap: 8px;
+}
+.usage-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.usage-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.usage-reset {
+  white-space: nowrap;
+}
+.usage-line {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  align-items: center;
+  gap: 6px;
+}
+.usage-line span {
+  text-align: right;
+}
+/* ---- Chat ---- */
+
+.chat {
+  position: relative;
+}
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.chat-scroll:focus {
+  outline: none;
+}
+/* One row of the chat (ChatMessages.tsx draws only those on screen): a slice of
+   .chat-column, with the same width, padding and 12px gaps. */
+.chat-row {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 12px 20px 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-row.first {
+  padding-top: 20px;
+}
+.chat-row.last {
+  padding-bottom: 8px;
+}
+.chat-column {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-empty {
+  color: var(--muted);
+  text-align: center;
+  margin: 18vh auto 0;
+  max-width: 420px;
+}
+.msg-user {
+  display: flex;
+  justify-content: flex-end;
+}
+.bubble {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 14px;
+  max-width: 80%;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bubble-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+/* Phone: "Sending…" under a message the PC has not acknowledged yet (ChatPanel.tsx, shared/phoneSend.ts). */
+.bubble-sending {
+  animation: bubble-sending-pulse 1.2s ease-in-out infinite;
+}
+@keyframes bubble-sending-pulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble-sending { animation: none; }
+}
+.msg-user:has(.bubble-sending) .bubble {
+  opacity: 0.7;
+}
+/* "Show all" under a very long message (ChatMessages.tsx LongText). */
+.bubble-note .bubble-more {
+  font-size: 12px;
+  padding: 0;
+  color: var(--accent);
+}
+.msg-assistant {
+  line-height: 1.55;
+  word-break: break-word;
+}
+/* A message one AI sent another through the chat (a worker's report, an "[From Evani.App]" notice,
+   an agent message: src/shared/messageOrigin.ts) is a pale blue card, so it reads apart from what you
+   typed. Colour only: it keeps the bubble's place, shape and border width in every theme. :root and
+   .msg-user lift it over each theme's own .bubble (look.css light, sticker.css). Colours: --ai-*. */
+:root .app .msg-user.msg-ai .bubble {
+  background: var(--ai-bg);
+  color: var(--ai-ink);
+  border-color: var(--ai-line);
+}
+:root .app .msg-user.msg-ai .bubble-note {
+  color: var(--ai-label);
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 10px;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 22px;
+}
+.markdown li {
+  margin: 2px 0;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+.markdown a {
+  color: var(--accent);
+}
+.markdown code {
+  font-size: 12px;
+}
+.markdown pre {
+  background: var(--c-121212);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+.markdown table {
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+}
+.markdown blockquote {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+/* Tool steps */
+.steps {
+  font-size: 13px;
+}
+.steps-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: var(--muted);
+}
+.steps-header:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+.steps-mark {
+  width: 14px;
+  color: var(--green);
+  text-align: center;
+}
+.steps-mark.error {
+  color: var(--red);
+}
+.steps-list {
+  margin: 4px 0 2px 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.step-row:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+.step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.step-dot.running {
+  background: var(--amber);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.step-dot.error {
+  background: var(--red);
+}
+.step-detail {
+  margin: 4px 0 8px 14px;
+}
+.step-detail-title {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 2px;
+}
+.step-detail pre {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  background: var(--c-121212);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 11px/1.45 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.permission {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2a2418);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.notice {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.notice.error {
+  color: var(--c-f2b2a6);
+}
+/* A reminder meant only for the orchestrator (messageOrigin.ts orchestratorNote): one small closed line. */
+.msg-orchestrator-note {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  opacity: 0.8;
+}
+.msg-orchestrator-note > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.msg-orchestrator-note-text {
+  margin-top: 4px;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Where a safety-check stop came from, and whether you need to act (NoticeSourceLine.tsx). */
+.notice-source {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.notice-source-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.notice-source-link:hover {
+  color: var(--text, inherit);
+}
+.notice-source-next {
+  color: var(--text, inherit);
+}
+
+/* Composer */
+.composer-wrap {
+  padding: 8px 20px 16px;
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+}
+.composer {
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  border-radius: 14px;
+  padding: 8px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.composer:focus-within {
+  border-color: var(--c-4a4a4a);
+}
+.composer textarea {
+  border: none;
+  background: transparent;
+  resize: none;
+  padding: 4px 2px;
+  line-height: 1.45;
+  max-height: 240px;
+}
+.composer textarea:focus {
+  outline: none;
+}
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bare-select {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.bare-select:hover {
+  color: var(--text);
+}
+.bare-select:focus {
+  outline: none;
+}
+/* Open dropdown lists: options otherwise inherit the select's muted or
+   transparent colours and render light-on-white on Windows. */
+option,
+optgroup {
+  background: var(--bg-raised);
+  color: var(--text);
+}
+option:disabled {
+  color: var(--muted);
+}
+.attach {
+  font-size: 18px;
+  line-height: 18px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.send {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--c-1a1a1a);
+  font-weight: 700;
+}
+.send:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.send.stop {
+  background: var(--text);
+  border-color: var(--text);
+  font-size: 10px;
+}
+.attachments {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.attachment {
+  position: relative;
+}
+.attachment img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.attachment button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--bg-hover);
+  border-radius: 50%;
+}
+/* A text attachment (an email from the Mail tab): a chip with its title. */
+.attachment.text-attachment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.text-attachment-icon {
+  color: var(--muted);
+}
+.text-attachment-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A linked file (not copied; the message names its path): the text chip with a link symbol and its size. */
+.attachment.ref-attachment {
+  border-style: dashed;
+}
+.ref-attachment-icon {
+  flex: none;
+  color: var(--muted);
+}
+.ref-attachment-size {
+  flex: none;
+  font-size: 11px;
+}
+/* ---- Restart & update ---- */
+
+.update-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  padding: 6px 8px 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-450);
+}
+.update-notice.success {
+  background: var(--c-1f2e24);
+  color: var(--c-b4e3c1);
+  border: 1px solid var(--c-2f5a3b);
+}
+.update-notice.failed {
+  background: var(--c-3a2320);
+  color: var(--c-f2b2a6);
+  border: 1px solid var(--c-6a3a32);
+}
+.update-notice .text-button {
+  color: inherit;
+  text-decoration: underline;
+}
+/* An installed copy's "Update ready" card (UpdateReadyCard.tsx). */
+.update-notice.ready {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+}
+.update-notice .error-text {
+  font-size: 12px;
+}
+.report-modal {
+  width: 860px;
+  max-height: calc(100% - 64px);
+}
+.report-body {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.report-body pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+}
+
+/* ---- Transcript viewer ---- */
+
+.transcript-backdrop {
+  z-index: 20;
+}
+.transcript {
+  width: calc(100% - 48px);
+  height: calc(100% - 48px);
+  max-width: 1500px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 48px var(--c-0-0-0-500);
+}
+.transcript-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.transcript-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.transcript-title strong {
+  font-size: 14px;
+}
+.transcript-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tx-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tx-search input {
+  width: 260px;
+}
+.tx-counter {
+  min-width: 72px;
+  text-align: right;
+  white-space: nowrap;
+}
+.tx-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tx-chip {
+  font-size: 12px;
+  padding: 1px 9px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+}
+.tx-chip.on {
+  color: var(--text);
+  background: var(--bg-selected);
+  border-color: var(--c-2c4866);
+}
+.tx-export-wrap {
+  position: relative;
+}
+.tx-export {
+  top: 32px;
+  right: 0;
+  min-width: 290px;
+  z-index: 30;
+}
+.tx-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.transcript-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.tx-sessions {
+  width: 250px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.tx-session {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+}
+.tx-session-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.tx-session.selected,
+.tx-worker.selected {
+  background: var(--bg-selected);
+}
+.tx-workers {
+  margin: 2px 0 6px 10px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+.tx-worker {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 3px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tx-worker:hover:not(:disabled),
+.tx-worker.selected {
+  color: var(--text);
+}
+.tx-worker .ellipsis {
+  flex: 1;
+}
+.tx-main {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.tx-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
+  padding: 8px 0 24px;
+}
+.tx-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.tx-error {
+  margin: 8px 12px;
+}
+.tx-saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border-radius: 0;
+}
+
+/* Entries */
+.tx-entry {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 5px 24px;
+}
+.tx-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.tx-who {
+  font-weight: 600;
+}
+.tx-time {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tx-bubble {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tx-bubble.mono {
+  font-size: 12px;
+}
+.tx-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tx-assistant .markdown {
+  line-height: 1.55;
+  word-break: break-word;
+}
+.tx-notice {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tx-notice.error {
+  color: var(--c-f2b2a6);
+}
+/* Where a thread's worker handed over to a fresh one: a quiet line across the transcript. */
+.tx-notice.handover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 11px;
+}
+.tx-notice.handover::before,
+.tx-notice.handover::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.tx-fold-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tx-fold-row:hover,
+.tx-fold.open .tx-fold-row {
+  color: var(--text);
+}
+.tx-fold-row:hover {
+  background: var(--bg-hover);
+}
+.tx-fold-title {
+  flex: 0 1 auto;
+}
+.tx-preview {
+  flex: 0 1 auto;
+  opacity: 0.7;
+}
+.tx-thinking .tx-fold-title,
+.tx-context .tx-fold-title {
+  flex-shrink: 0;
+  max-width: 45%;
+}
+.tx-fold-row .pill {
+  font-size: 10px;
+}
+.pill.error {
+  color: var(--red);
+  border-color: var(--c-5a2f2a);
+}
+.tx-link {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 0 4px;
+}
+.tx-dot-thinking {
+  background: var(--c-8fb3e8);
+}
+.tx-dot-task {
+  background: var(--green);
+}
+.tx-dot-context {
+  background: var(--c-5c5c5c);
+}
+.tx-fold-body.step-detail {
+  margin: 2px 0 8px 26px;
+}
+.tx-fold-body pre {
+  max-height: 480px;
+}
+.tx-fold-body .markdown {
+  font-size: 13px;
+  line-height: 1.5;
+}
+::highlight(tx-match) {
+  background-color: var(--c-217-180-90-350);
+}
+::highlight(tx-current) {
+  background-color: var(--c-339cff);
+  color: var(--c-1a1a1a);
+}
+
+/* Next steps */
+.next-steps {
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px 16px 24px;
+}
+.next-steps-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.next-steps-header h2 {
+  margin: 0 0 2px;
+  font: 600 18px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.next-steps .info-line,
+.next-steps .error-line {
+  margin-bottom: 8px;
+}
+.next-steps > .step-list .thread-empty {
+  padding-left: 0; /* no group heading above it to sit under: line up with the title */
+}
+.step-list {
+  margin-bottom: 10px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.step:hover {
+  background: var(--bg-hover);
+}
+.step.open {
+  background: var(--bg-raised);
+}
+.step.dragging {
+  opacity: 0.4;
+}
+.step.closed {
+  cursor: default;
+  padding-left: 30px;
+}
+.step-handle {
+  color: var(--muted);
+  cursor: grab;
+  font-size: 11px;
+  letter-spacing: -2px;
+  opacity: 0;
+  user-select: none;
+}
+.step:hover .step-handle {
+  opacity: 1;
+}
+.step-rank {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 14px;
+  text-align: right;
+}
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.step.open .thread-sub {
+  white-space: normal;
+}
+.step-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pill.estimate {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.pill.estimate.calibrating {
+  color: var(--muted);
+  border-style: dashed;
+}
+.step-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.step-form input,
+.step-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.step-form input {
+  min-height: 36px;
+  padding: 8px 10px;
+}
+.step-form textarea {
+  min-height: 96px;
+  max-height: 40vh;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+/* Threads: each agent's estimated share of the plan limits (agentUsage.tsx) */
+.usage-pill {
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.usage-pill.calibrating {
+  border-style: dashed;
+}
+.threads-usage {
+  margin-top: 4px;
+  font-size: 12px;
+  cursor: help;
+}
+.text-button.waiting {
+  color: var(--amber);
+}
+.work-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.work-agent {
+  padding-left: 12px;
+}
+.pause-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* Restart & update has its own footer row: nothing in the footer may run past
+   the sidebar's edge, where the chat (drawn on top) would take its clicks. */
+.sidebar-footer-actions > .row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.restart-row {
+  justify-content: flex-end;
+}
+.restart-row .text-button {
+  max-width: 100%;
+}
+.restart-row .text-button.waiting {
+  flex: 1;
+  text-align: left;
+}
+/* Why a window update couldn't go ahead (UpdateButton.tsx): two lines at most. */
+.restart-note {
+  padding: 0 4px 2px;
+  text-align: right;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.text-button.waiting.stuck {
+  color: var(--red);
+}
+.pause-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.pause-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: pause-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes pause-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.inflight-step {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+}
+.inflight-step .what {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+/* The pause window's "Still waiting for" rows (RestartDialog.tsx WaitList): name · what · how long, Stop now.
+   Sized by the list's own width: a narrow list puts what and how long under the name. */
+.pause-wait-list {
+  container-type: inline-size;
+}
+.pause-wait-row {
+  display: grid;
+  /* The same column widths in every row, so names, reasons and buttons line up row to row. */
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 9em) 6.2em;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.pause-wait-row .pause-wait-eta {
+  text-align: right;
+}
+/* No Stop now (a publish or deploy in flight): its longer "how long" may use the button's room too. */
+.pause-wait-row:not(:has(.pause-wait-act)) .pause-wait-eta {
+  grid-column: 3 / span 2;
+}
+.pause-wait-row .pause-wait-act {
+  grid-column: 4;
+  white-space: nowrap;
+  padding: 2px 8px;
+}
+@container (max-width: 400px) {
+  .pause-wait-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .pause-wait-row .pause-wait-name {
+    grid-column: 1;
+  }
+  .pause-wait-row .pause-wait-doing,
+  .pause-wait-row .pause-wait-eta,
+  .pause-wait-row:not(:has(.pause-wait-act)) .pause-wait-eta {
+    grid-column: 1;
+    text-align: left;
+  }
+  .pause-wait-row .pause-wait-act {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+button.danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* Threads: where a finished thread stands (review, verified, committed...) */
+.thread-status {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thread.open .thread-status {
+  white-space: normal;
+}
+/* "Waiting on you: <the card's question>" is a button: kept to its row's width, shortened with "…" (REPO-11). */
+.thread-status.waiting-card {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.thread-status.review,
+.thread-status.waiting {
+  color: var(--amber);
+}
+.thread-status.verified,
+.thread-status.committed {
+  color: var(--green);
+}
+.thread-status.asking {
+  color: var(--accent);
+}
+.thread-status.recovering {
+  color: var(--accent);
+  font-style: italic;
+}
+/* Pending action: the one sentence saying exactly what a thread waits for (it wraps, never cut off). */
+.thread-status.thread-pending-reason {
+  color: var(--amber);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Pending action, after the orchestrator couldn't sort it out: what is stuck, the help needed, one button. */
+.thread-help-card {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+.thread-help-stuck {
+  font-weight: 600;
+}
+.thread-help-need {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.thread-help-card .thread-action {
+  margin-top: 6px;
+}
+/* Open and check beside Send to orchestrator (SendToOrchestratorButton.tsx). */
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.thread-files {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--c-c9c9c9);
+  max-height: 160px;
+  overflow: auto;
+  cursor: text;
+  user-select: text;
+}
+.thread-file-tag {
+  display: inline-block;
+  min-width: 78px;
+  color: var(--amber);
+}
+.thread-file-tag.committed {
+  color: var(--green);
+}
+.thread-action {
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* A thread carried on by fresh workers: "2 workers ▸" and the list of its workers. */
+.thread-segments-toggle {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.thread-segments-toggle:hover {
+  color: var(--text);
+}
+/* QQloop: the review stage under a thread's plan bar (ThreadsPanel.tsx, src/shared/qqLoop.ts qqStageView). */
+.qq-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.qq-title {
+  font-weight: 600;
+  color: var(--text);
+}
+.qq-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.qq-step {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.qq-step.done {
+  color: var(--green);
+  border-color: var(--green);
+}
+.qq-step.current {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.qq-step.todo {
+  opacity: 0.55;
+}
+.qq-status.busy {
+  color: var(--accent);
+}
+.qq-status.good {
+  color: var(--green);
+}
+.qq-status.warn {
+  color: var(--amber);
+}
+.qq-status.muted {
+  color: var(--muted);
+}
+.qq-partial {
+  padding: 0 6px;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+}
+/* Who reviewed it when another reviewer stood in (OWN-10): one line, shortened with "…" (its tooltip has it whole). */
+.qq-by {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qq-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.qq-cap button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  line-height: 1;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.qq-cap button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text);
+}
+.qq-cap button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qq-history {
+  margin-top: 6px;
+  font-size: 11px;
+  cursor: text;
+}
+.qq-history-title {
+  font-weight: 600;
+  color: var(--text);
+}
+/* QQloop's checks for this task and why (QQ-13) */
+.qq-history-checks {
+  margin-top: 2px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.qq-history-item {
+  margin-top: 3px;
+}
+.qq-history-head {
+  color: var(--text);
+}
+.qq-history-when {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.qq-history-lines {
+  margin: 1px 0 0;
+  padding-left: 16px;
+  color: var(--c-c9c9c9);
+}
+/* An issue's gap, row by row: asked for / got / gap / would expect to see. */
+.qq-gap {
+  margin: 1px 0 3px;
+  color: var(--muted);
+}
+.qq-gap-row {
+  display: flex;
+  gap: 6px;
+}
+.qq-gap-row dt {
+  flex: 0 0 auto;
+  min-width: 124px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.qq-gap-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* With the list open, the text column gets the row's width (the controls drop below when narrow). */
+.thread.has-segments {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.thread.has-segments > .thread-main {
+  flex: 1 1 340px;
+}
+.thread-segments {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  cursor: default;
+}
+.thread-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 2px 0;
+}
+.thread-segment-who {
+  min-width: 90px;
+  color: var(--text);
+}
+.thread-segment.latest .thread-segment-who {
+  color: var(--accent);
+}
+.thread-segment-when,
+.thread-segment-steps,
+.thread-segment-cost {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.thread-segment-why {
+  flex-basis: 100%;
+  padding-left: 0;
+  font-style: italic;
+}
+/* Switching the worker on a running job: the "Opus · high ▾" pill, its menu, the confirm line and status. */
+.worker-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.worker-switch-pill {
+  height: auto;
+  line-height: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.worker-switch-pill:hover,
+.worker-switch-pill[aria-expanded='true'] {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.worker-switch-caret {
+  font-size: 9px;
+  opacity: 0.8;
+}
+.worker-switch-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--c-0-0-0-350);
+  display: flex;
+  flex-direction: column;
+}
+.worker-switch-head {
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.worker-switch-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.worker-switch-item:hover {
+  background: var(--bg-hover);
+}
+.worker-switch-item.current {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: default;
+}
+.worker-switch-item.pending {
+  color: var(--amber);
+}
+.worker-switch-tick {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+}
+/* A Codex job's menu: one row per OpenAI model, its effort levels as small buttons (WorkerSwitch.tsx). */
+.worker-switch-menu.codex {
+  width: max-content;
+  max-width: min(440px, calc(100vw - 24px));
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+}
+.worker-switch-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.worker-switch-model.current .worker-switch-model-name {
+  color: var(--accent);
+  font-weight: 600;
+}
+.worker-switch-model-name {
+  flex: 1 1 auto;
+  min-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.worker-switch-efforts {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+.worker-switch-effort {
+  height: auto;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.worker-switch-effort:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.worker-switch-effort.current {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: default;
+}
+.worker-switch-effort.pending {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.worker-switch-soon {
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 10px;
+  color: var(--amber);
+}
+.worker-switch-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: default;
+}
+.worker-switch-yes {
+  color: var(--accent);
+  font-weight: 600;
+}
+.worker-switch-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--amber);
+}
+.worker-switch-spin {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+.worker-switch-error {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--red);
+}
+.worker-switch-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- Queue and steer ---- */
+
+.queue-button {
+  height: 30px;
+  border-radius: 15px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.queue-button:hover:not(:disabled) {
+  color: var(--text);
+}
+.queued {
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.queued-head {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 4px 2px;
+}
+.queued-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-panel);
+  border: 1px dashed var(--c-3d3d3d);
+  border-radius: 10px;
+  padding: 3px 4px 3px 8px;
+  font-size: 13px;
+}
+.queued-number {
+  color: var(--muted);
+  font-size: 11px;
+  min-width: 12px;
+}
+.queued-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+.queued-text:hover {
+  color: var(--c-ffffff);
+}
+/* A helper waiting for the update (QueuedMessages.tsx): not editable, only Send now. */
+.queued-chip.held-start .queued-text {
+  cursor: default;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.queued-edit {
+  flex: 1;
+  resize: none;
+  font-size: 13px;
+  padding: 2px 6px;
+}
+.bubble.to-thread {
+  border-style: dashed;
+}
+.bubble-head {
+  margin: 0 0 4px;
+}
+.thread-messages {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: default;
+}
+.thread-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.thread-message-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--c-c9c9c9);
+}
+.thread-msg-pill.queued {
+  color: var(--amber);
+  border-color: var(--c-4d4330);
+}
+.thread-message .thread-msg-pill {
+  white-space: normal;
+  max-width: 55%;
+  flex-shrink: 0;
+}
+.thread-msg-pill.sent {
+  color: var(--accent);
+  border-color: var(--c-284a6e);
+}
+.thread-msg-pill.delivered {
+  color: var(--green);
+  border-color: var(--c-2f4a37);
+}
+.thread-compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.thread-compose textarea {
+  flex: 1;
+  resize: none;
+  font-size: 12px;
+  line-height: 1.4;
+  max-height: 120px;
+}
+.thread-compose button {
+  font-size: 12px;
+  height: 27px;
+}
+
+/* ---- Settings: Usage value (UsageValuePanel.tsx) ---- */
+
+.modal.modal-wide {
+  width: 900px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+.settings-tabs {
+  padding: 0;
+  margin: -4px 0 4px;
+}
+.uv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uv-head {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.uv-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.uv-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.uv-tile {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.uv-tile-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.uv-tile-value {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.uv-trend-words {
+  font-size: 15px;
+}
+.uv-tile-sub {
+  font-size: 11px;
+}
+.uv-tile-value.good,
+.uv-delta.good {
+  color: var(--green);
+}
+.uv-tile-value.bad,
+.uv-delta.bad {
+  color: var(--red);
+}
+.uv-delta {
+  font-size: 11px;
+}
+.uv-flag {
+  border: 1px solid var(--c-fab219);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.uv-flag span {
+  color: var(--c-fab219);
+}
+.uv-chart {
+  position: relative;
+  width: 100%;
+}
+.uv-chart svg {
+  display: block;
+}
+.uv-grid {
+  stroke: var(--c-2a2a2a);
+  stroke-width: 1;
+}
+.uv-axis {
+  stroke: var(--c-383838);
+  stroke-width: 1;
+}
+.uv-ref {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.uv-whisker {
+  stroke: var(--text);
+  stroke-width: 1;
+  opacity: 0.8;
+}
+.uv-tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.uv-tick-strong {
+  fill: var(--text);
+  font-weight: 600;
+}
+.uv-tooltip {
+  position: absolute;
+  width: 200px;
+  pointer-events: none;
+  background: var(--bg-raised);
+  border: 1px solid var(--c-255-255-255-100);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  box-shadow: 0 4px 14px var(--c-0-0-0-400);
+}
+.uv-tooltip-value {
+  font-size: 13px;
+  font-weight: 600;
+}
+.uv-section-title {
+  font-weight: 600;
+  margin-top: 4px;
+}
+.uv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.uv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.uv-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.uv-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.uv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.uv-table th,
+.uv-table td {
+  padding: 5px 7px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.uv-table th:first-child,
+.uv-table td:first-child {
+  text-align: left;
+}
+.uv-table th {
+  white-space: normal;
+  vertical-align: bottom;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg-panel);
+}
+.uv-table tbody tr {
+  cursor: pointer;
+}
+.uv-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+.uv-table tbody tr.selected {
+  background: var(--bg-selected);
+}
+.uv-table tbody tr.total {
+  font-weight: 600;
+  cursor: default;
+}
+.uv-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.uv-mix {
+  display: block;
+  margin-left: auto;
+}
+.uv-notes p {
+  margin: 0 0 6px;
+}
+
+/* ---- Claude in Chrome ---- */
+
+.chrome-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.chrome-dot.running {
+  background: var(--amber);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.chrome-tone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.chrome-tone.ok {
+  color: var(--green);
+}
+.chrome-tone.ok .chrome-dot {
+  background: var(--green);
+}
+.chrome-tone.warn {
+  color: var(--amber);
+}
+.chrome-tone.warn .chrome-dot {
+  background: var(--amber);
+}
+.chrome-tone.bad {
+  color: var(--red);
+}
+.chrome-tone.bad .chrome-dot {
+  background: var(--red);
+}
+.chrome-tone.off,
+.chrome-tone.idle {
+  color: var(--muted);
+}
+
+/* The chat header's button and its popover */
+.chrome-control {
+  position: relative;
+}
+.chrome-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.chrome-button.ok .chrome-dot {
+  background: var(--green);
+}
+.chrome-button.warn .chrome-dot {
+  background: var(--amber);
+}
+.chrome-button.bad .chrome-dot {
+  background: var(--red);
+}
+.chrome-button.using {
+  color: var(--text);
+  border-color: var(--c-2f5a3b);
+}
+.chrome-button.using .chrome-dot {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.chrome-button.conflict {
+  border-color: var(--c-5a4a26);
+}
+.chrome-pending {
+  font-size: 10px;
+  color: var(--amber);
+  border: 1px solid var(--c-5a4a26);
+  border-radius: 8px;
+  padding: 0 5px;
+}
+.chrome-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 6;
+  width: 340px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-400);
+}
+.chrome-popover-title {
+  font-weight: 600;
+}
+.chrome-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chrome-card p {
+  margin: 0;
+}
+.chrome-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.chrome-choice select {
+  color: var(--text);
+}
+.chrome-restart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2a2418);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.chrome-warning {
+  color: var(--amber);
+}
+
+/* The MCP tab's card and the tab list */
+.chrome-mcp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.chrome-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.chrome-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+}
+.chrome-tab.mine {
+  color: var(--text);
+}
+.chrome-tab .mono {
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+/* The sidebar footer's "who is driving Chrome" */
+.chrome-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border: 1px solid var(--c-2f5a3b);
+  border-radius: 8px;
+  background: var(--c-1e2a22);
+  min-width: 0;
+}
+.chrome-indicator.conflict {
+  border-color: var(--c-5a4a26);
+  background: var(--c-2a2418);
+}
+.chrome-indicator-main,
+.chrome-indicator-other {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+  color: var(--text);
+  font-size: 12px;
+  padding: 0;
+}
+.chrome-indicator-main .chrome-dot {
+  background: var(--green);
+}
+.chrome-indicator-other {
+  color: var(--amber);
+}
+.chrome-indicator-sub {
+  font-size: 11px;
+  padding-left: 13px;
+}
+.chrome-badge {
+  font-size: 11px;
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--c-1e2a22);
+}
+.chrome-badge.conflict {
+  background: var(--c-4a3a1c);
+}
+.chrome-pill {
+  color: var(--text);
+}
+
+/* Permission prompts: who's asking and which site */
+.permission-target {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 2px;
+  color: var(--text);
+}
+.permission-site {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* An Allow card says what will happen in plain words; the raw step is in its closed Details */
+.permission > div:first-child {
+  min-width: 0;
+}
+/* A long website name in the question breaks rather than pushing the card wider (ASK-28). */
+.permission > div:first-child > strong {
+  overflow-wrap: anywhere;
+}
+.permission-consequence {
+  margin-top: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+/* A card's detail keeps its own line breaks: one job asks once, with a list of what it will do (Stage 6 T3). */
+.permission-detail {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.permission-details {
+  margin-top: 4px;
+  color: var(--muted);
+}
+/* An edit outside the project: the file it would change, and "Allow edits in <folder>" (src/shared/editGrant.ts) */
+.permission-file {
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.permission-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+/* A narrow chat (a half window): the buttons go under the words, so the words keep the card's full width (OWN-06) */
+@container chat (max-width: 560px) {
+  .permission {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* Three answers, or a key card's long sentence: the buttons go on their own line under the question and the file */
+.permission.permission-edit {
+  flex-direction: column;
+  align-items: stretch;
+}
+.permission.permission-edit .permission-actions {
+  gap: 8px;
+}
+.permission-details summary {
+  cursor: pointer;
+  width: max-content;
+}
+.permission-details pre {
+  margin: 4px 0 0;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+/* Screenshots in the chat */
+.tool-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 4px 22px;
+}
+.tool-thumb {
+  width: 120px;
+  height: 76px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--c-121212);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-in;
+}
+.tool-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.tool-thumb.gone {
+  cursor: default;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--c-0-0-0-800);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px var(--c-0-0-0-600);
+  cursor: default;
+}
+
+/* ---- A picture ChatGPT made (components/GeneratedImage.tsx): as wide as its part allows (never over 640px or
+   360px high), its caption shortened with "…" and a tooltip. Sized by its own box, so a narrow thread or a
+   half-snapped window just shrinks it. ---- */
+
+.gen-image {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+  margin: 2px 0;
+}
+.gen-image-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--c-121212);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.gen-image-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.gen-image-frame.empty {
+  width: min(100%, 320px);
+  min-height: 120px;
+  padding: 12px;
+  cursor: default;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.gen-image-frame.empty.note {
+  min-height: 0;
+}
+.gen-image-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gen-image-badge {
+  flex: none;
+  font-weight: 600;
+}
+.gen-image-prompt,
+.gen-image-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gen-image-prompt {
+  flex: 1 1 auto;
+}
+.gen-image-path {
+  flex: 0 1 auto;
+  max-width: 45%;
+  opacity: 0.8;
+}
+.gen-images {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 6px 0 4px 22px;
+  min-width: 0;
+}
+
+/* ---- Voice: "Hey Evani" (voice/VoiceLayer.tsx, components/VoiceSettings.tsx) ---- */
+
+.voice-slot:empty {
+  display: none;
+}
+.voice-mic {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.voice-mic:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.voice-mic.live {
+  color: var(--red);
+}
+.voice-mic.live::after,
+.voice-mic.awake::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.voice-mic.awake {
+  color: var(--c-ffffff);
+  background: var(--c-224-46-42-350);
+  border-color: var(--red);
+  animation: voice-pulse 1.1s ease-in-out infinite;
+}
+.voice-mic.loading {
+  opacity: 0.55;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.voice-mic.warn {
+  color: var(--amber);
+}
+.voice-mic-off {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(-40deg);
+}
+@keyframes voice-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--c-224-46-42-180);
+  }
+}
+
+.tess {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  width: 480px;
+  max-width: calc(100% - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px var(--c-0-0-0-500);
+}
+.tess-listening {
+  border-color: var(--c-224-46-42-700);
+}
+.tess-done.tess-ok {
+  border-color: var(--c-2f5a3b);
+}
+.tess-done.tess-error {
+  border-color: var(--c-6a3a32);
+}
+.tess-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tess-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.tess-dot.awake {
+  background: var(--red);
+  animation: pulse 0.9s ease-in-out infinite;
+}
+.tess-level {
+  width: 60px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-raised);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.tess-level span {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+  transition: width 0.1s linear;
+}
+.tess-level.speaking span {
+  background: var(--red);
+}
+.tess-transcript {
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.tess-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tess-target select {
+  min-width: 160px;
+}
+.tess-edit {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: 14px;
+}
+.tess-countdown {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: tess-countdown linear forwards;
+}
+@keyframes tess-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* The answer window: after asking you something, EVANI AI listens for the reply
+   for 8 s without "Hey Evani" (shared/answerWindow.ts). A ring counts it down. */
+.tess-ring {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+.tess-ring circle,
+.voice-mic-ring circle {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: tess-answer-ring linear forwards;
+}
+@keyframes tess-answer-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+.voice-mic-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+.voice-mic-ring circle {
+  stroke-width: 1.4;
+}
+.tess-answer {
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 6px 8px;
+  border-left: 2px solid var(--red);
+  background: var(--bg-raised);
+  border-radius: 0 6px 6px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tess-answer.muted {
+  font-size: 12.5px;
+}
+.tess-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* "Shall I send that to Gauntlet?": EVANI AI asks before work for a project you didn't name. */
+.tess-question {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tess-confirm .tess-transcript {
+  font-weight: 600;
+}
+/* EVANI AI's commands (shared/tessCommand.ts): the exact command, why it needs your OK, and its output. */
+.tess-cmd {
+  margin: 0;
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  user-select: text;
+}
+.tess-cmd-folder {
+  word-break: break-all;
+}
+.tess-cmd-why {
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-left: 2px solid var(--amber);
+  background: var(--bg-raised);
+  border-radius: 0 6px 6px 0;
+}
+.tess-cmd-why.danger {
+  border-left-color: var(--red);
+}
+.tess-cmd-warn {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--red);
+}
+.tess-output summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tess-output[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tess-output-text {
+  margin: 0;
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--bg-raised);
+  border-radius: 6px;
+  max-height: 280px;
+  overflow: auto;
+  user-select: text;
+}
+.voice-agent-meta {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tess .row {
+  align-items: center;
+  gap: 8px;
+}
+
+/* Settings > Voice: groups and rows (settings.css); the dialog body scrolls. */
+.voice-settings {
+  display: flex;
+  flex-direction: column;
+}
+.voice-settings .row {
+  align-items: center;
+  gap: 8px;
+}
+.voice-settings input.recording {
+  border-color: var(--accent);
+}
+.voice-model {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.voice-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.voice-progress-bar,
+.voice-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.voice-progress-bar span,
+.voice-meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+.voice-meter span {
+  background: var(--green);
+}
+.voice-history ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.voice-history li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--bg-panel);
+}
+.voice-history li > .muted {
+  flex-shrink: 0;
+}
+.voice-action {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.voice-action.sent,
+.voice-action.queued,
+.voice-action.brief,
+.voice-action.navigated {
+  color: var(--green);
+}
+.voice-action.failed,
+.voice-action.unclear {
+  color: var(--red);
+}
+.voice-project {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.voice-heard {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Settings > Voice > Commands EVANI AI ran. */
+.voice-command {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.voice-action.ran {
+  color: var(--green);
+}
+.voice-action.refused,
+.voice-action.timed-out,
+.voice-action.not-started {
+  color: var(--red);
+}
+
+/* ---- Web chats and Chats (Sidebar.tsx, WebChatPanel.tsx; Chats keeps the old lobby-* class names) ---- */
+/* The project list and Chats scroll together above the footer. */
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-scroll .project-list {
+  flex: none;
+  overflow: visible;
+}
+/* Local chat (an orchestrator) and web chat icons. */
+.chat-kind {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.chat-kind.web {
+  color: var(--accent);
+}
+.toolbar-title .chat-kind {
+  align-self: center;
+}
+/* The project whose web chat is open. */
+.project.parent {
+  background: var(--c-255-255-255-030);
+}
+.webchat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+.webchat.nested {
+  margin-left: 14px;
+  border-left: 1px solid var(--border);
+  border-radius: 0 6px 6px 0;
+}
+.webchat:hover {
+  background: var(--bg-hover);
+}
+.webchat.selected {
+  background: var(--bg-selected);
+}
+.webchat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.webchat:hover .project-actions {
+  display: flex;
+}
+.webchat:hover .dot,
+.webchat:hover .webchat-busy {
+  display: none;
+}
+.webchat-busy {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+.lobby-header {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.lobby-empty {
+  margin: 0;
+  padding: 0 14px 10px;
+}
+/* Chats (Sidebar.tsx, src/shared/quickChats.ts): the section names' hover lines (FloatTip.tsx), the agent menu's title. */
+.sb-section-name {
+  cursor: default;
+  border-radius: 4px;
+}
+.sb-section-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.context-menu-title {
+  padding: 4px 10px 2px;
+}
+.quick-chat .dot {
+  flex-shrink: 0;
+}
+/* Right-click menu on a project or web chat. */
+.context-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-450);
+}
+.context-menu button,
+.context-menu .menu-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.context-menu button:hover,
+.context-menu .menu-link:hover {
+  background: var(--bg-hover);
+}
+/* The project menu's folder path (with Copy path and Open folder), and its separators. */
+.context-menu {
+  max-width: 300px;
+}
+.context-menu-path {
+  padding: 4px 10px 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.context-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+/* A menu line that says why there's nothing to do ("Threads is always shown"): the menu's font, greyed. */
+.context-menu button:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: none;
+}
+/* A web chat's place on claude.ai. */
+.status.remote.ok {
+  color: var(--green);
+  border-color: var(--c-1f4a2c);
+}
+.status.remote.bad {
+  color: var(--red);
+  border-color: var(--c-5c2423);
+}
+.status.busy {
+  color: var(--accent);
+}
+/* The project goal at the top of the Threads tab (components/ProjectGoal.tsx). */
+.project-goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 2px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.project-goal-label {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 2px;
+}
+.project-goal-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.project-goal-text.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+.project-goal-buttons {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.project-goal .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+.project-goal .link-button:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+.project-goal.editing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.project-goal.editing textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  font: inherit;
+}
+.project-goal .project-goal-help {
+  margin: 2px 0 0;
+}
+.project-goal-actions {
+  align-items: center;
+}
+.project-goal-actions .warn {
+  color: var(--c-f2b2a6);
+}
+
+.account-group-header {
+  padding: 8px 8px 4px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  list-style: none;
+}
+
+/* Project groups in the sidebar list (Sidebar.tsx, src/shared/projectGroups.ts): a header that opens and closes its projects. */
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-top: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+}
+.group-header:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.group-header.has-selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+.group-chevron {
+  width: 12px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11px;
+}
+.group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-count {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.group-header:hover .project-actions {
+  display: flex;
+}
+.group-header:hover .count-pill,
+.group-header:hover .webchat-busy,
+.group-header:hover .group-count {
+  display: none;
+}
+.group-header .rename-input {
+  flex: 1;
+  min-width: 0;
+}
+.project.in-group {
+  margin-left: 10px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.context-submenu {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 2px 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border);
+}
+.context-submenu button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.menu-arrow {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* Dropping files from Explorer on the chat (useFileDrop) */
+.chat.drop-over {
+  outline: 2px dashed var(--accent, var(--c-6aa9ff));
+  outline-offset: -4px;
+}
+.drop-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-106-169-255-120);
+  color: var(--text, var(--c-dddddd));
+  font-size: 14px;
+  pointer-events: none;
+}
+/* Pictures in any AI box (useImageAttach.ts, ImageAttach.tsx). */
+.img-drop {
+  position: relative;
+}
+.img-drop.drop-over {
+  outline: 2px dashed var(--accent, var(--c-6aa9ff));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.img-drop > .attachments {
+  margin: 4px 0;
+}
+.attachment-adding {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  font-size: 12px;
+}
+.icon-button.attach.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.attach-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.attach-error button {
+  margin-left: auto;
+}
+.img-drop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcp-fix {
+  margin-top: 6px;
+}
+
+/* Where a dragged project will land: a line above or below a row, or a ring round the group header it would join. */
+.project.drop-before,
+.project.drop-after {
+  position: relative;
+}
+.project.drop-before::before,
+.project.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.project.drop-before::before {
+  top: 0;
+}
+.project.drop-after::after {
+  bottom: 0;
+}
+.group-header.drop-into {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--bg-hover);
+}
+
+/* ---- Sidebar sections you can resize (Sidebar.tsx, sidebarPanes.ts) ---- */
+/* Top to bottom: Projects (the room that is left), Devices, Chats, the bottom area. Each scrolls inside itself;
+   a line between two of them is dragged to move it. Sizes you drag to are inline (flex-basis); until then each
+   section is as tall as its content, up to a share of the sidebar. */
+.sidebar {
+  min-height: 0;
+  overflow: hidden;
+}
+.sb-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.sb-pane > * {
+  flex-shrink: 0;
+}
+.sb-projects {
+  flex: 1 1 0;
+  min-height: 130px;
+}
+.sb-projects > .sidebar-scroll {
+  flex: 1 1 auto;
+}
+.sb-devices,
+.sb-lobby {
+  flex: 0 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+.sb-devices {
+  max-height: 18%;
+}
+.sb-devices:has(.devices-list) {
+  min-height: 70px;
+}
+.sb-devices:not(:has(.devices-list)) {
+  flex-shrink: 0;
+}
+.sb-lobby {
+  max-height: 18%;
+  min-height: 76px;
+}
+/* The line above them is the section's top edge now, and the heading stays put while the section scrolls. */
+.sb-pane .lobby-header {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+.sb-devices .devices-header,
+.sb-lobby .lobby-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-sidebar);
+}
+.sb-devices .devices-list {
+  padding-bottom: 6px;
+}
+/* The drag line: a thin hit area over the border between two sections (it takes no room of its own). */
+.sb-splitter {
+  flex: none;
+  position: relative;
+  z-index: 6;
+  height: 8px;
+  margin: -4px 0;
+  cursor: row-resize;
+  outline: none;
+}
+.sb-splitter::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+.sb-splitter:hover::after,
+.sb-splitter:focus-visible::after,
+body.resizing-rows .sb-splitter:active::after {
+  background: var(--accent);
+}
+body.resizing-rows {
+  cursor: row-resize;
+  user-select: none;
+}
+/* The bottom area: its status part scrolls when it is made short; Settings, Schedules and the rest stay. */
+.sidebar-footer {
+  flex: 0 1 auto;
+  max-height: 44%;
+  min-height: 164px;
+  overflow: hidden;
+}
+.sidebar-footer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.sidebar-footer-body > * {
+  flex-shrink: 0;
+}
+/* Its two parts (Sidebar.tsx). The top (Chrome, "I'm away", the notifications) takes the room the line above
+   is raised by, and scrolls inside itself when the area is made short; the bottom (Chat ready, usage, Burn)
+   stays put just above the buttons. The notifications get the spare room: about three rows until you drag
+   (less on a short screen)
+   (flex-basis), all of it after; they scroll inside it when there are more. */
+.sidebar-footer-body {
+  flex-grow: 1;
+}
+.sidebar-footer-body > .sidebar-footer-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.sidebar-footer-top > * {
+  flex-shrink: 0;
+}
+.sidebar-footer-top > .sidebar-footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* About three rows (26px each, 3px apart); a little less on a 13-inch screen, where Projects needs the room. */
+  flex: 1 1 min(84px, 9vh);
+  min-height: 0;
+}
+.sidebar-footer-notes:has(.ask-tags) {
+  min-height: 32px;
+}
+.sidebar-footer-notes > * {
+  flex-shrink: 0;
+}
+.sidebar-footer-notes > .ask-tags {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.sidebar-footer-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sidebar-footer-status:empty {
+  display: none;
+}
+/* The line being dragged keeps its colour, like on hover. */
+.sb-splitter.dragging::after {
+  background: var(--accent);
+}
+.sidebar-footer-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The quiet time under a chat message (ChatMessages.tsx, src/shared/messageTime.ts). */
+.msg-time {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.75;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.msg-time.mine {
+  text-align: right;
+}
+.msg-time.mid {
+  text-align: center;
+}
+
+/* ---- Steady scrollbars in the viewer pane ----
+   Dragging the splitter changes the pane's width. A vertical scrollbar that appeared at one width
+   narrowed the content, which switched a horizontal scrollbar on, which cut the height and toggled
+   the vertical one again, so the two flickered against each other. Reserving the vertical bar's
+   space up front (scrollbar-gutter) makes the horizontal bar depend on the width alone, never on
+   the vertical one. Sideways scrolling still appears when content really is wider. */
+.project-side :is(
+  .mcp-panel,
+  .tree,
+  .git-lists,
+  .diff-body,
+  .threads,
+  .thread-detail,
+  .next-steps,
+  .work-list,
+  .thread-files,
+  .report-body,
+  .tx-scroll,
+  .costs-panel,
+  .gh-panel,
+  .gh-files,
+  .studio-list,
+  .studio-side-body,
+  .evanilab-scroll,
+  .evanilab-history,
+  .evanidev-lines,
+  .evanidev-assets-list,
+  .design,
+  .md-reader-body,
+  .browser-mark-list,
+  .mail-list,
+  .mail-side-scroll,
+  .x-side
+) {
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* The "Update ready" pop-up (UpdateReadyCard.tsx): a bigger card than the other
+   notices so it isn't missed. Sized by the viewport it is fixed to; at a
+   half-snapped window the buttons wrap under the text. */
+.update-notice.update-popup {
+  top: 16px;
+  width: min(520px, calc(100% - 32px));
+  max-width: none;
+  padding: 12px 14px;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  border-width: 1.5px;
+  border-radius: 12px;
+  box-shadow: 0 10px 36px var(--c-0-0-0-450);
+}
+.update-popup-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.update-popup-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.update-popup-body {
+  color: var(--muted);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.update-popup-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.update-popup-actions .text-button {
+  text-decoration: none;
+  color: var(--muted);
+}
+.update-popup-actions .text-button:hover {
+  color: var(--text);
+}

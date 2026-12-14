@@ -1,0 +1,650 @@
+/* Evani.App's look (docs/roadmap-transformation.md, Phase 2): near-black and
+   monochrome, one narrow centred conversation column, a pill-shaped message box,
+   one round button that changes between Mic, Send and Stop, quick motion
+   (120–320 ms), and nothing that jumps while a reply streams. The ideas come
+   from the Grok app; no logo, wordmark or code of anyone else's is used.
+   Loaded after every other style sheet (main.tsx), so these win. */
+
+:root:root {
+  --bg: #0a0a0a;
+  --bg-sidebar: #0a0a0a;
+  --bg-panel: #0c0c0c;
+  --bg-raised: #151515;
+  --bg-hover: #1c1c1c;
+  --bg-selected: #202020;
+  --border: #1f1f1f;
+  --border-strong: #2e2e2e;
+  --text: #f2f2f2;
+  --muted: #8e8e8e;
+  --accent: #f2f2f2;
+  --accent-hover: #ffffff;
+  --accent-rgb: 255, 255, 255;
+  --on-accent: #0a0a0a;
+  --green: #35c06a;
+  /* The second send button (Settings > Replies > Two send buttons): the app's own blue (styles.css's first accent). */
+  --send-blue: #339cff;
+  --send-blue-hover: #5cb0ff;
+  --on-send-blue: #0a0a0a;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 120ms;
+  --t: 180ms;
+  --t-slow: 320ms;
+  --column: 760px; /* the message box (with 8 px more, .composer-wrap below) */
+  /* The conversation above it uses the chat pane's free space, up to this (see REPO-12); it stays centred with the
+     message box, both centred in the same .chat pane. */
+  --chat-column: 1160px;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Motion: quick and quiet everywhere ---- */
+
+.app button,
+.app .tess-chip,
+.app select,
+.app input,
+.app textarea {
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+.app button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
+
+/* ---- Monochrome controls ---- */
+
+.app button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  border-radius: 999px;
+}
+.app button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.app input:focus,
+.app select:focus,
+.app textarea:focus {
+  outline: 1px solid var(--border-strong);
+  border-color: var(--border-strong);
+}
+/* Links stay readable without a colour: underlined. */
+.app a,
+.app .link,
+.app .link-button {
+  text-decoration: underline;
+  text-decoration-color: var(--c-255-255-255-280);
+  text-underline-offset: 2px;
+}
+.app a:hover,
+.app .link:hover,
+.app .link-button:hover {
+  text-decoration-color: var(--c-255-255-255-700);
+}
+.app code {
+  background: var(--c-181818);
+}
+
+/* ---- The frame: quiet edges ---- */
+
+.app .sidebar {
+  border-right-color: var(--border);
+}
+.app .splitter {
+  width: 5px;
+  background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat;
+}
+.app .splitter:hover {
+  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 3px 100% no-repeat;
+}
+.app .start-screen {
+  background: var(--bg);
+}
+.app .toolbar {
+  border-bottom-color: transparent;
+  min-height: 46px;
+}
+.app .toolbar .status {
+  min-width: 70px;
+  text-align: center;
+  border-radius: 999px;
+}
+
+/* ---- One centred conversation, wider than the message box on a wide pane ---- */
+
+.app .chat-scroll {
+  font-size: 14px;
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+}
+.app .chat-row,
+.app .chat-column {
+  max-width: var(--chat-column);
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.app .chat-row {
+  padding-top: 14px;
+}
+.app .msg-assistant {
+  line-height: 1.62;
+}
+.app .bubble {
+  background: var(--c-1a1a1a);
+  border-color: transparent;
+  border-radius: 20px;
+  padding: 9px 16px;
+}
+.app .chat-empty {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 460px;
+  margin-top: 22vh;
+}
+
+/* ---- The pill-shaped message box ---- */
+
+.app .composer-wrap {
+  max-width: calc(var(--column) + 8px);
+  padding: 6px 24px 18px;
+}
+.app .composer {
+  background: var(--c-121212);
+  border: 1px solid var(--border-strong);
+  border-radius: 26px;
+  padding: 10px 10px 8px 18px;
+  gap: 6px;
+  box-shadow: 0 10px 30px var(--c-0-0-0-350);
+  transition:
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+.app .composer:focus-within {
+  border-color: var(--c-3d3d3d);
+  box-shadow:
+    0 10px 30px var(--c-0-0-0-450),
+    0 0 0 3px var(--c-255-255-255-040);
+}
+.app .composer textarea {
+  font-size: 14px;
+  padding: 4px 0 2px;
+  outline: none;
+}
+.app .composer textarea::placeholder {
+  color: var(--c-6f6f6f);
+}
+.app .composer-bar {
+  gap: 4px;
+  min-height: 36px;
+}
+.app .composer-bar > * {
+  flex-shrink: 0;
+}
+.app .composer-bar .spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.app .composer-bar .bare-select,
+.app .composer-bar .muted.small {
+  white-space: nowrap;
+}
+.app .composer-bar .attach,
+.app .composer-bar .pe-toggle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.app .composer-bar .attach:hover,
+.app .composer-bar .pe-toggle:hover {
+  background: var(--bg-hover);
+}
+.app .composer-bar .queue-button {
+  background: transparent;
+  border-color: var(--border-strong);
+}
+.app .composer-bar .queue-button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.app .context-pct {
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6em;
+  display: inline-block;
+}
+
+/* ---- The round button: Send (Steer); never Stop ---- */
+
+.app .primary-action {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
+.app .primary-action .pa-layer {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--t) var(--ease),
+    transform var(--t) var(--ease);
+}
+/* The round face, the same for both. */
+.app .primary-action .send {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+}
+.app .primary-action .send:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+/* Two send buttons (shared/twoSendButtons.ts): the pink one as it always was, and beside it a blue twin of the
+   same size and icon. The pair never shrinks or wraps; in a narrow box the gap tightens, then both get a
+   little smaller together (sized by the box, not the window). */
+.app .send-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.app .send-pair .send-engineer {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--send-blue);
+  border: 1px solid var(--send-blue);
+  color: var(--on-send-blue);
+  font-size: 13px;
+}
+.app .send-pair .send-engineer:hover:not(:disabled) {
+  background: var(--send-blue-hover);
+  color: var(--on-send-blue);
+}
+.app .send-pair .send-engineer:disabled {
+  opacity: 0.45;
+}
+@container composer (max-width: 360px) {
+  .app .send-pair {
+    gap: 4px;
+  }
+  .app .send-pair .primary-action,
+  .app .send-pair .primary-action .send,
+  .app .send-pair .send-engineer {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+}
+/* The pink button never turns into Stop (owner, 18 Nov 2026): when it can't be used it stays in its place,
+   greyed out (the faded, colourless face), and comes back by itself. */
+.app .primary-action .send:disabled {
+  filter: grayscale(1);
+}
+
+/* ---- The microphone: always in the bar (after Pause), idle or busy ---- */
+
+.app .composer-bar .composer-mic .dictate-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--muted);
+}
+.app .composer-bar .composer-mic .dictate-button svg {
+  width: 16px;
+  height: 16px;
+}
+.app .composer-bar .composer-mic .dictate-button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.app .composer-bar .composer-mic .dictate-button.recording {
+  background: var(--c-ff4d4a);
+  border-color: var(--c-ff4d4a);
+  color: var(--c-ffffff);
+}
+.app .composer-bar .composer-mic .dictate-live {
+  white-space: nowrap;
+}
+
+/* ---- Ask EVANI AI (the start screen with no project open) ---- */
+
+.app .tess-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 9px;
+  border-radius: 999px;
+  background: var(--c-181818);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-right: 4px;
+}
+.app .tess-launch:hover:not(:disabled) {
+  background: var(--c-222222);
+  border-color: var(--c-444444);
+}
+.app .tess-launch.large {
+  height: 40px;
+  padding: 0 18px 0 12px;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+/* ---- Under the box: one quiet line (context, model, effort, Schedule) ---- */
+
+.app .composer-wrap {
+  padding-bottom: 6px;
+}
+.app .composer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 28px;
+  padding: 2px 12px 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.app .composer-meta .model-select {
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+.app .composer-meta .schedule-button {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+.app .composer-meta .schedule-button:hover:not(:disabled) {
+  opacity: 1;
+}
+
+/* ---- Narrow windows: everything stays; only the spacing and the longest label give way ---- */
+
+.app .chat {
+  container: chat / inline-size;
+}
+.app .composer-bar .perm-select {
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .composer-bar .composer-mic {
+  flex-shrink: 0;
+}
+@container chat (max-width: 560px) {
+  .app .composer-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .app .composer {
+    padding-left: 14px;
+  }
+  .app .chat-row,
+  .app .chat-column {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Coloured emoji icons in the chrome go grey (state still shows by its dot and words). */
+.app .toolbar .chrome-button {
+  filter: grayscale(1);
+  border-radius: 999px;
+}
+.app .toolbar .chrome-button:is(.ok, .warn, .bad, .using, .conflict) {
+  filter: none;
+}
+
+/* A very narrow message box (a small window): the pill buttons get tighter. */
+.app .composer {
+  container: composer / inline-size;
+}
+@container composer (max-width: 440px) {
+  .app .composer-bar .queue-button {
+    padding: 0 10px;
+  }
+}
+
+/* The top bar's title gives way (with "…") instead of running under its neighbours. */
+.app .toolbar-title {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app .toolbar-title > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .toolbar-title > strong {
+  flex-shrink: 1;
+}
+.app .toolbar-title > span {
+  flex-shrink: 4;
+}
+.app .toolbar > :not(.toolbar-title) {
+  flex-shrink: 0;
+}
+/* The chat header gives way in order (src/shared/chatHeaderFit.ts, measured by useHeaderFit.ts):
+   the title shortens first (to --title-min), then search becomes an icon (fit-icon), then the
+   Models and Transcript words shorten (fit-tight), then the title takes its own row (fit-wrap).
+   The status pill and the icon buttons never shrink. */
+.app .toolbar > .toolbar-title {
+  min-width: var(--title-min, 0px);
+  flex-shrink: 1000;
+}
+.app .toolbar .toolbar-shrink {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* --shrink-min is SHRINK_MIN in chatHeaderFit.ts (set on the bar by ChatPanel.tsx): the measuring
+   uses the same number, so this floor never feeds back into which fit is chosen. */
+.app .toolbar.fit-tight > .cloud-models-control {
+  display: flex;
+  flex-shrink: 1;
+  min-width: var(--shrink-min, 36px);
+}
+.app .toolbar.fit-tight .toolbar-shrink {
+  flex-shrink: 1;
+  min-width: var(--shrink-min, 36px);
+  max-width: 100%;
+}
+.app .toolbar.fit-wrap {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.app .toolbar.fit-wrap > .toolbar-title {
+  flex: 1 0 100%;
+}
+.app .toolbar.fit-wrap > .chat-search-toggle {
+  margin-left: 0;
+}
+/* A narrow chat: the Chrome chip shows just its globe and status dot (the words are in its tooltip). */
+@container chat (max-width: 500px) {
+  .app .toolbar .chrome-button {
+    max-width: 46px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  /* The project's name gets the first row; the buttons wrap below it instead of running off the edge
+     (the chat side is this narrow when the Threads side is dragged wide or made big). */
+  .app .toolbar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .app .toolbar-title {
+    flex: 1 0 100%;
+  }
+}
+
+/* ---- Light mode (the sun and moon switch; theme.ts) ----
+   Clean and high-contrast: white page, a soft grey sidebar, near-black text and
+   controls. Every other colour comes from themeColors.css (each dark colour's
+   light counterpart). Text and its background meet WCAG AA (checked by
+   scripts/grok-ui-check.mjs). */
+
+:root:root[data-theme='light'] {
+  --ai-bg: #e6f0fd;
+  --ai-line: #6d8fc4;
+  --ai-label: #1c3f7a;
+  --ai-ink: #0d0d0d;
+  --bg: #ffffff;
+  --bg-sidebar: #f7f7f8;
+  --bg-panel: #fbfbfb;
+  --bg-raised: #f2f2f3;
+  --bg-hover: #eaeaec;
+  --bg-selected: #e4e4e7;
+  --border: #e4e4e7;
+  --border-strong: #d0d0d5;
+  --text: #0d0d0d;
+  --muted: #5d5d66;
+  --accent: #0d0d0d;
+  --accent-hover: #2b2b2b;
+  --accent-rgb: 13, 13, 13;
+  --on-accent: #ffffff;
+  --send-blue: #2f6bff;
+  --send-blue-hover: #4f8cff;
+  --on-send-blue: #0a0a0a;
+  --green: #1a7f37;
+  --red: #c4231f;
+  --amber: #6e4a00;
+  color-scheme: light;
+}
+
+/* Surfaces that read better hand-set than turned over. */
+:root[data-theme='light'] .app .composer {
+  background: #ffffff;
+  border-color: #d6d6db;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.06);
+}
+:root[data-theme='light'] .app .composer:focus-within {
+  border-color: #b9b9c0;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 8px 28px rgba(0, 0, 0, 0.08),
+    0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme='light'] .app .bubble {
+  background: #f1f1f3;
+}
+:root[data-theme='light'] .app code {
+  background: #f0f0f2;
+}
+:root[data-theme='light'] .app .tess-launch {
+  background: #ffffff;
+  border-color: #d6d6db;
+}
+:root[data-theme='light'] .app .tess-launch:hover:not(:disabled) {
+  background: #f2f2f3;
+  border-color: #b9b9c0;
+}
+:root[data-theme='light'] .tess-chip {
+  background: #f0f0f2;
+  border-color: #dcdce1;
+}
+:root[data-theme='light'] .tess-chip:hover:not(:disabled) {
+  background: #e6e6ea;
+  border-color: #c9c9d0;
+}
+:root[data-theme='light'] .tess-orb {
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 42%),
+    radial-gradient(circle at 60% 70%, #6b6b6b, #2a2a2a 70%, #111);
+}
+:root[data-theme='light'] .app a,
+:root[data-theme='light'] .app .link,
+:root[data-theme='light'] .app .link-button {
+  text-decoration-color: rgba(0, 0, 0, 0.3);
+}
+:root[data-theme='light'] .app .composer-bar .composer-mic .dictate-button.recording {
+  background: #d92f2b;
+  border-color: #d92f2b;
+  color: #fff;
+}
+
+/* ---- The switch ---- */
+
+.theme-toggle {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.theme-toggle:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.theme-toggle svg {
+  position: absolute;
+  transition:
+    opacity var(--t) var(--ease),
+    transform var(--t-slow) var(--ease);
+}
+.theme-toggle.is-dark .tt-sun,
+.theme-toggle.is-light .tt-moon,
+.theme-toggle:not(.is-sticker) .tt-sticker,
+.theme-toggle.is-sticker .tt-sun,
+.theme-toggle.is-sticker .tt-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.start-screen-corner {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+}
+
+/* The switch cross-fades the whole window (where the window can). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}

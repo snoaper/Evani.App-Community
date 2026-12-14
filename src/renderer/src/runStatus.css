@@ -1,0 +1,139 @@
+/* "Running or stuck?" on Threads rows (components/RunStatusChip.tsx, src/shared/runStatus.ts).
+   Every state has its word in the chip; the colour only repeats it. Theme colours (--green, --amber,
+   --red, --accent, --muted) follow Dark, Light and Sticker. The chip shortens with "…" (its tooltip has
+   the whole) and the line wraps under it on a narrow row, sized by the row itself, not the window. */
+
+.run-status {
+  min-width: 0;
+  margin-top: 3px;
+}
+.run-status-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.run-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--bg-raised, transparent);
+  white-space: nowrap;
+}
+.run-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.run-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+.run-status-chip[data-kind='running'] { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+.run-status-chip[data-kind='running'] .run-status-dot {
+  background: var(--green);
+  /* A calm moving dot: alive. */
+  animation: run-status-breathe 2.4s ease-in-out infinite;
+}
+.run-status-chip[data-kind='quiet'] { border-color: color-mix(in srgb, var(--amber) 55%, var(--border)); }
+.run-status-chip[data-kind='quiet'] .run-status-dot { background: var(--amber); }
+/* "Checked · healthy": a check found the quiet job healthy (AgentRun.healthy). A calm note, not an alarm:
+   the theme's green with a still dot; it shortens with "…" like every chip. */
+.run-status-chip[data-checked='healthy'] { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+.run-status-chip[data-checked='healthy'] .run-status-dot { background: var(--green); }
+.run-status-chip[data-kind='stuck'] {
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+.run-status-chip[data-kind='stuck'] .run-status-dot { background: var(--red); }
+.run-status-chip[data-kind='you'] { border-color: var(--accent); color: var(--accent); }
+.run-status-chip[data-kind='you'] .run-status-dot { background: var(--accent); }
+/* Paused is the one filled chip: the theme's accent with its own contrast text and a pause icon, so a held job
+   is seen at a glance in Dark, Light and Sticker. */
+.run-status-chip[data-kind='paused'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 0 10px 0 8px;
+}
+.run-status-chip[data-kind='paused'] .run-status-dot {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-radius: 0;
+}
+.run-status-chip[data-kind='paused'] .run-status-dot::before { content: '\23F8\FE0E'; font-size: 12px; line-height: 1; }
+.run-status-chip[data-kind='finished'],
+.run-status-chip[data-kind='stopped'],
+.run-status-chip[data-kind='others'] { color: var(--muted); }
+.run-status-chip[data-kind='finished'] .run-status-dot { background: color-mix(in srgb, var(--green) 60%, var(--muted)); }
+
+@keyframes run-status-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.65); opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-status-chip[data-kind='running'] .run-status-dot { animation: none; }
+}
+
+.run-status-check {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+/* The one-sentence answer: it wraps (never cut off), with its actions after it. */
+.run-status-answer {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 4px;
+  padding: 4px 6px 4px 8px;
+  border-left: 2px solid var(--border);
+  font-size: 12px;
+  color: var(--text);
+  min-width: 0;
+}
+.run-status-answer[data-kind='stuck'] { border-left-color: var(--red); }
+.run-status-answer[data-kind='quiet'] { border-left-color: var(--amber); }
+.run-status-answer[data-kind='running'] { border-left-color: var(--green); }
+.run-status-answer-text {
+  flex: 1 1 16em;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.run-status-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.run-status-confirm { color: var(--muted); }
+.run-status-acted { color: var(--green); white-space: normal; }
+.run-status-acted.failed { color: var(--amber); }
+.run-status-close { margin-left: auto; flex-shrink: 0; }
+
+/* The group row's status: a line of its own above its summary, lined up with it (promptGroups.css). */
+.prompt-group-status { margin: 4px 0 0 38px; min-width: 0; }
+.prompt-group.single .prompt-group-status { margin-left: 0; }
+@container (max-width: 600px) {
+  .prompt-group-status { margin-left: 0; }
+}

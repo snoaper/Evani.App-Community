@@ -1,0 +1,119 @@
+.settings-custom-tabs { list-style: none; padding: 0; margin: 12px 0; }
+.settings-custom-tabs > li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.settings-custom-tabs > li > div { min-width: 0; overflow-wrap: anywhere; }
+.settings-custom-tabs button { flex-shrink: 0; }
+.settings-custom-tabs p { margin: 6px 0; }
+/* .settings-body is the size container (settings.css): narrow Settings, not a narrow window. */
+@container (max-width: 600px) {
+  .settings-custom-tabs > li { flex-wrap: wrap; }
+  .settings-custom-tabs-actions { justify-content: flex-start; }
+  .tab-report-finding { grid-template-columns: 1fr; }
+}
+/* The check's report (TabCheckReport.tsx): the result, findings with file:line and the quoted text, then the facts. */
+.tab-report { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--muted); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; }
+.tab-report-pass { border-left-color: var(--green); }
+.tab-report-warn { border-left-color: var(--amber); }
+.tab-report-block { border-left-color: var(--red); }
+.tab-report-failed { border-left-color: var(--muted); }
+.tab-report-level strong { font-size: 1.05em; }
+.tab-report-pass .tab-report-level strong { color: var(--green); }
+.tab-report-warn .tab-report-level strong { color: var(--amber); }
+.tab-report-block .tab-report-level strong { color: var(--red); }
+.tab-report-findings ul { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.tab-report-finding { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 2px 8px; font-size: 0.92em; } /* one label width, so every finding's text lines up */
+.tab-report-sev { font-weight: 600; grid-row: span 3; }
+.tab-report-sev-block .tab-report-sev { color: var(--red); }
+.tab-report-sev-warn .tab-report-sev { color: var(--amber); }
+.tab-report-sev-info .tab-report-sev { color: var(--muted); }
+.tab-report-where { font-family: var(--mono, ui-monospace, monospace); font-size: 0.95em; }
+.tab-report-quote { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 6px; border-radius: 4px; background: var(--c-127-127-127-120); font-size: 0.92em; }
+.tab-report-facts { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid var(--border); }
+.tab-report-accept { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 6px; }
+.tab-report-accept ul { margin: 4px 0 0; padding-left: 18px; }
+.tab-share { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+@container (max-width: 600px) { .tab-report-finding .tab-report-sev { grid-row: auto; } }
+/* Sit like every other Settings section: the intro clear of the first heading, and padding and gaps inside each card. */
+[data-setting='customTabs'] > p { margin: 0 0 16px; }
+[data-setting='customTabs'] .set-group-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; }
+[data-setting='customTabs'] .set-group-body p { margin: 0; }
+[data-setting='customTabs'] .settings-custom-tabs { align-self: stretch; margin: 0; }
+[data-setting='customTabs'] .settings-custom-tabs > li:last-child { border-bottom: none; }
+/* Make it / Change…: a box and its button on one line. */
+.settings-custom-tabs-ask { display: flex; gap: 8px; align-self: stretch; margin: 6px 0 0; }
+.settings-custom-tabs-ask input { flex: 1; min-width: 0; }
+.settings-custom-tabs-workspace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; color: var(--muted); }
+.settings-custom-tabs-workspace select { max-width: 100%; min-width: 0; }
+.settings-custom-tabs-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+
+/* A tab's abilities line (CustomTabsSettings.tsx TabAbilitiesLine): its usage shortens with "…" in a narrow row. */
+.settings-tab-abilities p {
+  margin: 4px 0 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-tab-abilities .link-button {
+  margin-left: 8px;
+}
+.settings-tab-abilities ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* Settings › Tabs › E.Mesh (EmeshSettings.tsx): the folder's path shortens with "…" (its tooltip has it whole), its buttons
+   wrap under it in a narrow window; the install's size words sit above its button. */
+.emesh-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.emesh-folder-path {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+.emesh-folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.emesh-install {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.emesh-install p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.emesh-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.emesh-suggest p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* The other choice under Install (a fresh copy, or back to the owner's own): its words above its button, wrapping. */
+.emesh-fresh {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+}

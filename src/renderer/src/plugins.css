@@ -1,0 +1,272 @@
+/* The Plugins part of the MCP & plugins tab (PluginsPanel.tsx). Theme colours only. */
+
+.plugins-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.plugins-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plugins-intro {
+  margin: 0;
+  line-height: 1.45;
+}
+.plugins-loadout {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plugins-loadout-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+}
+.plugins-errors {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--red);
+}
+.plugins-names summary,
+.plugins-more summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 0;
+}
+.plugins-more summary {
+  font-size: 13px;
+  color: var(--text);
+}
+.plugins-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plugins-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.plugins-chip {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.plugins-chip.agent {
+  color: var(--muted);
+}
+.plugins-chip.risky {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.plugin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plugin-card.risky {
+  border-left: 3px solid var(--amber);
+}
+.plugin-desc {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.plugin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.plugin-on {
+  color: var(--green);
+  border-color: var(--green);
+}
+.plugin-warning {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--amber);
+  color: var(--text);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.plugin-warning strong {
+  color: var(--amber);
+}
+.plugin-controls {
+  gap: 8px;
+  align-items: flex-end;
+}
+.plugin-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mcp-status.muted {
+  color: var(--muted);
+}
+.plugins-filter {
+  max-width: 320px;
+}
+
+/* Installed once for every project: this project's switch and marks (HereSwitch.tsx, McpPanel.tsx). */
+.mcp-shared-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shared-mcp-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+/* Same place on or off: the name takes the free space and shrinks, so the switch stays at the
+   right of the title row and only wraps below when even the shrunk name will not fit. */
+.shared-mcp-head > strong {
+  flex: 1 1 0;
+  min-width: 9ch;
+}
+.shared-mcp-head > .spacer {
+  display: none;
+}
+.shared-mcp-head > .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.here-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.here-switch.on {
+  color: var(--text);
+}
+/* The knob stays visible on the accent in both themes. */
+.here-switch input.set-toggle:checked::before {
+  background: var(--on-accent);
+}
+.badge.here-only {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 60%, transparent);
+}
+.badge.here-used.yes {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 60%, transparent);
+}
+.mcp-card.off,
+.plugin-card.off {
+  border-style: dashed;
+}
+.mcp-card.off > :not(.shared-mcp-head),
+.mcp-card.off .shared-mcp-head > strong {
+  opacity: 0.6;
+}
+.shared-mcp-foot {
+  margin-top: 4px;
+  justify-content: flex-end;
+}
+button.shared-uninstall {
+  font-size: 12px;
+  padding: 2px 8px;
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 50%, transparent);
+  background: transparent;
+}
+/* Sign-in per usage account (TOOL-37): one row per account, sized by the card's own width. */
+.mcp-signin {
+  container-type: inline-size;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mcp-signin-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 4px 10px;
+  min-width: 0;
+}
+.mcp-signin-acct {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.mcp-signin-name {
+  font-weight: 600;
+}
+.mcp-signin-state {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mcp-signin-acct.needs-sign-in .mcp-signin-state {
+  color: var(--amber);
+}
+.mcp-signin-acct.signed-in .mcp-signin-state {
+  color: var(--green);
+}
+.mcp-signin-acct button.small {
+  font-size: 12px;
+  padding: 1px 8px;
+}
+.mcp-signin-all {
+  justify-content: flex-start;
+}
+.mcp-signin-note {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 300px) {
+  .mcp-signin-acct {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mcp-signin-state {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .mcp-signin-acct button.small {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* "Restart the chat to use it" after a server is added or switched while the chat runs (McpPanel.tsx, chatRestart.ts). */
+.mcp-restart-offer {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+.mcp-restart-offer .mcp-restart-why {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

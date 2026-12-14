@@ -1,0 +1,263 @@
+/* "Compare before & after" (components/VisualCompare.tsx): nearly the whole window */
+
+.visual-compare-backdrop {
+  z-index: 20;
+}
+.visual-compare {
+  display: flex;
+  flex-direction: column;
+  width: calc(100vw - 32px);
+  height: calc(100vh - 32px);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Inside the chat, under the ready card (InlineCompare): the chat's width, a fixed height */
+.vc-inline {
+  container-type: inline-size;
+}
+.visual-compare.inline {
+  width: 100%;
+  height: clamp(360px, 62vh, 640px);
+  border-radius: 8px;
+}
+.visual-compare.inline .vc-pages {
+  width: clamp(140px, 28%, 220px);
+}
+.visual-compare.inline .vc-title {
+  max-width: 24ch;
+}
+@container (max-width: 560px) {
+  .visual-compare.inline .vc-body {
+    flex-direction: column;
+  }
+  .visual-compare.inline .vc-pages {
+    width: auto;
+    max-height: 110px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .visual-compare.inline .vc-stage {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.vc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.vc-title {
+  max-width: 40ch;
+}
+.vc-notes {
+  padding: 6px 12px;
+  background: var(--c-217-180-90-120);
+  border-bottom: 1px solid var(--border);
+  color: var(--amber);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vc-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.vc-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* The pages */
+.vc-pages {
+  width: 260px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+.vc-pages-title {
+  padding: 8px 10px 4px;
+}
+.vc-page-list {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 6px 6px;
+}
+.vc-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  text-align: left;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  white-space: normal;
+  height: auto;
+}
+.vc-page:hover {
+  background: var(--bg-hover);
+}
+.vc-page.active {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+}
+.vc-page-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+.vc-page-summary {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.vc-status {
+  margin-left: auto;
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.vc-status.added {
+  color: var(--green);
+}
+.vc-status.removed {
+  color: var(--red);
+}
+
+/* Looks good / Needs changes */
+.vc-verdict {
+  border-top: 1px solid var(--border);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vc-verdict .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.vc-verdict .row > button {
+  flex: 1;
+}
+.vc-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vc-changes textarea {
+  width: 100%;
+  resize: vertical;
+}
+.vc-changes .row > button {
+  flex: none;
+}
+.vc-shot {
+  width: 64px;
+  height: 40px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+/* The two sides */
+.vc-stage {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0;
+  overflow: hidden;
+}
+.vc-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.vc-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  flex: none;
+}
+.vc-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+.vc-count.after {
+  background: var(--c-46-204-113-180);
+  color: var(--c-5fd38d);
+}
+.vc-count.before {
+  background: var(--c-231-76-60-180);
+  color: var(--c-ef8a80);
+}
+.vc-frame-wrap {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border);
+}
+.vc-frame-wrap iframe {
+  border: 0;
+  display: block;
+  margin: 0 auto; /* a phone or tablet width narrower than the side: in the middle */
+  transform-origin: 0 0;
+  background: var(--c-ffffff);
+  color-scheme: light; /* a page with no background of its own shows white, not the app's dark theme */
+}
+.vc-missing {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg-raised);
+}
+.vc-elsewhere {
+  position: absolute;
+  left: 50%;
+  top: 36px;
+  transform: translateX(-50%);
+  z-index: 1;
+  background: var(--bg-raised);
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.visual-compare .annotate-backdrop {
+  z-index: 40;
+}
+
+/* The ready card's "Compare before & after" line */
+.ask-card-visual-mixed {
+  color: var(--amber);
+}

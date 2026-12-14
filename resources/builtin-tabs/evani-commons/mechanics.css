@@ -1,0 +1,21 @@
+/* Mechanics: code items (mechanics.js; docs/MECHANICS.md). The spec box that stands where a reference picture would, and the code
+   review panel of a round (findings by file and line, the five checks). Colours come from the tab's own variables (style.css). */
+.mechbox .mechspec { margin: 4px 0 6px 18px; padding: 0; }
+.mechbox .mechspec li { margin: 2px 0; overflow-wrap: anywhere; }
+.mechbox code, .mechrv code, .mechuse code { font-size: 12px; overflow-wrap: anywhere; word-break: break-word; }
+.pic.mechpic { display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; font-size: 12px; overflow-wrap: anywhere; min-height: 44px; }
+.mechrv { margin-top: 6px; min-width: 0; }
+.mechrv .mechchecks, .mechrv .mechfind { list-style: none; margin: 4px 0 6px; padding: 0; }
+.mechrv .mechchecks li, .mechrv .mechfind li { margin: 3px 0; overflow-wrap: anywhere; }
+.mechrv .mechchecks li.ok { color: var(--ok, #2e9e5b); }
+.mechrv .mechchecks li.bad { color: var(--bad, #d2493f); }
+.mechsev { display: inline-block; border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 600; border: 1px solid currentColor; }
+.mechsev.blocker { color: var(--bad, #d2493f); }
+.mechsev.major { color: var(--warn, #c98a12); }
+.mechsev.minor { opacity: 0.8; }
+.mechcm .cmstate { margin-top: 4px; overflow-wrap: anywhere; }
+/* 1.5.145: a starter with no code yet (mechNotBuilt, tree.js xtCard): a dashed card and a plain "not built yet" mark */
+.btcard.notbuilt{border-style:dashed}
+.xt .xtnode>.btcard.notbuilt .btn2,.xt .xtlist .btcard.notbuilt .btn2{flex-wrap:wrap}
+.btcard.notbuilt .btn2 .pill{flex:0 0 auto!important;max-width:100%}
+.btcard .pill.nobuild{white-space:nowrap;background:transparent;border:1px dashed var(--warn,#c98a12);color:var(--warn,#c98a12);font-weight:600}

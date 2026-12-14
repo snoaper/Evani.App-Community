@@ -1,0 +1,387 @@
+/* Evani.commons 1.5.128 (the clean rebuild's steps T-1 to T-3): the few rules the new view adds to the Workshop's
+   own look (workshop.css, tree.css). Loaded only when the flow is "new" (view/boot.js). */
+html.cf-new body>:not(#cfRoot):not(#xtOverlay):not(#xtMenu):not(#xtUses):not(#cfDefPick):not(#asLightbox):not(script):not(link):not(style){display:none!important}
+/* the Tree (view/tree.js) is the page's own building-block tree (tree.js, tree.css); the old flow's tree run panel is not part of it here */
+html.cf-new #xtOverlay [data-tr-panel]{display:none!important}
+.cf{display:flex;flex-direction:column;min-height:100vh;min-width:0}
+.cf-head .wsver{white-space:normal;overflow-wrap:anywhere}
+.cf-head .wsbrand{flex-wrap:wrap;gap:6px 12px}
+.cf-tools{flex-wrap:wrap;gap:8px 10px;align-items:center}
+.cf-tools:empty{display:none}
+.cf-tools label{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--mut)}
+.cf-tools select,.cf-tools input{max-width:min(260px,60vw)}
+.cf-tools .sp{flex:1 1 0}
+.cf-hold{margin:10px 22px 0;padding:8px 12px;border-radius:10px;font-size:14px;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.cf-hold .cf-hold-plain{font-weight:600;min-width:0}
+.cf-hold .cf-hold-who{opacity:.85;font-size:13px;min-width:0}
+.cf-hold.cf-holdoff{background:var(--panel2);color:var(--mut);border:1px solid var(--line)}
+.cf>.notice{margin:10px 22px 0;font-size:13px}
+.cf-main{grid-template-columns:minmax(0,1fr) var(--rv-w)}
+.cf-main>.lane{min-width:0}
+.cf-main>[hidden]{display:none}
+.cf-main .cols{display:flex;overflow-x:auto;align-items:flex-start}
+.cf-main .cols[hidden]{display:none}
+.cf-line{flex:1 0 100%;font-size:13px;line-height:1.4;color:#3d364c;overflow-wrap:anywhere}
+.cf-scores{font-size:13px;color:var(--mut)}
+.cf-flags{display:flex;flex-wrap:wrap;gap:6px}
+.cf-flags[hidden],.wscard>[hidden]{display:none}
+.wsc-acts .wsc-btns button{border-radius:999px;padding:6px 14px;font-weight:600}
+.wsc-acts .wsc-btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.wsc-acts .wsc-btns button.quiet{background:none;border-color:transparent;color:var(--mut);font-weight:500}
+.cf-side{align-self:start;display:flex;flex-direction:column;max-height:calc(100vh - 150px);min-height:160px}
+.cf-log{list-style:none;margin:0;padding:6px 0;overflow-y:auto;min-height:0}
+.cf-l{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 8px;padding:7px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.cf-l:last-child{border-bottom:0}
+.cf-l time{color:var(--mut);font-size:12px;white-space:nowrap}
+.cf-l .cf-lc{font-weight:600;color:#4f4860;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-l .cf-lc.all{color:var(--mut);font-weight:500}
+.cf-l .cf-lw{grid-column:1 / -1;overflow-wrap:anywhere;line-height:1.4}
+.cf-l.bad .cf-lw{color:#a32020}
+.cf-l.warn .cf-lw{color:#8a5200}
+/* 1.5.140: My items (view/mine.js) and scenes of your own (view/scenes.js) */
+.cf-panels:empty{display:none}
+.cf-panel{margin:10px 22px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:grid;gap:8px;min-width:0;container-type:inline-size}
+.cf-panel[hidden]{display:none}
+.cf-panel-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.cf-panel-h b{font-size:15px;overflow-wrap:anywhere;min-width:0}
+.cf-panel-h .sp{flex:1 1 0}
+.cf-panel p,.cf-panel .small{margin:0;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.cf-panel h3{margin:6px 0 0;font-size:14px}
+.cf-fields{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.cf-fields label,.cf-wide{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);min-width:0}
+.cf-fields input,.cf-fields select{width:min(320px,80cqi);max-width:100%}
+.cf-wide textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit}
+.cf-panel-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cf-panel-f .bad,.notice.bad,.cf-panel .bad{color:#a32020}
+.cf-drop{border:1px dashed var(--line);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
+.cf-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;min-width:0}
+.cf-list li{overflow-wrap:anywhere}
+.cf-list time{color:var(--mut);font-size:12px}
+.cf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cf-chips li{padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.cf-scenes{min-width:0}
+.cf-scbody{display:grid;gap:8px;padding:0 14px 14px;min-width:0}
+.cf-scbody>.cf-panel{margin:8px 0 0}
+.cf-scbody h3{margin:8px 0 0;font-size:15px}
+.cf-scnote{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.cf-scl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
+.cf-sc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;min-width:0;background:var(--panel)}
+.cf-sc-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.cf-sc-t b{overflow-wrap:anywhere;min-width:0}
+.cf-sc .small{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.cf-sc-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.cf-scenes>.notice{margin:8px 14px 0;font-size:13px}
+.cf-sc.on{border-color:var(--acc)}
+/* 1.5.143: Build your own scene (view/scenes.js): the scene window, a 3D view and a chat beside it (stacked when narrow) */
+.cf-sw{margin:8px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:grid;gap:10px;min-width:0;container-type:inline-size}
+.cf-sw[hidden],.cf-sw [hidden]{display:none!important}
+.cf-sw-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.cf-sw-h b{font-size:16px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.cf-sw-h .sp{flex:1 1 0}
+.cf-sw-h button[disabled]{opacity:.6;cursor:not-allowed}
+.cf-sw>p.small{margin:0;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.cf-sw-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+@container (min-width:760px){.cf-sw-grid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}}
+.cf-sw-left{display:grid;gap:6px;min-width:0;align-content:start}
+.cf-sw-view{position:relative;min-width:0;width:100%;aspect-ratio:16/10;max-height:72vh;border-radius:12px;overflow:hidden;background:#17141f;border:1px solid var(--line)}
+.cf-sw-view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#17141f}
+.cf-sw-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;color:#d9d4e6;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.cf-sw-state{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--mut);min-width:0;overflow-wrap:anywhere}
+.cf-sw-state .sp{flex:1 1 0}
+.cf-sw-chat{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.cf-sw-log{list-style:none;margin:0;padding:8px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;min-height:180px;max-height:min(52vh,460px)}
+@container (min-width:760px){.cf-sw-log{min-height:260px}}
+.cf-sw-log li{max-width:92%;padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;display:grid;gap:2px}
+.cf-sw-log li .who{font-size:11px;font-weight:600;opacity:.75}
+.cf-sw-log li.you{align-self:flex-end;background:var(--acc);color:#fff}
+.cf-sw-log li.helper{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.cf-sw-log li.app{align-self:center;max-width:100%;background:none;color:var(--mut);font-size:12px;text-align:center}
+.cf-sw-log li.app .who{display:none}
+.cf-sw-form{display:grid;gap:6px;min-width:0}
+.cf-sw-form textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;min-height:64px}
+.cf-sw-form .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.cf-sw-form .row .sp{flex:1 1 0}
+.cf-sw-stylelab{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);min-width:0}
+.cf-sw-stylelab select{max-width:min(220px,50cqi)}
+.cf-sw-modelnote{margin:0;color:#8a5200;overflow-wrap:anywhere}
+.cf-sw-miss,.cf-sw-blocks{display:grid;gap:6px;min-width:0}
+.cf-sw-miss h3,.cf-sw-blocks h3{margin:4px 0 0;font-size:14px}
+.cf-sw-mi{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.cf-sw-mi button{margin-left:auto}
+.cf-sw-blocks .cf-chips li{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+/* 1.5.146: the scene's picture pair, pictures in the chat (picked, pasted or dropped), his own style, the engine's
+   problems, the leaves-first order and each placed block with Remove */
+.cf-sw-pair{min-width:0;max-width:min(100%,520px)}
+.cf-sw-pends{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.cf-sw-pend{position:relative;display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.cf-sw-pend img{width:100%;height:100%;object-fit:cover;display:block}
+.cf-sw-pend button{position:absolute;top:2px;right:2px;min-width:0;padding:0 6px;line-height:18px;border-radius:9px;font-size:13px}
+.cf-sw-pics{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.cf-sw-pics img{width:min(120px,40cqi);height:auto;max-height:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;display:block}
+.cf-sw-custom{display:grid;gap:6px;padding:10px;border:1px dashed var(--line);border-radius:12px;min-width:0}
+.cf-sw-custom label{display:grid;gap:3px;font-size:13px;color:var(--mut);min-width:0}
+.cf-sw-custom input,.cf-sw-custom textarea{width:100%;box-sizing:border-box;font:inherit}
+.cf-sw-custom .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cf-sw-custom .row .sp{flex:1 1 0}
+.cf-sw-custom p.small{margin:0}
+.cf-sw-probs{margin:0;padding-left:18px;font-size:13px;color:var(--bad,#b3261e);overflow-wrap:anywhere}
+.cf-sw-out{font-size:12px;min-width:0}.cf-sw-out>summary{cursor:pointer;font-size:13px}.cf-sw-outpre{margin:6px 0 0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;line-height:1.4;padding:8px;border-radius:6px;background:var(--panel2,rgba(0,0,0,.05));border:1px solid var(--line,rgba(0,0,0,.12))}.cf-sw-mech{display:block;margin-top:2px}
+.cf-sw-order{flex-basis:100%;overflow-wrap:anywhere}
+.cf-sw-parts li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.cf-sw-parts .cf-sw-pt{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.cf-sw-parts button{margin-left:auto}
+/* a half-snapped window and anything narrower: the log goes under the board */
+@media (max-width:900px){
+  .cf-main{grid-template-columns:minmax(0,1fr)}
+  .cf-side{max-height:420px}
+  .cf-hold,.cf>.notice,.cf-panel{margin-left:12px;margin-right:12px}
+  .cf-scbody>.cf-panel{margin-left:0;margin-right:0}
+}
+/* 1.5.141: the old card's detail, back on the new flow's cards (cards.js). The rows line up across the strip as before
+   (workshop.css: 3 pictures, 9 the note, 10 the Evani.app line, 13 the folds, 15 the column's open folds); the Submit
+   words take row 11, so they never sit on the note. */
+.cols:not(.wslist)>.col>.wscard>.cf-submit{grid-row:11;margin-top:10px}
+.cols:not(.wslist)>.col>.cf-rest{grid-row:15;display:block;min-width:0}
+.col>.cf-rest:not(:empty){border-top:1px solid var(--line);background:var(--panel2)}
+/* a long status line or note: its first lines and "…"; the whole words are in its tooltip */
+/* 1.5.180: the column card is opened to decide: its line and its reason are shown whole, wrapped, at every width */
+.cf .wsc-state .cf-line{display:block;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.cf .wsc-state .cf-line[hidden]{display:none}
+/* 1.5.198: the round's final result (cards.js CF.resultBox): its badge, its line and its reasons, whole and wrapped */
+.cf-result{flex:1 1 100%;display:grid;gap:4px;min-width:0;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--greybg);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.cf-result.submitted,.cf-result.kept{background:var(--okbg);border-color:#9fd6b2;color:#14532d}
+.cf-result.withheld{background:var(--warnbg);border-color:#f3d39a;color:#6b3f00}
+.cf-result.failed{background:var(--badbg);border-color:#f3b9b9;color:#7d1a1a}
+.cf-rbadge{justify-self:start;max-width:100%;font-weight:700;font-size:12.5px;white-space:normal}
+.cf-rwords{min-width:0}
+.cf-rwhy{margin:0;padding-left:18px;min-width:0}
+.cf-rwhy li{margin:1px 0}
+/* 1.5.205: the box shows its first 6 rendered lines and a More / Less button (cards.js CF.resultBox); the whole text stays in the
+   page. --cf-rcut is the measured height of those 6 lines; before it is measured, a little over six lines. The text fades out
+   over the last few pixels instead of being cut through a letter. */
+.cf-rbody{display:grid;gap:4px;min-width:0}
+.cf-rbody.cf-rcut{max-height:var(--cf-rcut,138px);overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 9px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 9px),transparent)}
+.cf-rmore{justify-self:start;min-height:24px;margin:0;padding:0 2px;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;border-radius:4px}
+.cf-rmore[hidden]{display:none}
+.cf-rmore:hover{text-decoration-thickness:2px}
+.cf-rmore:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.cf-done-result{margin-top:2px}
+.cf-done-e.r-withheld{border-left-color:var(--warn)}
+.cf-done-e.r-failed{border-left-color:var(--bad)}
+.cf .wscard>.wsc-note .cf-nt{display:block;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+/* 1.5.213: a block's plain headline is the red line; the engine's own words sit under it, smaller and quieter, whole (a long one folds under Details; its tooltip is the whole of it) */
+.cf-detail{margin:4px 0 0;min-width:0;font-size:11.5px;line-height:1.4;color:var(--mut);font-weight:400;overflow-wrap:anywhere;white-space:normal}
+details.cf-detail>summary{cursor:pointer;width:fit-content;max-width:100%;color:var(--mut);font-size:11.5px}
+details.cf-detail>.cf-detail-t{margin:4px 0 0;padding:6px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:11.5px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;max-height:9em;overflow:auto}
+.cf-choices{font-size:13px;line-height:1.45;color:var(--mut);min-width:0;overflow-wrap:anywhere}
+.cf-choices ul{margin:4px 0 0;padding-left:18px}
+.cf-choices li{margin:2px 0}
+.cf-choices b{color:var(--txt,inherit)}
+.cf .wsc-pics .pic img{width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.cf .pic.cf-lost{display:grid;place-items:center;text-align:center;padding:6px;color:#8a5200;font-size:12px}
+.cf .pic img{cursor:zoom-in}
+.cf .wsc-who .cf-model{font-weight:600}
+.cf .wsc-pub .wst{white-space:normal}
+.cf .wsc-pub .cf-scores{display:contents}
+/* a mechanic's code review, where a picture card has its pictures */
+.cf .cf-code{display:grid;gap:4px;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;overflow-wrap:anywhere}
+.cf .cf-code.none{color:var(--mut);min-height:60px;place-items:center;text-align:center}
+.cf .cf-code ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cf .cf-checks li.ok{color:#17703d}.cf .cf-checks li.bad{color:#a32020}
+.cf .cf-find code{font-size:11px;overflow-wrap:anywhere}
+/* History and Details */
+.cf .cf-hist .tl{max-height:none;overflow:visible}
+.cf .cf-hist .round .pics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cf .cf-hist .round .pics .pic{aspect-ratio:4/3;background:#efe8da}
+.cf .cf-hist .round .pics .pic img{object-fit:contain}
+.cf .cf-hist .pic.none{background:repeating-linear-gradient(45deg,#f6f0e3 0 8px,#f1eadb 8px 16px);color:var(--mut)}
+.cf .cf-hist .rh .sc100{font-weight:700}
+.cf .cf-hist .fbh .by{overflow-wrap:anywhere}
+.cf .cf-cats{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:12px}
+.cf .cf-cats li{display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,90px) 2.2em;gap:6px;align-items:center}
+.cf .cf-cats .cf-bar{height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden}
+.cf .cf-cats .cf-bar i{display:block;height:100%;background:var(--radar-cur,#339cff)}
+.cf .cf-cats b{text-align:right}
+.cf .cf-det{display:grid;gap:8px;padding:10px;min-width:0;font-size:13px}
+/* 1.5.176: Research, the Designer's sources (reference only) */
+.cf .cf-res{display:grid;gap:6px;padding:10px;min-width:0;font-size:13px}
+.cf .cf-res-list{margin:0;padding-left:20px;display:grid;gap:6px;min-width:0}
+.cf .cf-res-list li{display:grid;gap:1px;min-width:0}
+.cf .cf-res-list a{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cf .cf-res-link{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cf .cf-res-learned{overflow-wrap:anywhere;min-width:0}
+.cf .wsc-togs button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf .cf-det .refbox{display:grid;gap:4px;min-width:0}
+.cf .cf-det .refbox .pic{aspect-ratio:4/3;background:#efe8da;border-radius:10px}
+.cf .cf-det .refbox .pic img{object-fit:contain}
+.cf .cf-det .prompt{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto;border-radius:8px;padding:6px 8px}
+.cf .cf-det .cf-vers{padding-left:16px;margin:0}
+/* the card's own code review is as compact as its pictures (the row is shared across the strip); the whole review is in History */
+.cf .cf-code.cf-small{max-height:210px;overflow:hidden}
+.cf .cf-checks.cf-inline{display:flex;flex-wrap:wrap;gap:2px 8px}
+.cf .cf-small .cf-find li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf .cf-small .cf-sum{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* 1.5.144: Reference and Latest on everything (view/pics.js; the owner's rule of 24 Nov 2026, Bible REPO-44) */
+.cfp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;margin:0}
+.cfp .rvslot{min-width:0;display:grid;gap:2px;align-content:start}
+.cfp .rvlab{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;display:block}
+.cfp .rvslot:first-child .rvlab{color:#5428d6}
+.cfp .pic.cfpi{aspect-ratio:4/3;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#efe8da;overflow:hidden;display:grid;place-items:center;padding:0}
+.cfp .pic.cfpi img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.cfp .pic.cfpnone{background:repeating-linear-gradient(45deg,#f6f0e3 0 8px,#f1eadb 8px 16px)}
+.cfp .pic.cfpwait{background:linear-gradient(90deg,#efe8da 0,#f8f3ea 45%,#efe8da 90%)}
+.cfp .cfpn{font-size:11px;line-height:1.25;color:var(--mut);text-align:center;padding:3px 4px;overflow-wrap:anywhere;font-weight:500}
+.cfp.cfp-s{width:148px;flex:none}
+/* 1.5.216: the small pair's words are 11 px, never 10: the tile is wider (148 px) to hold them */
+.cfp.cfp-s .rvlab,.cfp.cfp-s .cfpn{font-size:11px}
+/* the Tree: the card's old one-picture slot holds the pair, across the card's top, with the words under it (one column),
+   in the tree and in the item list. The cards are all one height (whereused.css): that height grows by the pair's. */
+html.cf-new .xt{--xtcardh:calc(140px + (var(--xtcardw) - 26px) * .375 + 24px);--xtlisth:210px}
+.btcard .btthumb.btthumb:has(.cfp){float:none;width:auto;height:auto;margin:0;background:none;border-radius:0;overflow:visible;display:block;font-size:inherit;font-weight:inherit;color:inherit;place-items:initial}
+.xt .btcard:has(>.btthumb .cfp){grid-template-columns:minmax(0,1fr)}
+.xt .btcard:has(>.btthumb .cfp)>*{grid-column:1}
+.xt .btcard .btthumb.btthumb:has(.cfp),.xt .xttree .btcard.root .btthumb.btthumb:has(.cfp),.xt .xtlist .btcard .btthumb.btthumb:has(.cfp){grid-row:auto;width:auto;height:auto;margin:0 0 4px}
+.xt .xtlist .btcard .btthumb .cfp{grid-template-columns:repeat(2,minmax(0,96px))}
+.xtsel .xsid:has(.cfp){grid-template-columns:minmax(0,1fr)}
+.xtsel .xsthumb:has(.cfp){width:auto;height:auto;background:none;border-radius:0;overflow:visible;display:block;font-size:inherit;font-weight:inherit;color:inherit}
+/* My items: the pair at the left of each row */
+.cf-list li.cf-mi{display:flex;gap:10px;align-items:center;min-width:0;padding:4px 0;border-bottom:1px solid var(--line)}
+.cf-list li.cf-mi:last-child{border-bottom:0}
+.cf-mi-t{min-width:min(200px,100%);overflow-wrap:anywhere;flex:1 1 0}
+/* 1.5.206: each My items row's actions: Delete (its confirm in the row), and the plain reason in place of Upload and
+   Create draft. The reason line shortens with "…" (its whole words in the tooltip); a narrow list puts the actions and
+   the confirm on their own line, never squeezed. */
+.cf-list li.cf-mi{flex-wrap:wrap}
+.cf-mi-n{min-width:0}
+.cf-mi-why{margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.cf-mi-a{flex:0 0 auto;display:flex;gap:6px;align-items:center;margin-left:auto}
+.cf-mi-a button,.cf-mi-cb button{border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.cf-mi-c{flex:1 1 100%;min-width:0;display:grid;gap:6px;margin:2px 0 4px;padding:8px 10px;border:1px solid #f3b9b9;border-radius:10px;background:var(--badbg,#fdecec)}
+.cf-mi-c .small{overflow-wrap:anywhere}
+.cf-mi-cb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cf-mi-cb button.danger{background:#a32020;border-color:#a32020;color:#fff}
+.cf-mi-cb .bad{color:#a32020}
+@container (max-width:560px){.cf-mi-why{white-space:normal}}
+/* 1.5.207: own items as Evani.commons items: the row's status line, and Create draft's description box (neutral, not a delete) */
+.cf-mi-st{margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-mi-c[data-cf-mine-wordsbox]{border-color:var(--line);background:transparent}
+.cf-mi-c[data-cf-mine-wordsbox] textarea{width:100%;box-sizing:border-box;min-width:0;resize:vertical;font:inherit;font-size:13px}
+.cf-mi-a{flex-wrap:wrap;justify-content:flex-end}
+@container (max-width:560px){.cf-mi-st{white-space:normal}}
+/* 1.5.151: the state badge on every card (view/cards.js CF.stateOf), its colour on the card's top edge, and the Done log
+   above the Log (the owner, 2026-11-25: "It's not very easy to see which ones are handed in"). Colours come with words. */
+.cf .wsc-head.cf-headst{flex-wrap:wrap}
+.cf-badge{display:inline-flex;align-items:center;max-width:100%;min-width:0;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;line-height:1.3;border:1px solid var(--line);background:var(--greybg);color:#4f4860}
+.cf-badge>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf .wsc-head>.cf-badge{flex:0 0 auto;order:-1}
+.cf .wsc-head.cf-headst>.wsc-id{flex:1 0 100%}
+.cf-badge.live{background:var(--okbg);color:#17703d;border-color:#9fd6b2}
+.cf-badge.hand{background:#e6f0ff;color:#1d4fa8;border-color:#b5cdf5}
+.cf-badge.run{background:var(--accbg);color:#5428d6;border-color:#d7c9ff}
+.cf-badge.rev{background:#f3edff;color:#6a3fd8;border-color:#e2d6ff}
+.cf-badge.wait,.cf-badge.stop{background:var(--warnbg);color:#8a5200;border-color:#f3d39a}
+.cf-badge.bad{background:var(--badbg);color:#a32020;border-color:#f3b9b9}
+.cf-badge.ready{background:#fff;color:#4f4860}
+.cf-badge.fin{background:var(--greybg);color:#4f4860}
+.cf .cols>.col{border-top-width:4px}
+.cf .cols>.col.cf-st-live{border-top-color:var(--ok)}
+.cf .cols>.col.cf-st-hand{border-top-color:#2f6bd1}
+.cf .cols>.col.cf-st-run,.cf .cols>.col.cf-st-rev{border-top-color:var(--acc)}
+.cf .cols>.col.cf-st-wait,.cf .cols>.col.cf-st-stop{border-top-color:var(--warn)}
+.cf .cols>.col.cf-st-bad{border-top-color:var(--bad)}
+/* the side: the Done log first (up to about half of it, scrolling by itself), then the Log */
+.cf-side>.cf-done{display:flex;flex-direction:column;min-height:0;max-height:calc((100vh - 150px) * .58);flex:0 1 auto;border-bottom:1px solid var(--line)}
+.cf-side>.cf-logbox{display:flex;flex-direction:column;min-height:140px;flex:1 1 auto}
+.cf-logbox>.cf-log{flex:1 1 auto}
+.cf-side>section>h2{padding:12px 16px;font-size:17px;display:flex;gap:8px 14px;align-items:center;border-bottom:1px solid var(--line);margin:0}
+.cf-side>section>h2 small{font-size:13px;color:var(--mut);font-weight:500}
+.cf-done-list{list-style:none;margin:0;padding:6px 8px;overflow-y:auto;min-height:0;display:grid;gap:8px;align-content:start;container-type:inline-size}
+.cf-done-none{font-size:13px;color:var(--mut);padding:6px 8px;grid-column:1 / -1} /* 1.5.216: across the whole list, not one 250 px cell of it */
+.cf-done-e{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px;background:#fff;min-width:0;transition:box-shadow .2s}
+.cf-done-e.unsent{border-left-color:#b3aabd}
+.cf-done-e.mark{box-shadow:0 0 0 3px #b5cdf5}
+.cf-done-open{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:8px 10px 4px;cursor:pointer;min-width:0;border-radius:10px 10px 0 0}
+.cf-done-open:hover{background:#fbf8f1}
+.cf-done-open:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.cf-done-open[aria-disabled="true"]{cursor:default}
+.cf-done-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.cf-done-top time{font-size:12px;color:var(--mut);white-space:nowrap}
+.cf-done-name{font-weight:700;font-size:14.5px;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-done-sub{font-size:12px;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-done-sc b{font-size:15px}
+.cf-done-sc small{color:var(--mut)}
+/* 1.5.199: the live version's score on its own line under this round's */
+.cf-done-sc.cf-done-live b{font-size:13px}
+/* 1.5.199: this round against the live version, as a spider chart with its key and the areas that went down */
+.cf-cmp{margin:4px 0 0;display:grid;gap:4px;justify-items:start;min-width:0;max-width:100%}
+.cf-cmp-svg{width:min(236px,100%);min-width:0;line-height:0}
+.cf-cmp-svg svg{width:100%;height:auto}
+.cf-cmp-cap{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mut);min-width:0;line-height:1.35}
+.cf-cmp-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cf-cmp-key i{display:inline-block;width:18px;height:0;border-top:2px dashed var(--radar-cur,#6b3cf0)}
+.cf-cmp-key i.k-live{border-top:2px solid var(--radar-best,#6b3cf0)}
+.cf-cmp-down{flex:1 1 100%;font-weight:600;color:var(--radar-worse,#b3261e);overflow-wrap:anywhere;min-width:0}
+.cf-done-pics.pics.rvpics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:2px 0 0;max-width:320px}
+.cf-done-pics .rvslot{min-width:0;display:grid;gap:2px;align-content:start}
+.cf-done-pics .rvlab{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-done-pics .rvslot:first-child .rvlab{color:#5428d6}
+.cf-done-pics .pic.rvp{aspect-ratio:4/3;width:100%;height:auto;border-radius:8px;overflow:hidden;display:grid;place-items:center;padding:0}
+.cf-done-pics .pic.rvp img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.cf-done-pics .pic.rvnone span,.cf-done-pics .wsph{font-size:11px;text-align:center;padding:2px 4px;overflow-wrap:anywhere}
+.cf-done-line{font-size:12px;color:#3d364c;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.cf-done-acts{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 8px}
+.cf-done-acts button{border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600}
+@container (min-width:520px){.cf-done-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}}
+@media (max-width:900px){.cf-side>.cf-done{max-height:none}.cf-side{max-height:none}.cf-side>.cf-logbox{max-height:420px}}
+/* 1.5.153: the draft column cards (view/drafts.js): the column card's look, with its picks one under another. */
+.cf-main .cf-drafts{padding-bottom:0}
+.cf-drafts>.cf-draftcol{border-style:dashed}
+.cf-dr-fields{display:grid;gap:6px;min-width:0}
+.cf-dr-row{display:grid;grid-template-columns:minmax(64px,90px) minmax(0,1fr);align-items:center;gap:4px 8px;font-size:13px;color:var(--mut);min-width:0}
+.cf-dr-row select,.cf-dr-row input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.cf-dr-row textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:64px;resize:vertical;font:inherit;line-height:1.4} /* 1.5.180: the owner’s note for the next round */
+.cf-dr-noterow{align-items:start}
+.cf-dr-lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 1.5.161: what each seat does, under its name ("builds it", "scores it") */
+.cf-dr-lab .cf-dr-hint{display:block;font-size:11px;line-height:1.2;opacity:.8;overflow:hidden;text-overflow:ellipsis}
+.cf-dr-row[data-cf-dr-row="designer"] .cf-dr-lab,.cf-dr-row[data-cf-dr-row="reviewer"] .cf-dr-lab{color:var(--txt,inherit);font-weight:600}
+.cf-dr-row[data-cf-dr-row="designer"] .cf-dr-hint,.cf-dr-row[data-cf-dr-row="reviewer"] .cf-dr-hint{font-weight:400;color:var(--mut)}
+.cf-dr-note{grid-column:2;overflow-wrap:anywhere}
+.cf-draft .wsc-sub{overflow-wrap:anywhere}
+.cf-draft>.wsc-note[hidden]{display:none}
+/* 1.5.159: a Run again draft: its column's block and style as plain words (not changeable), and its pictures. */
+.cf-dr-fixed{color:var(--txt,inherit);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-dr-pics{min-width:0;max-width:100%;overflow:hidden}
+/* 1.5.200: a press on its way (view/state.js CF.press): pressed and busy on the click itself, in its own width (the script
+   keeps the width it had), its words on one line; words that don't fit are drawn smaller, or as a small spinner. A refusal's words sit on
+   their own line under the button's row, never squeezing the buttons beside it. */
+.cf button[data-cf-press]{cursor:progress;opacity:.78;box-shadow:inset 0 2px 4px rgba(0,0,0,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.cf button[data-cf-press][disabled]{cursor:progress}
+.cf button.cf-press-small{font-size:11px;padding-left:4px;padding-right:4px;letter-spacing:-.01em}
+.cf button.cf-press-tight{color:transparent!important;position:relative}
+.cf button.cf-press-tight::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--mut,#888);border-top-color:transparent;animation:cfpress .8s linear infinite}
+@keyframes cfpress{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cf button.cf-press-tight::after{animation:none;border-top-color:var(--mut,#888);opacity:.6}}
+.cf .cf-press-err{flex-basis:100%;width:100%;display:block;margin-top:4px;font-size:12px;line-height:1.35;color:var(--bad,#c0392b);overflow-wrap:anywhere}
+
+/* 1.5.204: the root-cause repair's line beside the final result (view/attention.js CF.repairLine): whole, wrapped, never cut */
+.cf-repair { margin: 4px 0 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; min-width: 0; color: var(--cf-dim, inherit); }
+.cf-repair b { font-weight: 600; margin-right: 2px; }
+.cf-repair.fixed b { color: var(--cf-ok, #2f8f4e); }
+.cf-repair.failed b, .cf-repair.reported b { color: var(--cf-bad, #c0392b); }
+.cf-mi-go{display:block;max-width:100%;margin-top:2px;padding:0;border:0;background:none;color:var(--acc,#5b3fd6);font-weight:600;text-align:left;text-decoration:underline;cursor:pointer}
+/* 1.5.215: Send all fly-around pages (view/flyall.js): its run's line under the header, and its summary until hidden. Sized by
+   its own space: it wraps, never scrolls sideways; long names shorten with "…" and keep their tooltip. */
+.cf-flyall{margin:10px 22px 0;padding:8px 12px;border-radius:10px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel2,#f7f1e4);border:1px solid var(--line);min-width:0;box-sizing:border-box}
+.cf-flyall[hidden]{display:none}
+.cf-flyall .cf-flyall-head{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;flex:1 1 260px;min-width:0}
+.cf-flyall .cf-flyall-head>b{overflow-wrap:anywhere}
+.cf-flyall .cf-flyall-now{color:var(--mut);font-size:13px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-flyall .cf-flyall-done{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.cf-flyall .cf-flyall-bar{flex:0 1 180px;min-width:80px;height:10px}
+.cf-flyall .cf-flyall-tally{font-size:13px;color:var(--mut);white-space:nowrap}
+.cf-flyall .cf-flyall-lists{flex:1 1 100%;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cf-flyall .cf-flyall-list summary{cursor:pointer;font-weight:600}
+.cf-flyall .cf-flyall-list ul{margin:4px 0 2px;padding-left:20px;max-height:220px;overflow:auto;font-size:13px}
+.cf-flyall .cf-flyall-list li{overflow-wrap:anywhere;margin:2px 0}
+.cf-flyall-slot:empty{display:none}

@@ -1,0 +1,147 @@
+/* Is Claude ready (components/ClaudeStatus.tsx): chat header, banner, sidebar line, shortcut settings */
+
+.status.starting {
+  color: var(--c-d9b45a);
+  border-color: var(--c-5a4a26);
+}
+.status.bad {
+  color: var(--red);
+  border-color: var(--c-5c2423);
+}
+
+.readiness-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--c-5c2423);
+  background: var(--c-2a1716);
+  border-radius: 8px;
+  font-size: 12px;
+}
+/* "Needs Claude" before the chat has tried to start: the badge is the Connect button. */
+button.status-button {
+  font: inherit;
+  font-size: 11px;
+  background: none;
+  cursor: pointer;
+}
+button.status-button:hover {
+  color: var(--text);
+}
+.readiness-banner > span {
+  flex: 1;
+  min-width: 0;
+}
+.readiness-banner > button {
+  flex: none;
+}
+
+/* The engine didn’t answer and Evani.App tries again (REPO-46, ChatRetryLine): the amber of "Starting…", one line.
+   The words shorten with "…" (the whole line is in the tooltip); the try count, the countdown and Stop never shrink.
+   In a narrow chat the countdown goes first, then the words shrink to a sliver of their own. */
+.readiness-banner.chat-retry {
+  container-type: inline-size;
+  border-color: var(--c-5a4a26);
+  background: color-mix(in srgb, var(--c-d9b45a) 9%, transparent);
+  white-space: nowrap;
+}
+.readiness-banner > span.chat-retry-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--c-d9b45a);
+  border-right-color: transparent;
+  animation: chat-retry-spin 1.1s linear infinite;
+}
+@keyframes chat-retry-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-retry-dot { animation: none; border-right-color: var(--c-d9b45a); }
+}
+.readiness-banner > span.chat-retry-text {
+  flex: 1 1 auto;
+  text-align: left;
+  min-width: 3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.readiness-banner > span.chat-retry-count,
+.readiness-banner > span.chat-retry-next {
+  flex: none;
+  min-width: 0;
+}
+.chat-retry-count {
+  padding: 1px 7px;
+  border: 1px solid var(--c-5a4a26);
+  border-radius: 999px;
+  color: var(--c-d9b45a);
+  font-variant-numeric: tabular-nums;
+}
+.chat-retry-next {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.readiness-banner > span.chat-retry-error {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-width: 360px) {
+  .readiness-banner > span.chat-retry-next { display: none; }
+}
+/* A message left unanswered after the owner's Stop on the retries: kept, with Try again. */
+.bubble-unanswered {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--c-d9b45a);
+}
+
+.claude-ready {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.claude-ready-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  flex: none;
+}
+.claude-ready.live .claude-ready-dot {
+  background: var(--green);
+  border-color: var(--green);
+}
+.claude-ready.starting .claude-ready-dot {
+  border-color: var(--c-d9b45a);
+  animation: claude-ready-pulse 1.2s ease-in-out infinite;
+}
+.claude-ready.bad {
+  color: var(--red);
+}
+.claude-ready.bad .claude-ready-dot {
+  background: var(--red);
+  border-color: var(--red);
+}
+@keyframes claude-ready-pulse {
+  50% {
+    background: var(--c-d9b45a);
+  }
+}
+
+.shortcut-settings .row {
+  align-items: center;
+  gap: 12px;
+}

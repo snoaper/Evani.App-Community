@@ -1,0 +1,45 @@
+/* The "Update now" notice at launch (components/StartupUpdateNotice.tsx). It reuses the
+   Update ready card's look (.update-notice.ready, styles.css) and adds a quiet bar that
+   runs down over the 5 seconds it stays up. */
+.update-notice.startup-update-notice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px 0 14px;
+  overflow: hidden;
+}
+.startup-notice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.startup-notice-bar {
+  height: 3px;
+  margin: 0 -10px 0 -14px;
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.startup-notice-bar > span {
+  display: block;
+  height: 100%;
+  background: rgba(var(--accent-rgb), 0.55);
+  transform-origin: left center;
+  animation-name: startup-notice-run-down;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.update-notice.startup-update-notice:not(:has(.startup-notice-bar)) {
+  padding-bottom: 8px;
+}
+@keyframes startup-notice-run-down {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .startup-notice-bar > span {
+    animation: none;
+  }
+}

@@ -1,0 +1,168 @@
+/* "Change path…" (components/ChangePath.tsx): one column that fits a 700 px half window and stays
+   readable at 2560 px. Long paths shorten with "…" (the whole path is the tooltip). */
+.modal.change-path {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  min-width: 0;
+}
+.change-path .cp-path {
+  display: block;
+  max-width: 100%;
+  vertical-align: bottom;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+}
+.change-path .cp-now {
+  min-width: 0;
+}
+.change-path .cp-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.modal.change-path label.cp-mode {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  flex: none;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 13px;
+}
+.modal.change-path label.cp-mode.on {
+  border-color: var(--accent);
+  background: var(--bg-raised);
+}
+.change-path .cp-mode input {
+  margin-top: 3px;
+  flex: none;
+}
+.change-path .cp-mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.change-path .cp-mode-title {
+  font-weight: 600;
+}
+.change-path .cp-mode-detail {
+  font-size: 12px;
+  color: var(--muted);
+}
+.change-path .cp-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.change-path .cp-pick-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.change-path .cp-pick-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.change-path .cp-pick-row button {
+  flex: none;
+}
+.change-path .cp-status,
+.change-path .cp-old,
+.change-path .cp-check,
+.change-path .cp-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  min-width: 0;
+}
+.change-path .cp-failed,
+.change-path .cp-mismatch {
+  border-color: var(--red);
+}
+.change-path .cp-unknown,
+.change-path .cp-waiting {
+  border-color: var(--amber);
+}
+.change-path .cp-done,
+.change-path .cp-same {
+  border-color: var(--green);
+}
+.change-path .cp-confirm {
+  border-color: var(--red);
+  background: var(--bg);
+}
+.change-path .cp-running {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.change-path .cp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.change-path .cp-row:empty {
+  display: none;
+}
+.change-path .cp-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.change-path .cp-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.modal.change-path label.cp-sure {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--text);
+}
+.change-path .cp-linked ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.change-path .cp-linked li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.change-path .cp-linked li .cp-path {
+  flex: 1;
+  min-width: 0;
+}
+.change-path .cp-note {
+  color: var(--green);
+}
+.change-path .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

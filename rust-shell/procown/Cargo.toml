@@ -1,0 +1,80 @@
+[package]
+name = "procown"
+description = "Evani.App process ownership: every process a session starts is owned, listed and stopped"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "evani-ptree"
+path = "src/bin/ptree.rs"
+
+# The name Task Manager shows for the helper host (docs/task-manager-names.md).
+[[bin]]
+name = "evani-inference"
+path = "src/bin/inference.rs"
+
+[[bin]]
+name = "evani-launch"
+path = "src/bin/launch.rs"
+
+[[bin]]
+name = "procown-fixture"
+path = "src/bin/fixture.rs"
+
+# The long-lived helper today's Electron app starts (DECISIONS.md, Stage 1b).
+[[bin]]
+name = "evani-owner"
+path = "src/bin/owner/main.rs"
+
+# Disk clean-up's fast scanner on its own (src/diskscan.rs; tests and timings).
+# The app runs the same code as `evani-shell.exe --disk-scan`.
+[[bin]]
+name = "evani-diskscan"
+path = "src/bin/diskscan.rs"
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+base64 = "=0.22.1"
+png = "=0.17.16"
+sysinfo = { version = "0.39", default-features = false, features = ["system"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  # qos.rs: the kinds of core, and mains or battery (already in the shell's build)
+  "Win32_System_Power",
+  "Win32_System_SystemInformation",
+  # qos.rs: the processor queue (threads waiting for a core) for the computer queue's load check
+  "Win32_System_Performance",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_IO",
+  "Win32_System_RestartManager",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_HiDpi",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
+  "Win32_Storage_Xps",
+  "Win32_System_LibraryLoader",
+  "Win32_Security_Cryptography",
+  # diskscan.rs: folder listings (already in the shell's build through its other crates)
+  "Win32_Storage_FileSystem",
+  "Wdk_Storage_FileSystem",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

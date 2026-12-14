@@ -1,0 +1,216 @@
+/* Settings › Evani Remote (components/RemoteSettings.tsx). Theme colours only;
+   the QR code itself is black on white in both themes (set on the SVG). */
+
+.remote-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.remote-buy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+}
+.remote-buy p {
+  margin: 0;
+  line-height: 1.45;
+}
+.remote-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  line-height: 1.45;
+}
+.remote-address {
+  font-family: var(--mono);
+  user-select: all;
+}
+.remote-error {
+  color: var(--amber);
+}
+.remote-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex: none;
+}
+.remote-dot.on {
+  background: var(--green);
+}
+.remote-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0;
+}
+.remote-pair-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.remote-pair-start p,
+.remote-offer-text p,
+.remote-pending p {
+  margin: 0;
+  line-height: 1.45;
+}
+.remote-offer {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.remote-qr {
+  width: 200px;
+  height: 200px;
+  flex: none;
+  border-radius: 6px;
+}
+.remote-offer-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 200px;
+}
+.remote-pending {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.remote-code {
+  font-family: var(--mono);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.remote-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 280px;
+}
+.remote-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+/* Two class names: Settings is a .modal, whose labels are columns (styles.css). */
+.remote-scopes .remote-scope {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+/* The global input style makes inputs full width; radios stay small and
+   sit beside their words, as in Accounts and GitHub. */
+.remote-scope input[type='radio'] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.remote-scope input[type='radio']:focus {
+  outline: none;
+}
+.remote-scope input[type='radio']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.remote-actions {
+  display: flex;
+  gap: 8px;
+}
+.remote-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.remote-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.remote-device:last-child {
+  border-bottom: none;
+}
+.remote-device-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.remote-revoke-sure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.remote-empty {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+/* Phone screens on the relay out of date (components/RelayPageNotice.tsx): the line here, and the
+   one-time notice in the Update ready card's look. */
+.remote-dot.warn {
+  background: var(--amber);
+}
+.remote-relay-page {
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 4px 12px 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+}
+.remote-relay-page > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.update-notice.relay-page-notice {
+  align-items: flex-start;
+  /* Its own width up to max-width (noticePlace.ts), not just the room right of its centre point. */
+  width: max-content;
+  max-width: min(560px, calc(100% - 48px));
+}
+.rpn-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rpn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rpn-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex: none;
+}

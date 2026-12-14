@@ -1,0 +1,100 @@
+/* The compact sound player (components/AudioBar.tsx; src/shared/audioBar.ts): one slim row, never a big box.
+   Sized by its own width (container query), not the window: at ~700 px or narrower parts the volume folds away, and the
+   name gives way before the seek bar does. */
+.audio-bar {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-sidebar, transparent);
+  color: var(--text);
+  font-size: 12px;
+}
+.audio-bar-broken {
+  color: var(--muted);
+}
+.audio-bar audio {
+  display: none;
+}
+.audio-bar button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.audio-bar .audio-bar-play {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.audio-bar button:hover {
+  background: var(--hover, var(--c-127-127-127-160));
+}
+.audio-bar button:focus-visible,
+.audio-bar input[type='range']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.audio-bar-name {
+  flex: 0 1 28%;
+  min-width: 0;
+  color: var(--muted);
+}
+/* "No sound is coming out": stays at every width (the name folds away when narrow, this note never does). */
+.audio-bar-note {
+  flex: 0 1 40%;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.audio-bar-seek {
+  flex: 1 1 120px;
+  min-width: 60px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.audio-bar-seek:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.audio-bar-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.audio-bar-volume {
+  flex: 0 0 72px;
+  width: 72px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+@container (max-width: 460px) {
+  .audio-bar-volume {
+    display: none;
+  }
+  .audio-bar-name {
+    display: none;
+  }
+}
+@container (max-width: 300px) {
+  .audio-bar-mute {
+    display: none;
+  }
+  .audio-bar-time {
+    font-size: 11px;
+  }
+}

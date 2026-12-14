@@ -1,0 +1,96 @@
+/* ---- Feedback form (FeedbackDialog.tsx); the card and preview styles are crashReports.css's ---- */
+
+.fb-modal {
+  width: 480px;
+  max-height: calc(100% - 48px);
+  overflow: auto;
+  gap: 10px;
+}
+.fb-modal h2 {
+  margin: 0;
+}
+.fb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fb-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fb-label strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.fb-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.fb-cats {
+  display: flex;
+  gap: 6px;
+}
+.fb-cat {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.fb-cat:hover {
+  background: var(--bg-hover);
+}
+.fb-cat[aria-checked='true'] {
+  border-color: var(--border-strong);
+  background: var(--bg-selected);
+  font-weight: 600;
+}
+.fb-cat:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fb-modal textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.fb-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.fb-shot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fb-shot img {
+  max-width: 100%;
+  max-height: 110px;
+  object-fit: contain;
+  align-self: flex-start;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.fb-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.fb-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+.fb-result-title {
+  font-size: 14px;
+  font-weight: 600;
+}

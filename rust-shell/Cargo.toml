@@ -1,0 +1,25 @@
+# Evani.App's Rust shell (stage 1). Its crates:
+#   procown  process ownership: jobs/process groups, sessions, Stop/Pause,
+#            the session manifest and reaper, admission limits, the deny-list,
+#            "possibly stuck", the processes list (no Tauri, testable alone)
+#   shell    the Tauri 2 app: loads the existing React build, starts the
+#            existing main-process code as a Node sidecar, bridges window.api
+#   strip    Evani.Live's reserved screen strip while live (a Windows appbar
+#            and the streamer's panels: docs/live-reserved-strip.md)
+#   admin    the admin helper, "Approve Windows admin prompts for jobs"
+#            (one Windows yes per session: rust-shell/admin/Cargo.toml)
+# Build output stays in target/ and .tmp-*/ (gitignored); never out/.
+[workspace]
+members = ["procown", "shell", "guard", "strip", "admin"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+codegen-units = 16

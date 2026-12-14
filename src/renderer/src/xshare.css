@@ -1,0 +1,315 @@
+/* ---- Share to X (ShareToX.tsx, XSettingsPanel.tsx) ---- */
+
+.xs-panel {
+  gap: 10px;
+}
+.xs-panel h2 {
+  margin: 0;
+}
+.xs-panel.xs-dragging {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+.xs-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+.xs-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+  min-width: 0;
+}
+.xs-thumb {
+  position: relative;
+  height: 150px;
+  background: var(--c-111111);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xs-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.xs-play {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 12px;
+  background: var(--c-0-0-0-600);
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.xs-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--c-0-0-0-600) !important;
+}
+.xs-card-body {
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.xs-badge {
+  margin-left: 6px;
+  color: var(--green);
+}
+.xs-issue {
+  font-size: 12px;
+}
+.xs-issue.error {
+  color: var(--red);
+}
+.xs-issue.warning {
+  color: var(--amber);
+}
+.xs-issue.ok {
+  color: var(--green);
+}
+.xs-fixes {
+  margin-top: 4px;
+}
+.xs-fixes button,
+.xs-trim button {
+  font-size: 12px;
+}
+.xs-trim {
+  align-items: flex-end;
+  margin-top: 4px;
+}
+.xs-trim label {
+  max-width: 80px;
+}
+
+.xs-add {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  border-radius: 8px;
+  white-space: normal;
+}
+.xs-media.empty .xs-add {
+  min-height: 110px;
+}
+.xs-add-plus {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.xs-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xs-compose textarea {
+  resize: vertical;
+  min-height: 60px;
+  line-height: 1.45;
+}
+.xs-reply {
+  margin-left: 18px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.xs-under {
+  align-items: flex-start;
+}
+.xs-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.xs-tag {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.xs-tag:hover:not(:disabled) {
+  color: var(--text);
+}
+.xs-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.xs-count.near {
+  color: var(--amber);
+}
+.xs-count.over {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.xs-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xs-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.xs-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.xs-bar > div.indeterminate {
+  width: 30% !important;
+  animation: xs-slide 1.2s ease-in-out infinite;
+}
+@keyframes xs-slide {
+  from {
+    margin-left: -30%;
+  }
+  to {
+    margin-left: 100%;
+  }
+}
+
+.xs-confirm {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-raised);
+}
+
+.xs-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xs-draft {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 4px 4px 8px;
+}
+.xs-draft > .ellipsis {
+  flex: 1;
+}
+.xs-draft-banner {
+  white-space: normal;
+}
+
+.xs-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.xs-history-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+.xs-history-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 2px;
+}
+.xs-panel a,
+.xs-settings a {
+  color: var(--accent);
+}
+
+.xs-connect {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--bg-panel);
+}
+
+/* Settings → X */
+
+.xs-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xs-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+}
+.xs-logo {
+  font-size: 20px;
+  width: 28px;
+  text-align: center;
+}
+.xs-account-text {
+  min-width: 0;
+}
+.xs-left {
+  align-self: flex-start;
+}
+.xs-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xs-setup label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xs-setup label input {
+  color: var(--text);
+}
+.xs-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.xs-port {
+  max-width: 120px;
+}
+.xs-found {
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 4px 3px 8px;
+}
+
+/* Files tab: "Share to X" on media files */
+.tree-row .xs-tree-share {
+  display: none;
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.tree-row:hover .xs-tree-share {
+  display: inline-block;
+}

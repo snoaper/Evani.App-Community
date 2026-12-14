@@ -1,0 +1,1378 @@
+/* Evani.Workflows (WorkflowsPanel.tsx): header, then three panes (list, chart, legend and details). Theme tokens only;
+   the step colours are the plan bars' own (--step-* in milestones.css). Sized by the tab's own width (@container wf):
+   three panes from 1180 px, two (the legend folds under "Legend & details") from 720 px, one column below that. */
+
+.wf-panel {
+  container: wf / inline-size;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 12px;
+  /* Never sideways. Down: in the wide layouts the grid shrinks to fit so nothing scrolls; in the one-column layout (below) the
+     stacked parts are taller than the tab and it scrolls, so the Legend & details toggle at its foot can always be reached.
+     (A container query cannot style its own container, so this has to be set here, not inside @container wf.) */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.wf-ic {
+  flex: 0 0 auto;
+  vertical-align: -2px;
+}
+.wf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---- Header ---- */
+.wf-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.wf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.wf-mark .wf-mark-a { fill: var(--step-release); }
+.wf-mark .wf-mark-b { fill: var(--step-build); }
+.wf-mark .wf-mark-c { fill: var(--step-fix); }
+.wf-brand-text {
+  min-width: 0;
+}
+.wf-brand h2 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wf-brand p {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--step-research) 30%, var(--border));
+  background: color-mix(in srgb, var(--step-research) 9%, var(--bg-raised));
+  font-size: 12px;
+  line-height: 1.4;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.wf-banner strong {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-banner-sub {
+  display: block;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-banner > span:last-child {
+  min-width: 0;
+}
+.wf-banner-icon {
+  color: var(--step-research);
+  display: flex;
+}
+.wf-ask {
+  position: relative;
+  display: flex;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.wf-panel .wf-ask button.primary {
+  background: var(--step-research);
+  border-color: var(--step-research);
+  color: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+}
+.wf-panel .wf-ask button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--step-research) 85%, var(--text));
+}
+.wf-ask-main {
+  border-radius: 9px 0 0 9px;
+}
+.wf-ask-more {
+  border-radius: 0 9px 9px 0;
+  border-left: 1px solid color-mix(in srgb, var(--on-accent) 25%, transparent) !important;
+  padding: 8px 9px !important;
+}
+.wf-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 12px;
+}
+.wf-notice {
+  margin: 0;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green) 10%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
+}
+
+/* Menus (Ask AI's variants, a row's "…") */
+.wf-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  box-shadow: 0 8px 24px var(--c-0-0-0-350);
+}
+.wf-menu.align-right {
+  right: 0;
+}
+.wf-menu.align-left {
+  left: 0;
+}
+.wf-menu button {
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.wf-menu button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+/* ---- The three panes ---- */
+.wf-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 31%) minmax(0, 1fr) minmax(236px, 286px);
+  gap: 12px;
+}
+.wf-left,
+.wf-center,
+.wf-rail {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---- Left: search, sections, rows ---- */
+.wf-left {
+  container: wfl / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wf-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wf-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.wf-search-field:focus-within {
+  border-color: var(--accent);
+}
+.wf-search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 8px 0;
+  color: var(--text);
+}
+.wf-filter-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.wf-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  min-width: 38px;
+  justify-content: center;
+  border-radius: 9px;
+  border-color: var(--border-strong);
+}
+.wf-filter-btn.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.wf-filter-count {
+  font-size: 11px;
+  font-weight: 600;
+}
+.wf-filter-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  width: 250px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  box-shadow: 0 8px 24px var(--c-0-0-0-350);
+  font-size: 12.5px;
+}
+.wf-filter-pop fieldset {
+  border: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wf-filter-pop legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 3px;
+}
+.wf-filter-pop label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wf-filter-glyph .mnode {
+  --mnode-size: 13px;
+}
+.wf-filter-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.wf-list-toggle {
+  display: none;
+}
+.wf-left-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 2px;
+}
+.wf-section-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.wf-section-badge {
+  color: var(--amber);
+  display: flex;
+  padding-top: 1px;
+}
+.wf-section-badge.is-custom {
+  color: var(--step-research);
+}
+.wf-section-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wf-section-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wf-info {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--step-research) 25%, var(--border));
+  background: color-mix(in srgb, var(--step-research) 8%, var(--bg-raised));
+  font-size: 12px;
+  line-height: 1.45;
+}
+.wf-info .wf-ic {
+  color: var(--step-research);
+  margin-top: 2px;
+}
+
+/* Chips */
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  background: var(--bg-raised);
+}
+.wf-chip.tone-cert,
+.wf-chip.tone-ai {
+  color: var(--step-research);
+  border-color: color-mix(in srgb, var(--step-research) 40%, var(--border));
+  background: color-mix(in srgb, var(--step-research) 10%, var(--bg-raised));
+}
+.wf-chip.tone-read,
+.wf-chip.tone-lock,
+.wf-chip.tone-aiedit {
+  color: var(--step-build);
+  border-color: color-mix(in srgb, var(--step-build) 40%, var(--border));
+  background: color-mix(in srgb, var(--step-build) 9%, var(--bg-raised));
+}
+.wf-chip.tone-custom {
+  color: var(--step-plan);
+  border-color: color-mix(in srgb, var(--step-plan) 40%, var(--border));
+  background: color-mix(in srgb, var(--step-plan) 9%, var(--bg-raised));
+}
+/* A copy used instead of the certified workflow it was made from; a certified one switched off for this user. */
+.wf-chip.tone-pref {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, var(--border));
+  background: color-mix(in srgb, var(--green) 10%, var(--bg-raised));
+}
+.wf-chip.tone-off {
+  color: var(--muted);
+  border-style: dashed;
+  background: var(--bg-raised);
+}
+
+/* Rows */
+.wf-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  min-width: 0;
+}
+.wf-row:hover {
+  border-color: var(--border-strong);
+}
+.wf-row.is-on {
+  border-color: color-mix(in srgb, var(--amber) 70%, var(--border));
+  background: color-mix(in srgb, var(--amber) 8%, var(--bg-raised));
+}
+/* Switched off for this user (his copy is used instead): greyed, still there to pick and switch back. */
+.wf-row.is-off .wf-row-main {
+  opacity: 0.62;
+}
+.wf-row.is-off:hover .wf-row-main,
+.wf-row.is-off.is-on .wf-row-main {
+  opacity: 0.85;
+}
+.wf-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px 9px 10px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: 10px 0 0 10px;
+  white-space: normal;
+}
+.wf-row-main:hover:not(:disabled) {
+  background: transparent;
+}
+.wf-row-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.wf-ic-ok,
+.wf-row-badges .wf-ic-ok {
+  color: var(--green);
+}
+.wf-row-spark {
+  color: var(--step-research);
+  display: flex;
+}
+.wf-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.wf-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.wf-strip .mnode {
+  --mnode-size: 14px;
+}
+.wf-strip-arrow {
+  width: 6px;
+  height: 1px;
+  background: var(--muted);
+  position: relative;
+}
+.wf-strip-arrow::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -2px;
+  border: 2.5px solid transparent;
+  border-left-color: var(--muted);
+}
+.wf-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wf-row-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-row-says {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  margin-top: 3px;
+}
+.wf-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.wf-row-steps,
+.wf-row-last {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wf-row-last {
+  color: var(--muted);
+}
+.wf-row-last .wf-st-done { color: var(--green); }
+.wf-row-last .wf-st-current { color: var(--accent); }
+.wf-row-last .wf-st-waiting { color: var(--step-research); }
+.wf-row-last .wf-st-blocked { color: var(--red); }
+.wf-row-more {
+  align-self: flex-start;
+  margin: 6px 4px 0 0;
+  color: var(--muted);
+}
+.wf-row .wf-menu {
+  top: 34px;
+  right: 4px;
+}
+.wf-empty {
+  list-style: none;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* A narrow list (its own width): the strip and the run move under the name. */
+@container wfl (max-width: 470px) {
+  .wf-row-main {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'badges text' 'badges strip' 'badges meta';
+    row-gap: 5px;
+  }
+  .wf-row-badges { grid-area: badges; flex-direction: column; align-self: start; padding-top: 2px; }
+  .wf-row-text { grid-area: text; }
+  .wf-strip { grid-area: strip; justify-self: start; }
+  .wf-row-meta { grid-area: meta; flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
+}
+
+/* ---- Centre: header, summary, canvas ---- */
+.wf-center {
+  container: wfc / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+}
+.wf-center.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border-radius: 0;
+  background: var(--bg);
+}
+.wf-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title actions' 'says actions' 'prefer prefer';
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.wf-head-title {
+  grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.wf-head-title .wf-ic-ok {
+  color: var(--green);
+}
+.wf-head-title h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.wf-head-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.wf-head-says {
+  grid-area: says;
+  margin: 0 0 0 31px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-prefer {
+  grid-area: prefer;
+  margin: 6px 0 0 31px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
+  background: color-mix(in srgb, var(--green) 8%, var(--bg-raised));
+  min-width: 0;
+}
+.wf-prefer-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* An adapted copy's reason (WORK-24): its own line, at most two lines, the whole of it in the tooltip. */
+.wf-prefer-why {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  opacity: 0.85;
+}
+/* A short window (the smallest, 640 px high) keeps the chart's controls in view: the reason stays in the note's tooltip. */
+@media (max-height: 660px) {
+  .wf-prefer-why { display: none; }
+}
+.wf-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wf-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border-color: var(--border-strong);
+}
+/* One line where the Run button was: it shortens with "…" (the full words are its tooltip) and never adds a row. */
+.wf-start-note {
+  flex: 0 1 220px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  font-size: 12.5px;
+}
+.wf-run-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+}
+.wf-run-chip.tone-live,
+.wf-run-chip.tone-ok {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 50%, var(--border));
+  background: color-mix(in srgb, var(--green) 10%, var(--bg-raised));
+}
+.wf-run-chip.tone-wait {
+  color: var(--step-research);
+  border-color: color-mix(in srgb, var(--step-research) 50%, var(--border));
+  background: color-mix(in srgb, var(--step-research) 10%, var(--bg-raised));
+}
+.wf-run-chip.tone-bad {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 50%, var(--border));
+  background: color-mix(in srgb, var(--red) 9%, var(--bg-raised));
+}
+.wf-run-chip.tone-fixed {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 50%, var(--border));
+}
+.wf-run-chip.tone-muted {
+  color: var(--muted);
+}
+.wf-sum-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.wf-sum-item:not(:first-of-type)::before,
+.wf-run-chip + .wf-sum-item::before {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--border-strong);
+  margin-right: 10px;
+}
+.wf-sum-cert {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  color: var(--step-build);
+  border: 1px solid color-mix(in srgb, var(--step-build) 40%, var(--border));
+  background: color-mix(in srgb, var(--step-build) 9%, var(--bg-raised));
+  white-space: nowrap;
+}
+.wf-run-line {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-run-problem {
+  color: var(--red);
+}
+.wf-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 320px;
+  display: flex;
+}
+.wf-none {
+  margin: auto;
+  text-align: center;
+}
+
+/* The canvas */
+.wf-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.wf-tools {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+.wf-tool-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  box-shadow: 0 2px 8px var(--c-0-0-0-200);
+}
+.wf-tool-group .icon-button {
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.wf-tool-group .icon-button.is-on,
+.wf-tool-group .icon-button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.wf-zoom-pct {
+  border: none;
+  background: transparent;
+  padding: 4px 4px;
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.wf-scroller {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  padding: 8px 8px 16px;
+}
+.wf-canvas.is-hand .wf-scroller {
+  cursor: grab;
+}
+.wf-canvas.is-hand .wf-scroller:active {
+  cursor: grabbing;
+}
+.wf-sizer {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+.wf-chart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.wf-arrows {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+}
+.wf-arrow polyline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.wf-arrow.is-back polyline {
+  stroke-dasharray: 6 5;
+}
+.wf-arrow.is-taken polyline {
+  stroke: var(--text);
+  stroke-width: 1.8;
+}
+.wf-arrowhead {
+  fill: var(--muted);
+}
+.wf-arrowhead.is-on {
+  fill: var(--text);
+}
+.wf-arrow text {
+  font-size: 11.5px;
+  fill: var(--muted);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.wf-callout-line {
+  stroke: var(--amber);
+  stroke-width: 1;
+}
+
+/* Start and Finish pills */
+.wf-pill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-raised);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.wf-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-start,
+.wf-end {
+  border-color: color-mix(in srgb, var(--step-build) 60%, var(--border-strong));
+}
+.wf-end.k-done {
+  border-color: var(--green);
+}
+.wf-end.k-skipped,
+.wf-end.k-stopped {
+  border-style: dashed;
+  opacity: 0.7;
+}
+.wf-end.is-open {
+  outline: 2px solid var(--accent);
+}
+
+/* Step nodes: the type's colour on the border and a light tint, the status on top */
+.wf-node {
+  --tc: var(--step-other);
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 14px;
+  text-align: left;
+  border-radius: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--tc) 65%, var(--border));
+  background: color-mix(in srgb, var(--tc) 9%, var(--bg-raised));
+  color: var(--text);
+  white-space: normal;
+  cursor: pointer;
+}
+.wf-node.t-research { --tc: var(--step-research); }
+.wf-node.t-plan { --tc: var(--step-plan); }
+.wf-node.t-build { --tc: var(--step-build); }
+.wf-node.t-test { --tc: var(--step-test); }
+.wf-node.t-review { --tc: var(--step-review); }
+.wf-node.t-fix { --tc: var(--step-fix); }
+.wf-node.t-release { --tc: var(--step-release); }
+.wf-node:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tc) 15%, var(--bg-raised));
+}
+.wf-node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wf-node.is-open {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.wf-node.k-current {
+  border: 2px solid var(--step-plan);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--step-plan) 22%, transparent);
+}
+.wf-node.k-waiting {
+  border: 2px dashed var(--step-research);
+}
+.wf-node.k-blocked {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 9%, var(--bg-raised));
+}
+.wf-node.k-stopped {
+  opacity: 0.72;
+}
+.wf-node.k-skipped {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--bg-raised);
+  opacity: 0.7;
+}
+.wf-node-shape {
+  display: flex;
+}
+.wf-node-shape .mnode {
+  --mnode-size: 30px;
+}
+.wf-node-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wf-node-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-node-says {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.wf-status.k-done { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--border)); background: color-mix(in srgb, var(--green) 10%, var(--bg-raised)); }
+.wf-status.k-current { color: var(--step-plan); border-color: color-mix(in srgb, var(--step-plan) 45%, var(--border)); background: color-mix(in srgb, var(--step-plan) 10%, var(--bg-raised)); }
+.wf-status.k-waiting { color: var(--step-research); border-color: color-mix(in srgb, var(--step-research) 45%, var(--border)); background: color-mix(in srgb, var(--step-research) 10%, var(--bg-raised)); }
+.wf-status.k-blocked { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--border)); background: color-mix(in srgb, var(--red) 9%, var(--bg-raised)); }
+.wf-status.k-stopped,
+.wf-status.k-skipped,
+.wf-status.k-todo { border-color: transparent; background: transparent; }
+
+/* Handover markers and the callout */
+.wf-handover {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--amber);
+  border: 1.5px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, var(--bg));
+}
+.wf-callout {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--border));
+  background: color-mix(in srgb, var(--amber) 9%, var(--bg-raised));
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.wf-callout strong {
+  display: block;
+  font-size: 12px;
+}
+.wf-callout-says {
+  display: block;
+  color: var(--muted);
+}
+.wf-callout-icon {
+  color: var(--amber);
+  display: flex;
+}
+
+/* A step's technical part: over the canvas's right side, never on the front of the box */
+.wf-tech {
+  position: absolute;
+  top: 54px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 8;
+  width: min(420px, calc(100% - 20px));
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  box-shadow: 0 10px 30px var(--c-0-0-0-350);
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+.wf-tech-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wf-tech-head h4 {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+}
+.wf-tech-head p {
+  margin: 0;
+}
+.wf-tech-note {
+  margin: 6px 0;
+  font-size: 11.5px;
+}
+.wf-tech h5 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+}
+.wf-tech-text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.wf-tech-code,
+.wf-tech-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.45;
+}
+.wf-tech-code code,
+.wf-tech-list code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.wf-tech-dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 8px 0 0;
+}
+.wf-tech-dl dt {
+  color: var(--muted);
+}
+.wf-tech-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Right: legends, rules, details ---- */
+.wf-rail {
+  display: flex;
+  flex-direction: column;
+}
+.wf-rail-toggle {
+  display: none;
+}
+.wf-rail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  padding: 8px 12px;
+}
+.wf-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.wf-card-head > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-card-info {
+  color: var(--muted);
+  display: flex;
+}
+.wf-rules-icon {
+  color: var(--amber);
+  display: flex;
+}
+.wf-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.28;
+}
+.wf-legend li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.wf-legend-glyph {
+  display: flex;
+  justify-content: center;
+  padding-top: 1px;
+}
+.wf-legend-glyph .mnode {
+  --mnode-size: 16px;
+}
+.wf-legend strong {
+  font-weight: 600;
+}
+.wf-legend-says {
+  color: var(--muted);
+}
+.wf-legend:not(.is-status) .wf-legend-says {
+  display: block;
+}
+.wf-legend-dash {
+  color: var(--muted);
+}
+.wf-st-todo { color: var(--step-build); }
+.wf-st-current { color: var(--step-plan); }
+.wf-st-done { color: var(--green); }
+.wf-st-waiting { color: var(--step-research); }
+.wf-st-blocked { color: var(--red); }
+.wf-st-stopped { color: var(--muted); }
+.wf-st-skipped { color: var(--muted); }
+.wf-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wf-rules li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+}
+.wf-rule-tick {
+  color: var(--green);
+  font-weight: 700;
+}
+.wf-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 12px;
+}
+.wf-details dt {
+  color: var(--muted);
+}
+.wf-details dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wf-details dd.wf-details-long {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- Loading ---- */
+.wf-skel {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-hover), var(--bg-selected), var(--bg-hover));
+  background-size: 200% 100%;
+  animation: wf-shimmer 1.4s ease-in-out infinite;
+}
+.wf-skel.short { width: 60%; }
+.wf-skel.wide { width: 45%; height: 20px; }
+.wf-skel-strip {
+  width: 92px;
+  height: 22px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.wf-skel-lines {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wf-row.is-skeleton {
+  padding: 14px 12px;
+  gap: 12px;
+  align-items: center;
+}
+.wf-head.is-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-skel-chart {
+  margin: 40px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: min(300px, 70%);
+}
+.wf-skel-chart .wf-skel {
+  height: 52px;
+  border-radius: 16px;
+}
+@keyframes wf-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-skel { animation: none; }
+}
+
+/* ---- Widths ---- */
+/* A narrow middle pane (its own width): the buttons go under the name. */
+@container wfc (max-width: 660px) {
+  .wf-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'says' 'prefer' 'actions'; }
+  .wf-actions { margin-top: 6px; flex-wrap: wrap; }
+  .wf-start-note { flex: 1 1 0; }
+  .wf-sum-cert { margin-left: 0; }
+  .wf-head-says { margin-left: 0; }
+  .wf-prefer { margin-left: 0; }
+}
+/* Under 1500 px the banner gives way first: one line. */
+@container wf (max-width: 1500px) {
+  .wf-banner-sub { display: none; }
+}
+/* Two panes: the legend and details fold under a toggle at the foot of the list. */
+@container wf (max-width: 1180px) {
+  .wf-grid {
+    grid-template-columns: minmax(250px, 36%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .wf-left { grid-row: 1; grid-column: 1; }
+  .wf-center { grid-row: 1 / span 2; grid-column: 2; }
+  .wf-rail { grid-row: 2; grid-column: 1; max-height: 45vh; }
+  .wf-rail-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 9px;
+  }
+  .wf-rail-toggle .wf-ic:last-child { margin-left: auto; }
+  .wf-rail.is-open .wf-rail-toggle .wf-ic:last-child { transform: rotate(180deg); }
+  .wf-rail-body { display: none; margin-top: 8px; }
+  .wf-rail.is-open .wf-rail-body { display: flex; }
+  .wf-banner { display: none; }
+  .wf-head { grid-template-areas: 'title title' 'says says' 'prefer prefer' 'actions actions'; }
+  .wf-actions { margin-top: 6px; }
+  .wf-sum-cert { margin-left: 0; }
+}
+/* One column (a half window): everything stacks and the tab scrolls; the list keeps to a short height. */
+@container wf (max-width: 720px) {
+  .wf-grid { display: flex; flex-direction: column; flex: 0 0 auto; }
+  .wf-list-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 9px;
+    text-align: left;
+  }
+  .wf-list-toggle-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .wf-left.is-open .wf-list-toggle .wf-ic:last-child { transform: rotate(180deg); }
+  .wf-left-scroll { display: none; max-height: 420px; }
+  .wf-left.is-open .wf-left-scroll { display: flex; }
+  .wf-center { min-height: 560px; }
+  .wf-rail { max-height: none; order: 3; }
+  .wf-brand p { display: none; }
+  .wf-ask-main { font-size: 12.5px !important; padding: 7px 10px !important; }
+  .wf-head-chips { display: none; }
+  .wf-head-says { margin-left: 0; }
+  .wf-prefer { margin-left: 0; }
+}
+/* Very wide: the chart gets the room; the list and rail stop growing. */
+@container wf (min-width: 2000px) {
+  .wf-grid { grid-template-columns: minmax(300px, 560px) minmax(0, 1fr) minmax(260px, 320px); }
+}

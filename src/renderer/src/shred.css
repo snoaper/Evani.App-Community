@@ -1,0 +1,258 @@
+/* Shred project (components/ShredProject.tsx) and its line in the project menu (Sidebar.tsx). One column that fits a
+   700 px half window and stays readable at 2560 px; long paths shorten with "…" and show whole in their tooltip. */
+
+/* The menu line: last, below its own separator, in red. */
+.context-menu button.shred-item,
+:root[data-skin='sticker'] .app .context-menu button.shred-item {
+  color: var(--red);
+}
+.context-menu button.shred-item:hover,
+:root[data-skin='sticker'] .app .context-menu button.shred-item:hover {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+.modal.shred-modal {
+  width: 600px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  container-type: inline-size;
+  container-name: shred;
+}
+.shred-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shred-lead,
+.shred-where {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.shred-where.shred-forgood,
+.shred-stop {
+  color: var(--red);
+  font-weight: 600;
+}
+.shred-stop {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.shred-stop p {
+  margin: 0 0 4px;
+}
+.shred-warn {
+  border: 1px solid color-mix(in srgb, var(--red) 45%, var(--border));
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.shred-warn ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+/* What changed since the list he saw: long paths wrap instead of widening the dialog. */
+.shred-changes ul {
+  margin: 0;
+}
+.shred-changes li {
+  overflow-wrap: anywhere;
+}
+.shred-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.shred-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'label size to' 'path path path';
+  column-gap: 10px;
+  row-gap: 1px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+.shred-kept .shred-list li {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'path' 'why';
+}
+.shred-label {
+  grid-area: label;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shred-path {
+  grid-area: path;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shred-size {
+  grid-area: size;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.shred-to {
+  grid-area: to;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.shred-to.gone {
+  color: var(--red);
+}
+.shred-why {
+  grid-area: why;
+  color: var(--muted);
+}
+.shred-kept summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.shred-kept[open] summary {
+  margin-bottom: 6px;
+}
+.modal label.shred-type {
+  font-size: 13px;
+  color: var(--text);
+}
+.modal label.shred-type input {
+  font-family: var(--mono);
+}
+.shred-modal .row.end {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The button for something that can't be undone is red, in every theme. */
+.shred-modal button.primary.danger,
+:root[data-skin='sticker'] .app .shred-modal button.primary.danger {
+  background: var(--c-b5483a);
+  border-color: var(--c-b5483a);
+  color: var(--c-ffffff);
+}
+.shred-modal button.primary.danger:hover:not(:disabled),
+:root[data-skin='sticker'] .app .shred-modal button.primary.danger:hover:not(:disabled) {
+  background: var(--c-c85546);
+}
+.shred-modal button.primary.danger:disabled {
+  opacity: 0.5;
+}
+
+/* A narrow window: size and where it goes move under the label. */
+@container shred (max-width: 440px) {
+  .shred-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label label' 'size to' 'path path';
+  }
+}
+
+/* Shred in the background (SAFE-50): the project's row while it is shredded, greyed out, with its "Shredding" tag and a
+   one-line progress note under its name (shortened with "…"; the whole note is in the row's tooltip). */
+.project.shredding {
+  opacity: 0.55;
+  cursor: default;
+}
+.project.shredding:hover {
+  background: transparent;
+}
+.project.shredding .shred-row-note {
+  font-size: 11px;
+}
+.count-pill.shredding,
+.project:hover .count-pill.shredding {
+  display: inline-block;
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--red);
+  font-size: 10px;
+}
+
+/* The notice a background shred leaves (ShredNotice.tsx): one row per shred, text left, buttons right; at a narrow
+   project side (a 700 px half window) the buttons go under the text. Paths shorten with "…" (whole in the tooltip). */
+.update-notice.shred-notice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px 8px 14px;
+  container-type: inline-size;
+  container-name: shrednotice;
+  width: min(560px, calc(100% - 24px));
+}
+.shred-notice-one {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.shred-notice-one + .shred-notice-one {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.shred-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.shred-notice-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shred-notice-why {
+  color: var(--red);
+}
+.shred-notice-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-items: center;
+}
+.shred-notice-left summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.shred-notice-left ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.shred-notice-left li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+.shred-notice-left .shred-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container shrednotice (max-width: 420px) {
+  .shred-notice-one {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .shred-notice-buttons {
+    justify-content: flex-end;
+  }
+}

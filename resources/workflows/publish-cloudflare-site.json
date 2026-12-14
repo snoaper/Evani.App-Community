@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "id": "publish-cloudflare-site",
+  "title": "Publish a website to Cloudflare",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Put a site, or a new version of it, on Cloudflare, check that it works, and keep the way back to the version before.",
+  "needs": [
+    {
+      "name": "site_folder",
+      "required": true,
+      "kind": "file",
+      "about": "The folder with the finished site in it (its built output, ready to serve)."
+    },
+    {
+      "name": "cloudflare_project",
+      "required": true,
+      "kind": "target",
+      "about": "The name of the site’s project on Cloudflare (Pages or Workers)."
+    },
+    {
+      "name": "key_name",
+      "required": true,
+      "kind": "secret",
+      "about": "The name the Cloudflare key is saved under in Evani.App’s keys, never the key itself."
+    },
+    {
+      "name": "address",
+      "required": false,
+      "kind": "target",
+      "about": "The address people open, when the site has its own; otherwise the project’s own Cloudflare address."
+    },
+    {
+      "name": "must_work",
+      "required": false,
+      "kind": "text",
+      "about": "What must work once it is live (a page, a form, a download), in plain words."
+    }
+  ],
+  "output": "The live address, a picture of it working, and the earlier version to go back to.",
+  "start": "check",
+  "nodes": [
+    {
+      "id": "check",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Check the site first",
+        "says": "Open the finished site in a hidden window and look at it at a laptop, a half window and a wide screen."
+      },
+      "payload": {
+        "instructions": "Open the site_folder in a hidden preview with html_preview (open, then capture) and look at the pages at about 700, 1280 and 2560 px wide: nothing overlapping, cut off or squeezed. Click through what must_work names. Keep the preview pictures: they are the owner’s preview before anything goes live.",
+        "commands": [
+          "html_preview: action open, path <site_folder>/index.html, the assets it needs"
+        ],
+        "refs": [
+          "TOOL-14 (a preview before any publish)",
+          "OWN-06 (every width)",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You MUST NOT upload a site you have not looked at, because the owner gets a preview before anything goes live.",
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If the preview is blank, the page probably loads files from outside the folder: list them in assets, or build the site again so its files sit inside site_folder."
+      }
+    },
+    {
+      "id": "key",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Get the saved key",
+        "says": "Find the saved Cloudflare key by its name and ask to use it."
+      },
+      "payload": {
+        "instructions": "Call key_list to see that key_name is saved, then key_get with key_name and a one-line reason (“to put <cloudflare_project> live on Cloudflare”). Use it only as an environment variable of the upload command’s own child process; never print it, write it to a file or put it in a message.",
+        "commands": [
+          "key_list",
+          "key_get: name <key_name>, reason \"to put the site live on Cloudflare\""
+        ],
+        "refs": [
+          "ASK-09",
+          "ASK-10",
+          "SAFE-09"
+        ],
+        "constraints": [
+          "You MUST NOT print, log or commit the key, because a leaked key lets anyone change the site."
+        ],
+        "troubleshooting": "If key_get answers “Not now”, stop here and report that the upload waits for the key; nothing has changed on Cloudflare."
+      }
+    },
+    {
+      "id": "live",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is a site already live there?",
+        "says": "Is there a public version of this site at that address now?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes, it is live"
+        },
+        {
+          "key": "no",
+          "label": "No, it is new"
+        }
+      ],
+      "payload": {
+        "instructions": "Open the address (or the project’s own Cloudflare address) with browser_page, and list the project’s deployments. Yes when a public version is served now; no when the project or address is new.",
+        "commands": [
+          "npx wrangler pages deployment list --project-name <cloudflare_project>"
+        ]
+      }
+    },
+    {
+      "id": "go-live",
+      "kind": "step",
+      "type": "release",
+      "handover": "deploy",
+      "front": {
+        "title": "Ask, then put it live",
+        "says": "Ask the owner before the live site is replaced, then upload the new version."
+      },
+      "payload": {
+        "instructions": "Replacing a site that is live and public needs the owner’s yes (OWN-03, SAFE-01): raise one ask_user card, “Allow putting the new version of <address> live?”, with the preview pictures from the first step. The owner’s yes is asked with that rule’s usual card (ask_user, or the tool’s own card); the workflow itself grants nothing, and a No ends this part with nothing done. On Yes, note the current deployment (the way back), then upload the site_folder to the cloudflare_project with the key named in key_name.",
+        "commands": [
+          "npx wrangler pages deploy <site_folder> --project-name <cloudflare_project>"
+        ],
+        "refs": [
+          "OWN-03 (ask before replacing live public material)",
+          "SAFE-01",
+          "ASK-02",
+          "TOOL-14"
+        ],
+        "constraints": [
+          "You MUST note the deployment that was live before, so it can be put back."
+        ]
+      }
+    },
+    {
+      "id": "upload",
+      "kind": "step",
+      "type": "release",
+      "front": {
+        "title": "Upload the new site",
+        "says": "Put the new site on Cloudflare at its own address."
+      },
+      "payload": {
+        "instructions": "A new site replaces nothing that is live, so the owner’s guide needs no card for it (OWN-03). Upload the site_folder to the cloudflare_project with the key named in key_name, and note the address Cloudflare gives it.",
+        "commands": [
+          "npx wrangler pages deploy <site_folder> --project-name <cloudflare_project>"
+        ],
+        "refs": [
+          "OWN-03",
+          "SAFE-09"
+        ],
+        "constraints": [
+          "You MUST use the inputs this run was started with, because a certified workflow names no site, account or project of its own."
+        ]
+      }
+    },
+    {
+      "id": "works",
+      "kind": "decision",
+      "type": "test",
+      "front": {
+        "title": "Does it work?",
+        "says": "Does the live address show the new version, working?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, go back"
+        }
+      ],
+      "payload": {
+        "instructions": "Open the address with browser_page in a hidden window, read browser_logs for errors, and check what must_work names. Yes when it matches the preview and nothing fails; no otherwise."
+      }
+    },
+    {
+      "id": "back",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Go back to the version before",
+        "says": "Put the earlier version back if there was one, and say what went wrong."
+      },
+      "payload": {
+        "instructions": "If a version was live before, roll the cloudflare_project back to the deployment you noted (in the Cloudflare dashboard, or the rollback command for Workers), then open the address again to see it restored. If the site was new, leave it as it is and report what is broken: taking it down is the owner’s call.",
+        "commands": [
+          "npx wrangler rollback (Workers), or the deployment’s Rollback in the Cloudflare dashboard (Pages)"
+        ],
+        "refs": [
+          "SAFE-01"
+        ],
+        "constraints": [
+          "You MUST NOT delete the Cloudflare project, because that removes the site and its history."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Live and working",
+        "says": "The site is live and works."
+      },
+      "payload": {
+        "instructions": "Report the live address, a picture of it working and the deployment to go back to."
+      }
+    },
+    {
+      "id": "undone",
+      "kind": "end",
+      "front": {
+        "title": "Back as it was",
+        "says": "The earlier version is live again, or the new site waits for a fix."
+      },
+      "payload": {
+        "instructions": "Report what went wrong, what is live now, and the smallest fix. Next workflow when the cause is unclear: find-the-cause."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "check",
+      "to": "key"
+    },
+    {
+      "from": "key",
+      "to": "live"
+    },
+    {
+      "from": "live",
+      "to": "go-live",
+      "outcome": "yes"
+    },
+    {
+      "from": "live",
+      "to": "upload",
+      "outcome": "no"
+    },
+    {
+      "from": "go-live",
+      "to": "works"
+    },
+    {
+      "from": "upload",
+      "to": "works"
+    },
+    {
+      "from": "works",
+      "to": "done",
+      "outcome": "yes"
+    },
+    {
+      "from": "works",
+      "to": "back",
+      "outcome": "no"
+    },
+    {
+      "from": "back",
+      "to": "undone"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

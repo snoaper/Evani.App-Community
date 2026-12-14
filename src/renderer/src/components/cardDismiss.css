@@ -1,0 +1,174 @@
+/* Dismiss on every card (CardDismiss.tsx, src/shared/cardDismiss.ts): inside the card's own box, top right, sized to
+   fit, never over the card's own words or buttons at any width (1280 px, a 700 px half window, 2560 px, a phone).
+   The owner, 2026-11-18: "the dismiss needs to be inside the box". */
+.card-dismiss-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  --card-dismiss-room: 84px; /* the corner kept clear for a card with no head line */
+}
+
+/* In a card's head line: the last thing on it, at the right (whatever its place in the markup). */
+.card-dismiss-slot {
+  order: 99;
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 60%;
+}
+/* In a block of words with no head line (a guide, a reminder): it floats right and the
+   words wrap around it. */
+.card-dismiss-slot.float {
+  float: right;
+  margin: 0 0 4px 10px;
+}
+/* The block beside it narrows instead of running under it (its own Reply button included). */
+.card-dismiss-slot.float + * {
+  display: flow-root;
+}
+/* A guide (blocks of words, each with its own Reply at its right edge): Dismiss in the top-right corner on a short
+   line of its own, so neither the words nor a Reply run under it. */
+.chat-guide:has(> .card-dismiss-slot) {
+  position: relative;
+  padding-top: 28px;
+}
+.chat-guide > .card-dismiss-slot.float {
+  position: absolute;
+  top: 0;
+  right: 0;
+  float: none;
+  margin: 0;
+}
+/* An Allow card is a row of words and buttons: Dismiss gets a short line of its own at the top, right-aligned. */
+.permission:has(> .card-dismiss-slot) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.permission > .card-dismiss-slot {
+  order: -1;
+  flex: 1 0 100%;
+  max-width: none;
+  justify-content: flex-end;
+  margin: -6px -6px 0 0;
+}
+/* Head lines that weren't a row before: a row now, the slot at its right end. */
+.queue-skipped-head:has(> .card-dismiss-slot) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+/* A head line that wraps on a narrow window: Dismiss stays in its top-right corner, that side kept clear. */
+.finished-stack-head:has(> .card-dismiss-slot) {
+  position: relative;
+  padding-right: 90px;
+}
+.finished-stack-head > .card-dismiss-slot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  margin: 0;
+}
+/* A Root cause card's head is a column: the slot sits in the card's top-right corner, beside its short badge. */
+.root-cause:has(> .rc-head > .card-dismiss-slot) {
+  position: relative;
+}
+.rc-head > .card-dismiss-slot {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+}
+/* A folded card's one line: the line, then Dismiss, in the card's own box. */
+.pa-closed-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pa-closed-line > .pa-closed-row {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.pa-closed-line > .card-dismiss-slot {
+  margin: -2px -4px -2px 0;
+}
+
+/* A card with no head line: its top-right corner, inside the card, with that corner kept clear. */
+.card-dismiss-corner {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+}
+.card-dismiss-wrap[data-dismiss='corner'] > :first-child {
+  padding-right: max(var(--card-dismiss-room), 12px);
+  min-height: 34px;
+  box-sizing: border-box;
+}
+
+.card-dismiss-error {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--danger, var(--c-c0392b));
+}
+.card-dismiss {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 24px;
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.card-dismiss:hover,
+.card-dismiss:focus-visible {
+  color: var(--text, inherit);
+  border-color: var(--border-strong, var(--border));
+  background: var(--bg-raised);
+}
+.card-dismiss:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* A finger-sized target on the paired phone (360 to 430 px wide screens) */
+@media (pointer: coarse) {
+  .card-dismiss {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .card-dismiss-wrap {
+    --card-dismiss-room: 104px;
+  }
+}
+
+/* Inside a chat the corner Dismiss is the one Dismiss: a card's own plain Dismiss button (still there on the Needs you
+   list, the sidebar and the phone's Needs you page, which have no wrap) is not shown twice. */
+.card-dismiss-wrap .card-inline-dismiss,
+.card-dismiss-wrap .pa-dismiss {
+  display: none;
+}

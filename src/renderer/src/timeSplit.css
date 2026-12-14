@@ -1,0 +1,470 @@
+/* "Where time goes" (WhereTimeGoes.tsx). The part colours are a categorical palette checked for
+   colour-blind separation on the light and the dark surface (dataviz validator, 2026-10-16); "other"
+   is the neutral grey. Each part always has a text label next to it. Sticker Shop is light underneath. */
+
+/* AI working is the one vivid violet; the parts that use no AI are muted tones (slate, sage, sand,
+   dusty rose, grey) that read as one calm group. */
+:root {
+  --ts-model: #9b7bff;
+  --ts-tools: #6f93a8;
+  --ts-you: #78a88c;
+  --ts-app: #b39d6c;
+  --ts-workers: #a98d9e;
+  --ts-other: #8a8883;
+  --ts-gap: rgba(137, 135, 129, 0.25);
+}
+:root[data-theme='light'] {
+  --ts-model: #6a3de0;
+  --ts-tools: #6a8ca1;
+  --ts-you: #5f9878;
+  --ts-app: #a88f58;
+  --ts-workers: #a07c92;
+  --ts-other: #9a9893;
+}
+
+.ts-model {
+  background: var(--ts-model);
+}
+.ts-tools {
+  background: var(--ts-tools);
+}
+.ts-you {
+  background: var(--ts-you);
+}
+.ts-app {
+  background: var(--ts-app);
+}
+.ts-workers {
+  background: var(--ts-workers);
+}
+.ts-other {
+  background: var(--ts-other);
+}
+/* Waiting (a long quiet stretch inside "other"): the same neutral grey, striped, so it reads as part
+   of the same calm group without a new colour. */
+.ts-waiting {
+  background: repeating-linear-gradient(135deg, var(--ts-other) 0 3px, transparent 3px 5px);
+  box-shadow: inset 0 0 0 1px var(--ts-other);
+}
+
+/* A thin stacked bar: segments with a 2px gap, rounded ends. */
+.ts-bar {
+  display: inline-flex;
+  gap: 2px;
+  width: 100%;
+  min-width: 40px;
+  border-radius: 4px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.ts-seg {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+}
+
+/* The line on a thread. */
+.ts-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 1px 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: left;
+}
+.ts-line .ts-bar {
+  width: 56px;
+  flex: none;
+}
+.ts-line-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-line:hover .ts-line-text {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* The timeline. */
+.ts-modal {
+  width: min(860px, 94vw);
+  max-height: 86vh;
+  overflow: auto;
+  position: relative;
+}
+.ts-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ts-modal-head h2 {
+  margin: 0;
+}
+.ts-modal-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.ts-summary {
+  margin: 10px 0 6px;
+  font-size: 13px;
+}
+.ts-modal-two {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 1.3fr;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.ts-facts {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ts-job {
+  margin-top: 12px;
+}
+.ts-job h3 {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.ts-fall {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ts-lane {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.ts-lane-name {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ts-lane-track {
+  position: relative;
+  height: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ts-mark {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 3px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--bg-raised);
+  cursor: default;
+}
+.ts-mark:hover {
+  filter: brightness(1.15);
+  z-index: 1;
+}
+.ts-mark:focus-visible,
+.ts-day:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  z-index: 2;
+}
+/* Waits that ended with no answer, and steps sent to the background: a texture, not colour alone. */
+.ts-noanswer,
+.ts-bg {
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--c-255-255-255-280) 3px 5px);
+}
+.ts-gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--ts-gap) 0 4px, transparent 4px 8px);
+}
+.ts-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-left: 158px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ts-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 360px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 4px 14px var(--c-0-0-0-250);
+}
+
+/* The legend doubles as the table view. */
+.ts-legend,
+.ts-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  width: 100%;
+}
+.ts-legend td,
+.ts-table td,
+.ts-table th {
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: normal;
+}
+.ts-table th {
+  color: var(--muted);
+}
+.ts-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ts-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.ts-cell-bar {
+  width: 40%;
+}
+.ts-cell-bar .ts-bar {
+  width: 100%;
+}
+
+/* The 7/30-day page (in the Costs tab). */
+.ts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.ts-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+.ts-page-head > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ts-page-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ts-page-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ts-range {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+}
+.ts-range button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ts-range button.ts-range-on {
+  background: var(--bg-raised);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ts-model);
+}
+.ts-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ts-tiles > *,
+.ts-two > * {
+  min-width: 0;
+}
+.ts-tile {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+}
+.ts-tile strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ts-tile-label {
+  color: var(--muted);
+}
+.ts-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.ts-section h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-section > .ts-bar {
+  margin-bottom: 8px;
+}
+.ts-sinks {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.ts-sinks li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ts-sinks li > span:first-child {
+  margin-right: 8px;
+}
+.ts-sinks li > .ts-num {
+  display: block;
+  text-align: left !important;
+  color: var(--muted);
+}
+.ts-days-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 110px;
+  border-bottom: 1px solid var(--border);
+}
+.ts-day {
+  flex: 1;
+  min-width: 4px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  cursor: default;
+}
+/* A day with no work: a faint tick on the baseline, so the empty slots read as part of the scale. */
+.ts-day.empty::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--border);
+  opacity: 0.7;
+}
+.ts-day.hover {
+  background: var(--c-127-127-127-150);
+  border-radius: 4px 4px 0 0;
+}
+.ts-day-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  min-height: 2px;
+}
+.ts-dseg {
+  display: block;
+  min-height: 1px;
+}
+.ts-days-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.ts-days-tip {
+  margin: 4px 0 0;
+  font-size: 12px;
+  min-height: 1.4em;
+}
+.ts-note {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.ts-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 0;
+}
+.ts-foot {
+  font-size: 11.5px;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .ts-modal-two {
+    grid-template-columns: 1fr;
+  }
+  .ts-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The two groups in the legend. */
+.ts-group td {
+  padding-top: 8px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+.ts-group .ts-num {
+  font-weight: 600;
+}
+.ts-group-ai td:first-child {
+  color: var(--ts-model);
+}
+.ts-group-no td:first-child {
+  color: var(--muted);
+}
+.ts-legend .ts-indent td:first-child {
+  padding-left: 10px;
+}
+.ts-ai-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.ts-tile.ts-tile-ai {
+  border-color: var(--ts-model);
+}
+.ts-tile-pair > span:first-child strong {
+  color: var(--ts-model);
+}
+.ts-tile-wide {
+  grid-column: span 2;
+}
+.ts-tile-pair {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.ts-tile-pair > span {
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,132 @@
+/* A size container so the hover box below can be capped to the list's width (100cqw): a narrow
+   Threads column scrolls sideways and clips anything wider. */
+.prompt-group { padding: 12px 0; border-bottom: 1px solid var(--border); min-width: 0; container-type: inline-size; }
+.prompt-group.clickable { cursor: pointer; }
+.prompt-group.clickable:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+/* Outside the card (the list has 16px either side): drawn inside, it covered each line's first letter. */
+.prompt-group.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prompt-group.clickable:has(.prompt-group-children:hover, .prompt-group-content:hover, .prompt-group-dialog:hover) { background: transparent; }
+.prompt-group.clickable:has(.prompt-group-children:hover, .prompt-group-content:hover) { cursor: default; }
+.prompt-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.prompt-group-toggle { flex: none; min-width: 30px; min-height: 30px; }
+/* The lightning beside the arrow (RequestBoostSwitch.tsx): a faint outline off, the amber of the queue's notes when on. */
+.request-boost { flex: none; min-width: 30px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0.55; }
+.request-boost:hover:not(:disabled), .request-boost:focus-visible { opacity: 1; color: var(--text); }
+.request-boost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.request-boost.on { color: var(--amber); opacity: 1; }
+.request-boost:disabled { cursor: default; opacity: 0.3; }
+.request-boost svg { display: block; }
+/* The card before the lightning goes on (RequestBoostSwitch.tsx): the app's own modal, kept inside short and narrow windows. */
+.modal.boost-card { width: 440px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.modal.boost-card .boost-card-buttons { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.modal.boost-card .boost-card-buttons button { max-width: 100%; white-space: normal; }
+.prompt-group-heading { min-width: 0; flex: 1 1 220px; position: relative; }
+/* The magnifier left of a thread's title (ThreadCheckButton.tsx): dimmed for a moment after a click. */
+.thread-check { flex: none; color: var(--muted); cursor: pointer; }
+.thread-check:hover:not(:disabled) { color: var(--text); }
+.thread-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.thread-check.checking { opacity: 0.4; cursor: default; }
+.thread-check svg { display: block; }
+/* A row's title beside its magnifier: a long one ends in "…" so the magnifier always stays in view. */
+.thread-title-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prompt-group-title { color: var(--text); background: transparent; border: 0; padding: 5px 0; font: inherit; font-weight: 650; text-align: left; cursor: pointer; overflow-wrap: anywhere; white-space: normal; max-width: 100%; }
+.prompt-group-title:focus-visible, .prompt-group-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.prompt-group-title.smart { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A one-line heading shares its row with the arrow and the magnifier: it shrinks (to "…") before it wraps below them. */
+.prompt-group-heading.smart { flex: 1 1 0; min-width: 7em; }
+.pg-part + .pg-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pg-label { color: var(--muted); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.pg-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.pg-brief-title { font-weight: 650; margin-bottom: 4px; }
+.prompt-group-count { color: var(--muted); font-size: 11px; flex: none; }
+.prompt-group-original { display: none; position: absolute; top: 100%; left: 0; width: min(500px, 65vw); max-width: min(calc(100vw - 48px), calc(100cqw - 38px)); box-sizing: border-box; max-height: min(320px, 60vh); overflow: auto; overflow-wrap: anywhere; background: var(--bg-panel, var(--bg)); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 14px; z-index: 20; box-shadow: 0 4px 16px #0002; font-size: 13px; }
+.prompt-group-heading:hover .prompt-group-original, .prompt-group-title:focus-visible + .prompt-group-original { display: block; }
+.prompt-group-progress { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 5px 0 5px 38px; color: var(--muted); font-size: 12px; }
+/* Research / QQ switch on a running task (PromptGroupRow.tsx FlagSwitch): reads like the plain stage
+   text, with an underline that says it can be clicked; disabled once on. */
+.prompt-group-progress .pg-flag-switch { font: inherit; font-size: 12px; color: inherit; padding: 0 2px; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.prompt-group-progress .pg-flag-switch:not(:disabled):hover { color: var(--accent, inherit); }
+.prompt-group-progress .pg-flag-switch:disabled { text-decoration: none; cursor: default; opacity: 1; }
+/* On vs off at a glance: on is bold in the accent colour, off stays muted (theme tokens, so Dark, Light and Sticker follow). */
+.prompt-group-progress .pg-stage[data-stage-state="on"] { color: var(--accent); font-weight: 600; }
+.prompt-group-progress .pg-stage[data-stage-state="off"] { color: var(--muted); font-weight: 400; }
+.pg-flag-error { color: var(--red); font-size: 12px; }
+.pg-flag-confirm { max-width: 440px; }
+.prompt-group-timeline { margin: 10px 0 6px 38px; min-width: 0; }
+.prompt-group-timeline .mplan { width: 100%; box-sizing: border-box; }
+.prompt-group.single .prompt-group-progress, .prompt-group.single .prompt-group-timeline { margin-left: 0; }
+.prompt-group-open { flex: none; }
+.prompt-group-worker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; cursor: pointer; min-width: 0; }
+/* A thread row's chips, Pause, Stop and menu (ThreadsPanel.tsx .thread-chips) are one group. In the
+   prompt list it sits right-aligned beside the row's text and drops below it, whole, when the
+   panel is narrow. The breakpoint follows this prompt's own width (.prompt-group is the container),
+   not the window. THREAD_CHIPS_BREAKPOINT = 520px: change it in the one @container rule below
+   (a container query cannot read a custom property); --thread-text-min is the least room the text keeps
+   beside the group before the group wraps early (never clipped or overlapping). */
+.thread-chips { display: contents; }
+/* A row item wrapping a control of its own (threadRowModel.ts order): no box of its own. */
+.row-item { display: contents; }
+/* A group's totals of its jobs, in its head line (PromptGroupRow.tsx). */
+.prompt-group-totals { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.prompt-group-worker > .thread-chips, .prompt-group-children > .thread > .thread-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.prompt-group-worker > .thread-chips { margin-left: auto; align-self: flex-start; }
+.prompt-group-worker { --thread-text-min: 140px; }
+.prompt-group-worker > .thread-main { flex: 1 1 var(--thread-text-min); min-width: 0; }
+@container (max-width: 520px) { /* THREAD_CHIPS_BREAKPOINT */
+  .prompt-group-worker > .thread-main { flex-basis: 100%; }
+  .prompt-group-worker > .thread-chips { margin-left: 0; align-self: auto; }
+}
+.prompt-group-worker.open .thread-sub, .prompt-group-worker.open .thread-status { white-space: normal; }
+.prompt-group-worker:focus-visible, .prompt-group-timeline:focus-visible, .prompt-group-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prompt-group-children { margin: 8px 0 0 15px; padding-left: 21px; border-left: 2px solid var(--border); }
+.prompt-group-children[hidden] { display: none; }
+.prompt-group-children > .thread { position: relative; }
+.prompt-group-children > .thread:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.prompt-group-children > .thread::before { content: ''; position: absolute; left: -21px; top: 25px; width: 17px; border-top: 2px solid var(--border); }
+/* Every row reads the same, top to bottom (owner, 2026-10-24: "we need some consistency"): title, status,
+   the timeline on a line of its own across the row's full width, the labels and buttons on a line of their
+   own (right-aligned, wrapping as one group), then the time bar. Task rows (ThreadsPanel.tsx runRow: in a
+   batch, on their own, or the one task of a request) and a batch's own head (PromptGroupRow.tsx) alike, so
+   a task's timeline never shrinks to whatever its buttons leave, and every task of a batch ends where the
+   batch's timeline ends, its % in line with the batch's. */
+.thread.thread-row, .prompt-group-worker.thread-row { display: block; }
+.thread-row > .thread-main, .thread-row > .thread-details, .thread-row > .thread-timeline { min-width: 0; }
+.thread-row > .thread-timeline .mplan { width: 100%; box-sizing: border-box; margin-top: 8px; }
+.thread.thread-row > .thread-chips, .prompt-group-worker.thread-row > .thread-chips, .prompt-group-chips {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; min-width: 0; max-width: 100%; margin: 8px 0 0;
+}
+.thread-row > .ts-line { margin-top: 6px; }
+.prompt-group-children > .thread.thread-row { padding-right: 0; }
+.prompt-group-worker.thread-row { padding-top: 0; }
+.prompt-group.multiple > .prompt-group-chips { margin-left: 38px; }
+@container (max-width: 520px) { /* THREAD_CHIPS_BREAKPOINT: a narrow list starts the line on the left */
+  .thread.thread-row > .thread-chips, .prompt-group-worker.thread-row > .thread-chips, .prompt-group-chips { justify-content: flex-start; }
+}
+@container (max-width: 600px) {
+  .prompt-group.multiple > .prompt-group-chips { margin-left: 0; }
+}
+.prompt-group-dialog { color: var(--text); background: var(--bg-panel, var(--bg)); border: 2px solid var(--border); border-radius: 12px; width: min(620px, calc(100vw - 32px)); max-height: 80vh; padding: 24px; }
+.prompt-group-dialog::backdrop { background: #21143866; }
+.prompt-group-dialog h2 { overflow-wrap: anywhere; }
+.prompt-group-dialog .pg-text { line-height: 1.6; margin-bottom: 8px; }
+/* The prompt's own width (it is the size container), not the window's: the Threads side can be narrow
+   in a wide window when the chat beside it is wide. */
+@container (max-width: 600px) {
+  .prompt-group-head { flex-wrap: wrap; }
+  .prompt-group-timeline, .prompt-group-progress { margin-left: 0; }
+  .prompt-group-children { margin-left: 8px; padding-left: 12px; }
+  .prompt-group-children > .thread::before { left: -12px; width: 10px; }
+  .prompt-group-children .thread-main { min-width: 0; }
+  .prompt-group-children > .thread { flex-wrap: wrap; padding-left: 10px; }
+  .prompt-group-children > .thread > .thread-main { flex-basis: 100%; }
+}
+
+/* A capped review with problems left (PromptGroupRow.tsx, src/shared/cappedReview.ts): one line on the row, cut off
+   with "…" (its tooltip has it all); the problems themselves are listed inside the thread. */
+.prompt-group-pending .thread-status.thread-pending-reason.prompt-qq-capped-line {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

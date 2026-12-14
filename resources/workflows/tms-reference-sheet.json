@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "id": "tms-reference-sheet",
+  "title": "Make a TMS reference sheet",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Make the picture an object is built from, with the TMS parts template every time: first the art style, then the template, then the request.",
+  "needs": [
+    {
+      "name": "object",
+      "required": true,
+      "kind": "text",
+      "about": "The object, in a sentence."
+    },
+    {
+      "name": "art_style",
+      "required": true,
+      "kind": "text",
+      "about": "Its art style."
+    },
+    {
+      "name": "parts",
+      "required": true,
+      "kind": "text",
+      "about": "Its 6 to 10 main parts, numbered."
+    },
+    {
+      "name": "save_to",
+      "required": true,
+      "kind": "file",
+      "about": "Where to save the sheet."
+    }
+  ],
+  "output": "An accepted sheet, the whole object from the front, side and top plus a numbered panel of its main parts, and which way it was made; or one plain line that there is no TMS sheet.",
+  "start": "prepare",
+  "nodes": [
+    {
+      "id": "prepare",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Prepare the request",
+        "says": "Read the template and get the style, the template and the request ready."
+      },
+      "payload": {
+        "instructions": "Load the evani-tms skill and read its reference-sheet-template.md (the layout, the order and what is accepted). Get three things ready, in this order: the art_style alone; the template picture reference-sheet-template.png; the request with the object and its numbered parts, saying every view and part panel shows the same parts.",
+        "refs": [
+          "evani-tms (skill): reference-sheet-template.md, reference-sheet-template.png"
+        ],
+        "constraints": [
+          "You MUST give the style first, then the template, then the request, because that is the order the template needs."
+        ]
+      }
+    },
+    {
+      "id": "sheet-maker",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make the sheet",
+        "says": "Make the sheet with OpenAI first, then Google, then Claude drawing it."
+      },
+      "payload": {
+        "instructions": "In the TMS skill’s order: (TOOL-33) 1) generate_image, the signed-in ChatGPT picture tool (a Codex worker: codex:image_generation); 2) if it is not available, browser_make_image, Google’s AI Mode in a hidden tab of the Browser tab (give it the style, the template picture, the request and save_to: one call does the three turns and saves the full-size picture; TOOL-34); 3) if that is not available, draw the sheet yourself. Not available means it can’t make a picture now, never a matter of taste. Each time give the style, then the template, then the request, and save it to save_to.",
+        "refs": [
+          "evani-tms (skill): who makes the sheet",
+          "TOOL-24",
+          "TOOL-33",
+          "TOOL-34"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "ChatGPT’s picture tool declines parts breakdowns of weapons, even game props: that counts as not available, so take the next maker."
+      }
+    },
+    {
+      "id": "made",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Was a sheet made?",
+        "says": "Did one of the makers make a sheet?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "none",
+          "label": "None available"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when a picture was saved; no when none of the three was available."
+      }
+    },
+    {
+      "id": "accept",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Does it pass the template?",
+        "says": "Does the sheet pass the template’s checks?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, try again"
+        }
+      ],
+      "payload": {
+        "instructions": "Read the sheet against the template: the whole views, the numbered parts panel with each part’s three views, the parts matching the whole views, no placeholder left. Yes when all pass."
+      }
+    },
+    {
+      "id": "retry",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Try once more",
+        "says": "Make it again with what was wrong, or build it from one 3D model."
+      },
+      "payload": {
+        "instructions": "Make it once more with the same maker, saying what was wrong, or use the 3D-model route: render the whole views and each part from one model. After the third round, keep the best and say what still fails.",
+        "refs": [
+          "evani-tms (skill)"
+        ],
+        "constraints": [
+          "You SHOULD retry at most once with words, because the 3D route is more reliable after that."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Sheet accepted",
+        "says": "The sheet is accepted."
+      },
+      "payload": {
+        "instructions": "Report the sheet’s place and which maker made it. Next workflow: build-object-tms with this sheet as its reference input."
+      }
+    },
+    {
+      "id": "no-tms",
+      "kind": "end",
+      "front": {
+        "title": "No TMS sheet",
+        "says": "No maker was available: the work carries on without TMS."
+      },
+      "payload": {
+        "instructions": "Say in one plain line that there is no TMS sheet and the work carries on without it, and why."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "prepare",
+      "to": "sheet-maker"
+    },
+    {
+      "from": "sheet-maker",
+      "to": "made"
+    },
+    {
+      "from": "made",
+      "to": "accept",
+      "outcome": "yes"
+    },
+    {
+      "from": "made",
+      "to": "no-tms",
+      "outcome": "none"
+    },
+    {
+      "from": "accept",
+      "to": "done",
+      "outcome": "yes"
+    },
+    {
+      "from": "accept",
+      "to": "retry",
+      "outcome": "no"
+    },
+    {
+      "from": "retry",
+      "to": "accept"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

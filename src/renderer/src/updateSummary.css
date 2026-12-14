@@ -1,0 +1,371 @@
+/* "What's in this update" (components/UpdateSummaryPanel.tsx) and the
+   two-column Restart & update dialog (components/RestartDialog.tsx). */
+
+.modal.restart-wide {
+  width: min(940px, calc(100vw - 32px));
+  max-height: calc(100% - 48px);
+  overflow: auto;
+}
+.restart-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.restart-columns > .restart-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* Only the window changed: "Update without pausing" first (RestartDialog.tsx). */
+.restart-columns .live-option {
+  border: 1px solid var(--accent, var(--border));
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.restart-columns .live-option p {
+  margin: 0;
+}
+/* Narrow windows: one column, the update list under the rest. */
+@media (max-width: 820px) {
+  .restart-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.update-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.restart-columns .update-summary {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.update-summary h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.update-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-warning {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--c-3a3220);
+  color: var(--c-ead9a6);
+  border: 1px solid var(--c-5a4a28);
+}
+/* The two-PC sync's one line: this version goes to GitHub before the restart (UpdateSummaryPanel). */
+.update-github {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--c-5a4a28);
+}
+.update-github.wait {
+  background: var(--c-3a3220);
+  color: var(--c-ead9a6);
+}
+.update-github.error {
+  background: var(--c-3a2320);
+  color: var(--c-f2b2a6);
+}
+.update-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.update-unsaved-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+  margin-top: 4px;
+}
+.update-bullets.unsaved {
+  color: var(--muted);
+}
+
+/* Settings › Updates */
+.update-settings .update-summary {
+  margin-top: 4px;
+}
+
+/* Settings › Recover (RecoverSettings.tsx) */
+.recover-settings > p {
+  margin: 0 0 6px;
+}
+/* Greyed out, but still readable in the light looks (the reason sits under it). */
+.recover-settings button:disabled {
+  opacity: 0.65;
+}
+.recover-settings .recover-confirm {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 4px;
+  max-width: 560px;
+}
+.recover-confirm p {
+  margin: 0 0 6px;
+}
+.recover-confirm ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.recover-confirm li + li {
+  margin-top: 3px;
+}
+.recover-confirm .pause-progress {
+  margin-bottom: 8px;
+}
+
+/* The "Updated to …" notice after a restart, with the bullets. */
+.update-notice.with-bullets {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: min(560px, calc(100% - 32px));
+}
+.update-notice.with-bullets .notice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-notice .update-bullets {
+  font-size: 12px;
+}
+.update-notice .update-unsaved-label {
+  color: inherit;
+  opacity: 0.8;
+}
+.update-notice .update-bullets.unsaved {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* "Don't worry, your work keeps going" (RestartDialog.tsx KeepsGoingPanel): the helpers that carry on through the
+   restart, above the rest of the window. Sized by its own width: rows shorten with "…" and a tooltip. */
+.keeps-going {
+  container-type: inline-size;
+  border: 1px solid var(--green, var(--accent));
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  background: color-mix(in srgb, var(--green, var(--accent)) 8%, transparent);
+}
+.keeps-going h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.keeps-going p {
+  margin: 0;
+}
+.keeps-going-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* No scroll box of its own: at most a few rows and "+N more" (restartKeepsGoing.ts shownKept). A capped scroll
+     list is drawn as a separate layer, which came apart as Evani.App closed for an update (2026-11-02). */
+}
+.keeps-going-list li.keeps-going-more {
+  display: block;
+}
+.keeps-going-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  min-width: 0;
+}
+.keeps-going-state {
+  color: var(--green, var(--accent));
+  white-space: nowrap;
+}
+.keeps-going-state::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: currentColor;
+  vertical-align: 1px;
+}
+@container (max-width: 420px) {
+  .keeps-going-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .keeps-going-project {
+    display: none;
+  }
+}
+:root[data-skin='sticker'] .keeps-going {
+  border: 2.5px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  background: var(--stk-lime, var(--stk-card));
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .keeps-going-state {
+  color: var(--stk-ink);
+}
+
+/* The building view with the "Save to GitHub" steps: wide enough for each step's line beside it, and never taller
+   than the window (a 13-inch laptop at 150% in Sticker). */
+.modal.ship-staging {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+/* "Save to GitHub, then restart & update" (ShipSteps.tsx): the step list, each step ticking off as it finishes. Sized
+   by its own width: a step's line goes under its label in a narrow window and shortens with "…" and a tooltip. */
+.ship-steps {
+  container-type: inline-size;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+.ship-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ship-step {
+  display: grid;
+  grid-template-columns: 18px minmax(0, max-content) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  min-width: 0;
+}
+.ship-mark {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  opacity: 0.55;
+}
+.ship-mark .pause-spinner {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+.ship-running .ship-mark {
+  border-color: transparent;
+  opacity: 1;
+}
+.ship-done .ship-mark {
+  opacity: 1;
+  color: var(--green, var(--accent));
+}
+.ship-failed .ship-mark,
+.ship-failed .ship-label {
+  opacity: 1;
+  color: var(--red, var(--c-e02e2a));
+}
+.ship-waiting .ship-mark {
+  opacity: 1;
+  color: var(--amber, var(--c-d9b45a));
+}
+.ship-pending .ship-label,
+.ship-skipped .ship-label {
+  opacity: 0.6;
+}
+.ship-running .ship-label,
+.ship-failed .ship-label {
+  font-weight: 600;
+}
+.ship-line {
+  font-size: 12px;
+  min-width: 0;
+}
+.ship-failed .ship-line {
+  white-space: normal;
+  opacity: 1;
+}
+@container (max-width: 480px) {
+  .ship-step {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .ship-line {
+    grid-column: 2;
+  }
+}
+.ship-loose {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ship-loose details summary {
+  cursor: pointer;
+  width: max-content;
+}
+.ship-loose-list {
+  margin: 4px 0 0;
+  padding: 0 0 0 18px;
+  max-height: 140px;
+  overflow: auto;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+:root[data-skin='sticker'] .ship-mark {
+  border-width: 2px;
+  border-color: var(--stk-ink);
+  opacity: 1;
+}
+:root[data-skin='sticker'] .ship-done .ship-mark {
+  background: var(--stk-lime, var(--green));
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .ship-failed .ship-mark {
+  background: var(--red, var(--c-e02e2a));
+  color: var(--c-ffffff);
+}
+
+/* "Couldn't read the changes: … Retry" (UpdateSummaryPanel.tsx): the reason wraps, Retry stays on the line's end. */
+.update-retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.update-retry > span {
+  min-width: 0;
+}

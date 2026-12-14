@@ -1,0 +1,724 @@
+/* Claude accounts: badges, the chat header's account switcher, the failover
+   banner, Settings > Accounts and the per-account usage meter. */
+
+.account-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  flex-shrink: 0;
+  line-height: 16px;
+}
+.account-badge.other,
+.account-pill.other {
+  color: var(--c-8fb6e8);
+  border-color: var(--c-34485f);
+}
+
+/* Chat header */
+.account-control {
+  position: relative;
+}
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 2px 9px;
+}
+.account-button .account-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.account-button.other .account-dot {
+  background: var(--c-6c9fdf);
+}
+.account-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  width: 320px;
+  max-height: min(75vh, 680px);
+  overflow-y: auto;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-400);
+}
+.account-menu-title {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 4px 6px;
+}
+.account-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 6px 8px;
+  white-space: normal;
+}
+.account-option.current {
+  opacity: 0.7;
+  cursor: default;
+}
+/* Every account, Claude and OpenAI: its name with a small provider badge; one that can't be chosen now greyed, with why. */
+.account-option-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-option-name .provider-badge {
+  font-size: 9px;
+  padding: 2px 5px;
+}
+.account-option.unavailable {
+  opacity: 0.5;
+  cursor: default;
+}
+/* The header button when the workers run on an OpenAI account: "+ S3O workers". */
+.account-button .account-workers {
+  font-size: 10px;
+  color: var(--muted);
+}
+/* The chat box's model line: the Codex model the project's OpenAI workers use. */
+.worker-model-label {
+  white-space: nowrap;
+}
+.account-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px;
+}
+.account-confirm p {
+  margin: 0 0 4px;
+}
+.account-confirm button {
+  white-space: normal;
+  text-align: left;
+}
+.account-force {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 12px;
+}
+/* "Move as soon as it's free" waiting: "Moving to #3 Claude · Cancel" by the account button. */
+.account-control:has(> .account-pending) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px dashed var(--accent);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.account-pending.failed {
+  border-color: var(--red);
+  color: var(--red);
+}
+.account-pending .text-button {
+  font-size: 10px;
+  padding: 0 2px;
+}
+/* What moves: the orchestrator and its workers, the orchestrator only, or the workers only. */
+.account-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+}
+.account-scope-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.account-scope-option.current {
+  border-color: var(--accent);
+}
+.account-scope-option input {
+  margin: 0;
+}
+
+/* Failover suggestion above the chat */
+.account-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2e2717);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.account-suggestion-text {
+  flex: 1;
+  min-width: 180px;
+}
+.account-suggestion-error {
+  width: 100%;
+}
+
+/* Settings > Accounts */
+.accounts-panel {
+  display: flex;
+  flex-direction: column;
+}
+.account-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-panel);
+}
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account-name {
+  cursor: text;
+}
+.account-rename {
+  width: 180px;
+}
+.account-status {
+  font-size: 11px;
+  color: var(--muted);
+}
+.account-status.good {
+  color: var(--green);
+}
+.account-status.bad {
+  color: var(--red);
+}
+.account-status.warn {
+  color: var(--amber);
+}
+.account-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0;
+  max-width: 360px;
+}
+.account-login {
+  border-left: 3px solid var(--amber);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.account-login.done {
+  border-left-color: var(--green);
+}
+.account-login.failed {
+  border-left-color: var(--red);
+}
+.account-login p {
+  margin: 0;
+}
+.account-code {
+  flex: 1;
+  min-width: 200px;
+}
+.account-add {
+  display: flex;
+  gap: 6px;
+}
+.account-add input {
+  flex: 1;
+}
+.accounts-subhead {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.account-threshold {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+}
+.account-threshold input {
+  width: 64px;
+}
+
+/* The usage meter with more than one account */
+.usage-account {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.usage-account .account-badge {
+  font-size: 9px;
+}
+
+/* Automatic: the "Run this project on" menu's one-entry-per-provider note (AccountControl.tsx) */
+.account-bundle-note {
+  margin: 0 8px 4px;
+  max-width: 300px;
+  line-height: 1.35;
+}
+
+/* Grouped by provider (UsageMeter.tsx AccountsUsageMeter): a heading, the combined week,
+   then each account with one line per window: label | bar | % | time to its reset. */
+.usage-group {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.usage-group:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.usage-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+.usage-group-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.usage-total {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 11px;
+  color: var(--muted);
+}
+.usage-total-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--text);
+}
+.usage-total-pct {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.usage-total-note {
+  font-size: 10px;
+  line-height: 1.3;
+}
+.usage-account-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.usage-unavailable {
+  font-size: 10px;
+  padding-left: 2px;
+}
+.usage-item.compact {
+  display: grid;
+  grid-template-columns: 56px minmax(30px, 1fr) minmax(32px, auto) auto; /* 56px: "Opus week", "Fable 5h" (shared/usageRows.ts) */
+  align-items: center;
+  column-gap: 6px;
+}
+.usage-item.compact .usage-top,
+.usage-item.compact .usage-line {
+  display: contents;
+}
+.usage-item.compact .usage-top > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.usage-item.compact .usage-bar {
+  grid-column: 2;
+  grid-row: 1;
+}
+.usage-item.compact .usage-line > span {
+  grid-column: 3;
+  grid-row: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* "78% left" (OpenAI) stays on one line */
+  text-align: right;
+}
+.usage-item.compact .usage-reset {
+  grid-column: 4;
+  grid-row: 1;
+  min-width: 40px;
+  text-align: right;
+  font-size: 10px;
+}
+/* "Weekly limit reached": a short note under the used-up Session bar */
+.usage-item.compact .usage-weekly-note {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 10px;
+}
+.usage-weekly-note {
+  font-size: 10px;
+}
+@container (max-width: 190px) {
+  .usage-item.compact {
+    grid-template-columns: 56px minmax(30px, 1fr) minmax(32px, auto);
+  }
+  .usage-item.compact .usage-reset {
+    display: none;
+  }
+}
+
+/* Pinned to its account ("Keep this project on Account 2") */
+.account-badge.pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.account-pin {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.account-button .account-pin {
+  margin-left: -1px;
+}
+.account-pin-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  margin-top: 4px;
+  padding: 6px 8px 4px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* Settings > Accounts > Assigning accounts: Manual / Automatic */
+.account-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* (.account-mode in front: beats the stacked look `.modal label` gives labels in Settings) */
+.account-mode .account-mode-option {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  font-size: 13px;
+  color: var(--text);
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.account-mode-option.on {
+  border-color: var(--c-6c9fdf);
+}
+/* The plain radio, not the text-box look inputs get elsewhere. */
+.account-mode-option input[type='radio'] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.account-mode-option input[type='radio']:focus {
+  outline: none;
+}
+.account-mode-option input[type='radio']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.account-mode-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* One-off usage reset line (shared/usageReset.ts) */
+.account-reset {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  margin: 2px 0 4px;
+}
+.account-reset [data-test='use-reset-browser'] {
+  font-size: 11px;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+.account-reset .reset-pill {
+  color: var(--green);
+}
+
+/* OpenAI accounts, and the provider labels (ProviderAccounts.tsx) */
+.provider-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+  flex: none;
+}
+.provider-badge.provider-claude {
+  color: var(--c-d97757);
+}
+.provider-badge.provider-openai {
+  color: var(--c-10a37f);
+}
+/* Your own model (a local or custom model provider): neutral, not a brand colour. */
+.provider-badge.provider-custom {
+  color: var(--muted);
+}
+/* Brand colours that stay readable on a light background. */
+:root[data-theme='light'] .provider-badge.provider-claude {
+  color: #b4532f;
+}
+:root[data-theme='light'] .provider-badge.provider-openai {
+  color: #0b7d61;
+}
+.provider-picker,
+.provider-add {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-panel);
+}
+.provider-picker-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.provider-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+.provider-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  height: auto;
+  white-space: normal;
+}
+.provider-choice:hover,
+.provider-choice:focus-visible {
+  border-color: var(--c-6c9fdf);
+}
+.provider-choice-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.provider-add-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.provider-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.account-mode-option.off {
+  opacity: 0.6;
+  cursor: default;
+}
+.provider-key {
+  flex: 1;
+  font-family: var(--mono, monospace);
+}
+.untested-mark {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  border: 1px dashed var(--amber);
+  color: var(--amber);
+  white-space: nowrap;
+  flex: none;
+  cursor: help;
+}
+.provider-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* A worker's usage account on its Threads row (WorkerAccountPill) */
+.worker-account {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.worker-account-pill {
+  cursor: pointer;
+  font-family: inherit;
+  background: transparent;
+}
+.worker-account-pill.chosen {
+  border-style: solid;
+  font-weight: 600;
+}
+.worker-account-menu p {
+  margin: 4px 6px 2px;
+}
+
+/* The usage panel's Evani Cloud credits line and its small Buy credits button (CloudCreditsLine.tsx). */
+.usage-cloud {
+  margin-top: 6px;
+}
+.usage-cloud-balance {
+  color: var(--text);
+  white-space: nowrap;
+}
+.usage-cloud .cloud-credit-launcher {
+  margin-top: 4px;
+}
+.usage-cloud .cloud-credit-launcher > .ag-btn {
+  padding: 2px 10px;
+  min-height: 36px; /* was the shared 42px; about 15% thinner */
+  font-size: 12px;
+}
+
+/* The sidebar's AI Capacity line: its heading and "3/4 available"; a click opens the AI Usage & Capacity window (UsageMeter.tsx). */
+.usage-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.usage-toggle:hover {
+  color: var(--text);
+}
+.usage-folded {
+  margin-left: 4px;
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+.usage-sep {
+  color: var(--muted);
+  font-weight: 400;
+  white-space: pre;
+}
+.usage-pct.high {
+  color: var(--amber);
+}
+.usage-pct.full {
+  color: var(--red);
+}
+.usage.collapsed {
+  gap: 0;
+  padding-bottom: 2px;
+}
+
+/* Settings › Accounts, an OpenAI sign-in: Evani.App's own limit on credits for reviews and pictures (ProviderAccounts.tsx
+   CreditGuardEditor). Its words and two small number boxes wrap onto more lines in a narrow window. */
+.credit-guard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.credit-guard-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.credit-guard-input {
+  width: 10ch;
+  min-width: 8ch;
+  padding: 1px 4px;
+  font-size: 12px;
+  text-align: right;
+}
+
+/* Settings › Usage & limits › Daily credit limits (DailyCreditLimitSettings.tsx): a switch, a typed figure and today's
+   use. Wraps onto a second line in a narrow window; the figure box never shrinks below a few digits. */
+.daily-limit-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.daily-limit-input {
+  width: 10ch;
+  min-width: 8ch;
+  padding: 1px 4px;
+  text-align: right;
+}
+.daily-limit-used {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

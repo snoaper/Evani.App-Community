@@ -1,0 +1,1131 @@
+/* "Needs you" requests (components/AskUser.tsx) */
+
+/* Sidebar tags above the usage meter: oldest at the bottom, stacking upwards. */
+.ask-tags {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  overflow-y: auto;
+}
+.ask-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2a2418);
+  border-radius: 8px;
+  text-align: left;
+  font-size: 12px;
+}
+.ask-tag:hover:not(:disabled) {
+  background: var(--c-3a301c);
+}
+.ask-tag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+}
+.ask-tag.ready .ask-tag-dot {
+  background: var(--c-6cc283);
+}
+.ask-tag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-tag-where {
+  color: var(--amber);
+}
+
+/* The card in the chat */
+.ask-card {
+  border: 1px solid var(--c-5a4a26);
+  background: var(--c-2a2418);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: box-shadow 0.3s;
+}
+.ask-card.answered,
+.ask-card.dismissed {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+.ask-card.flash {
+  box-shadow: 0 0 0 2px var(--amber);
+}
+/* Reduced motion: the highlight is just on, then off (no fading), and the jump to it doesn't glide (askStore, PriorArtCard). */
+@media (prefers-reduced-motion: reduce) {
+  .ask-card {
+    transition: none;
+  }
+}
+/* A click on a tag or notice whose item is gone since (askStore.showAskNote). */
+.ask-tag-note {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ask-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--amber);
+}
+.ask-card.answered .ask-card-head,
+.ask-card.dismissed .ask-card-head {
+  color: var(--muted);
+}
+.ask-card-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c-4a3a1c);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.ask-card-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-card-state {
+  font-size: 11px;
+}
+.ask-card-question {
+  font-weight: 600;
+  font-size: 14px;
+}
+.ask-card-summary {
+  color: var(--c-cfc6b4);
+}
+.ask-card.answered .ask-card-summary,
+.ask-card.dismissed .ask-card-summary {
+  color: var(--muted);
+}
+/* "Done means checked": Not checked, and the brief's acceptance ticks */
+.ask-card-done-check {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ask-card-not-checked {
+  color: var(--amber);
+}
+.ask-card-ticks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.ask-card-ticks li {
+  display: flex;
+  gap: 6px;
+}
+.ask-card-tick {
+  flex: none;
+  width: 1em;
+}
+.ask-card-ticks li.met .ask-card-tick {
+  color: var(--green);
+}
+.ask-card-ticks li.not-met .ask-card-tick {
+  color: var(--amber);
+}
+/* Outside this job: a neutral note, never a warning. */
+.ask-card-ticks li.outside {
+  color: var(--muted, inherit);
+}
+.ask-card-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ask-card-options button {
+  white-space: normal;
+  text-align: left;
+}
+/* A question that takes several options (ask_user multi): a tick box per option, then Submit */
+.ask-card-options.multi {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ask-card-options.multi label.ask-tick-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ask-card-options.multi label.ask-tick-option.recommended {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.ask-card-options.multi label.ask-tick-option.ticked {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.ask-card-options.multi input[type='checkbox'] {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+.ask-card-options.multi .ask-tick-n {
+  font-weight: 600;
+  flex: none;
+}
+/* Question and review options: one readable row each, also in narrow chat/phone panes.
+   Scoped so permission, ready and other action cards retain their existing layout. */
+.ask-card-options.question-options {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.question-options > button,
+.ask-card-options.question-options > label.ask-tick-option {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+  text-align: left;
+}
+.question-options > .recommended {
+  background: color-mix(in srgb, var(--green) 8%, var(--bg-raised));
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.question-options.phone-options > li.recommended {
+  border-left: 2px solid var(--green);
+  background: color-mix(in srgb, var(--green) 8%, var(--bg-raised));
+  padding: 8px 12px 8px 20px;
+}
+/* A tapped option while its answer is on its way (src/shared/answerPress.ts): the tapped one shows as picked, the
+   others fade. Every option is disabled meanwhile (one answer only), which the browser dims; the picked one is
+   held at full strength. (The sticker skin's own button rules are matched in sticker.css.) */
+.ask-card-options > button.chosen:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.ask-card-options > button.chosen {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-raised));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.ask-card-options > button.faded {
+  opacity: 0.4;
+}
+/* Small corners on the card's main buttons too (Send answer, Send, Looks good...): the near-black look
+   (look.css: .app button.primary) draws every primary button as a pill. */
+.app .ask-card button.primary {
+  border-radius: 6px;
+}
+/* The card's buttons never keep a hover look after a finger lifts: touch has no hover. */
+.ask-card button {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: none) {
+  .ask-card :is(.ask-card-options, .ask-card-answer .row, .ask-card-ready-actions) > button:not(.primary):not(.chosen):hover:not(:disabled) {
+    background: var(--bg-raised);
+  }
+  .ask-card :is(.ask-card-options, .ask-card-answer .row, .ask-card-ready-actions) > button.primary:hover:not(:disabled) {
+    background: var(--accent);
+  }
+}
+.ask-option-content {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ask-option-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.ask-option-label {
+  min-width: 0;
+  flex: 1 1 16em;
+  white-space: normal;
+}
+.question-options .rec-badge {
+  flex: none;
+  margin-left: 0;
+}
+.ask-option-why {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.question-options > button:focus-visible,
+.question-options > label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ask-card-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ask-card-answer textarea {
+  resize: vertical;
+  width: 100%;
+}
+.ask-card-answer .row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ask-card-note {
+  flex: 1;
+  min-width: 0;
+}
+/* A decision card (an agent's question, a report's decision, Evani.App's own fallback card; ASK-03): a calm cream
+   card, a muted head, and the one strong yellow on its "Needs your answer" status. */
+.ask-card.decision-card.pending {
+  background: color-mix(in srgb, var(--c-2a2418) 45%, var(--bg-raised));
+  border-color: var(--border-strong, var(--border));
+}
+.ask-card.decision-card .ask-card-head {
+  color: var(--muted);
+}
+.ask-card.decision-card .ask-card-icon {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong, var(--border));
+  color: var(--muted);
+}
+.ask-card-status {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--c-181818);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+:root[data-theme='light'] .ask-card-status {
+  background: #f5c542;
+  color: #2a1d00;
+}
+/* One radio per choice; the picked row is highlighted; the recommendation is only its tag (no tint). */
+.ask-card-options.decision-options > label.ask-radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 6px;
+  background: var(--bg-raised);
+  line-height: 1.45;
+  cursor: pointer;
+}
+.ask-card-options.decision-options > label.ask-radio-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border-strong, var(--border)));
+}
+.ask-card-options.decision-options > label.ask-radio-option.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ask-card-options.decision-options input[type='radio'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+/* Quiet links: Open thread, Write your own answer. */
+.app .ask-card .link-button.ask-quiet-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration-color: transparent;
+  cursor: pointer;
+}
+.app .ask-card .link-button.ask-quiet-link:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+.ask-card-answer .row.decision-actions {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 12px;
+}
+.decision-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.decision-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+.decision-buttons > button {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* A thread ready to check: a heads-up, not a question */
+.ask-card.ready.pending {
+  border-color: var(--c-2f5a3c);
+  background: var(--c-1c2a21);
+}
+.ask-card.ready .ask-card-head {
+  color: var(--c-8fd19e);
+}
+/* A ready card's stage after its thread's name ("· try after restart"): never cut off */
+.ask-card-stage {
+  flex: none;
+  margin-left: -4px;
+  white-space: nowrap;
+}
+.ask-card-head:has(.ask-card-stage) .ask-card-who {
+  flex: 0 1 auto;
+}
+.ask-card-head .ask-card-stage + .ask-card-state {
+  margin-left: auto;
+}
+.ask-card.ready .ask-card-icon {
+  background: var(--c-24452e);
+}
+/* Its plain lines under what's different: What to check, What it means (src/shared/readyWords.ts) */
+.ask-card-ready-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.ask-card-ready-line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ask-card-ready-label {
+  flex: none;
+  min-width: 96px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-8fd19e);
+}
+.ask-card-ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ask-card-ready-actions .ask-card-note {
+  flex-basis: 100%;
+}
+/* ASK-22: an update or deploy approval's "What changes" and its before and after (CardChangeView.tsx). The viewer is the
+   chat's own (chatEmbeds.css); here it only fits the card's width. Two lines side by side; stacked in a narrow card. */
+.ask-card-change {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+.ask-card-change-line {
+  overflow-wrap: anywhere;
+}
+.ask-card-change-viewer {
+  min-width: 0;
+  max-width: 100%;
+}
+.ask-card-change-viewer .chat-embed {
+  margin: 0;
+}
+/* Before and After side by side (the owner's default), from a narrower width than the chat's own viewers: a decision
+   card is about 480 px wide. The viewer (.chat-embed) is the container this asks. */
+@container (min-width: 360px) {
+  .ask-card-change-viewer .chat-embed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Each side's caption ("Before: …") gets its own line above its Open button, so more of it reads in a narrow card;
+   still one line, shortened with "…" (its tooltip has it all). */
+.ask-card-change-viewer .embed-item-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.ask-card-change-viewer .embed-item-title {
+  flex: 1 1 100%;
+  font-weight: 600;
+}
+.ask-card-change-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+.ask-card-change-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border, var(--c-127-127-127-300));
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+@container (max-width: 380px) {
+  .ask-card-change-sides {
+    grid-template-columns: 1fr;
+  }
+}
+/* ASK-19: a decision card's "Open <document>" (CardReadingButton.tsx); a long name shortens with "…" (its title has it all). */
+.ask-card-reading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ask-card-reading .ask-reading-button {
+  max-width: 100%;
+  min-width: 0;
+}
+.ask-card-reading .ask-reading-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-card-reading .ask-reading-error {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ask-card-result {
+  font-size: 13px;
+}
+.ask-card-request-body {
+  position: relative;
+  min-width: 0;
+}
+/* A job's admin approval card (AdminJobCard.tsx): fixed words, the job's plan quoted, the code, two buttons. */
+.admin-job-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-job-words,
+.admin-job-quote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-job-quote {
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  font-style: italic;
+}
+.admin-job-steps {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-style: normal;
+}
+.admin-job-code {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.admin-job-line {
+  overflow-wrap: anywhere;
+}
+.admin-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Paid-model request card: options with estimates, balance and Approve buttons. */
+.model-use {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.model-use-options {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.model-use-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.model-use-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+.model-use-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ask-card-request-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ask-card-request-text.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+/* The unclamped copy that measures the request (CompletedRequest.tsx) lives in a box of no height that
+   clips it: a hidden but unclipped copy of a long request still counted towards the chat's scroll
+   length, leaving a big blank space below the last message. */
+.ask-card-request-probe-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ask-card-request-more {
+  display: block;
+  width: max-content;
+  margin-top: 4px;
+  border: 0;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--accent);
+  background: var(--c-1c2a21);
+  cursor: pointer;
+}
+.ask-card.answered .ask-card-request-more,
+.ask-card.dismissed .ask-card-request-more { background: var(--bg-raised); }
+.ask-card-original {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ask-card-original summary {
+  cursor: pointer;
+}
+.ask-card-original > div {
+  margin-top: 3px;
+}
+/* A report or reply excerpt, for items Evani.App raised itself (attention.ts). */
+.ask-card-original > .ask-card-context {
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+}
+/* A delivery card's full path (DeliveryCard.tsx, ASK-21): wraps anywhere, never widens the card. */
+.ask-card-original > .delivery-path {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+/* "Send to <project>" cards and project links (components/HandoffCard.tsx) */
+.handoff-quote {
+  border-left: 2px solid var(--border);
+  padding: 2px 0 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.handoff-link {
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+/* A ready card where you asked for changes: waiting on the thread again */
+.ask-card.ready.answered.changes {
+  border-color: var(--c-6a5a2a);
+}
+.ask-card-changes .row {
+  flex-wrap: wrap;
+}
+.ask-card-shot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.ask-tag.ready.changes .ask-tag-dot {
+  background: var(--c-d1b05c);
+}
+
+/* "What to check": files on this computer a card points at (components/CardFiles.tsx) */
+.card-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--c-0-0-0-180);
+}
+.card-files-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.card-files-title {
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.card-file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.card-file-row button {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.card-file-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--c-33302a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.card-file-icon.video,
+.card-file-icon.audio {
+  background: var(--c-2c3550);
+}
+.card-file-icon.image,
+.card-file-icon.model {
+  background: var(--c-2f4532);
+}
+.card-file-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.card-file-name {
+  font-size: 13px;
+}
+.card-file-player {
+  padding: 4px 0 4px 28px;
+}
+.card-file-player audio {
+  width: 100%;
+  height: 32px;
+}
+.card-file-player video {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 6px;
+  background: var(--c-000000);
+}
+.card-files-more {
+  align-self: flex-start;
+  font-size: 12px;
+}
+/* Where the card's files are now, and why an open button couldn't open (components/CardNoticeLine.tsx) */
+.card-files-note {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.card-file-gone {
+  flex-shrink: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.card-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.card-notice-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-notice-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.card-notice-actions button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+/* "Recommended": the option an agent suggests (cards, the prompt engineer's questions, EVANI AI's answers).
+   Only a mark: nothing is picked until you click. Colours come from the theme's own green. */
+.rec-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--green) 55%, transparent);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  color: var(--green);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+/* On a filled main button (black in light, white in dark) the theme green is too faint to read:
+   the badge takes the button's own text colour and keeps a green edge and tint. */
+button.primary .rec-badge {
+  color: inherit;
+  border-color: color-mix(in srgb, var(--green) 70%, currentColor);
+  background: color-mix(in srgb, var(--green) 35%, transparent);
+}
+.ask-card-options button.recommended,
+.pe-option.recommended,
+.tess-chip.recommended,
+/* Evani.App's own permission and publish cards' suggested choice (src/shared/cardSuggest.ts) */
+.permission-actions button.recommended,
+.xpost-actions button.recommended,
+.desktop-card-actions button.recommended,
+.remote-actions button.recommended,
+.ag-actions button.recommended {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.rec-why {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rec-why strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Claude's safety check stopped a message (components/SafeguardCard.tsx) */
+.ask-card.safeguard-card.pending {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg));
+}
+.ask-card.safeguard-card.pending .ask-card-head {
+  color: var(--accent);
+}
+.ask-card.safeguard-card.pending .ask-card-icon {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.safeguard-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.safeguard-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.safeguard-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Claude Code's Artifact tool wants to publish to claude.ai (components/PublishAsk.tsx) */
+.ask-card.publish.pending {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+.ask-card.publish.pending .ask-card-head {
+  color: var(--accent);
+}
+.ask-card.publish.pending .ask-card-icon {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.publish-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0;
+}
+.publish-subtitle {
+  font-size: 13px;
+}
+.publish-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.publish-facts dt {
+  color: var(--muted);
+}
+.publish-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.publish-facts dd.mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.publish-warn {
+  color: var(--red);
+}
+.publish-hold {
+  font-size: 12px;
+  color: var(--amber);
+  border-left: 2px solid var(--amber);
+  padding: 2px 0 2px 10px;
+}
+.publish-hold ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--text);
+}
+/* The Evani.dev tab's Publish button: the game build's lines (shared/evaniPlatform.ts evaniGameBuildLines). */
+.evani-build {
+  font-size: 12px;
+  border-left: 2px solid var(--green, var(--c-3fb950));
+  padding: 2px 0 2px 10px;
+}
+.evani-build.blocked {
+  border-left-color: var(--red, var(--c-f85149));
+}
+.evani-build ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.evani-build li.warn {
+  color: var(--amber);
+}
+.evani-build li.block {
+  color: var(--red, var(--c-f85149));
+}
+.evani-build-fix {
+  color: var(--text);
+}
+.publish-excerpt {
+  max-height: 4.8em;
+  overflow: hidden;
+  padding: 6px 10px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.publish-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.publish-options {
+  align-items: center;
+}
+.publish-options button {
+  text-align: center;
+}
+
+/* Claude wants to publish to the Evani library (components/EvaniPublishAsk.tsx): the files in Details */
+.evani-details .ask-card-context.mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: pre-line;
+  max-height: 16em;
+  overflow: auto;
+}
+
+/* The publish card's Preview (components/EvaniPublishAsk.tsx): look first, then publish */
+.evani-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft, transparent);
+}
+.evani-preview-head {
+  font-size: 12px;
+  font-weight: 600;
+}
+.evani-preview-image {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  align-self: flex-start;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.evani-preview-readme {
+  margin: 0;
+  max-height: 9em;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* QQloop's quality review on its card (components/AskUser.tsx QQReviewBlock) */
+.qq-review {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.qq-review-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qq-verdict {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+}
+.qq-verdict.pass {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.qq-verdict.not-yet {
+  color: var(--amber);
+}
+.qq-list strong {
+  font-size: 12px;
+}
+.qq-list ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.qq-list.gaps li {
+  color: var(--c-cfc6b4);
+}
+/* Ready cards waiting for Restart & update, folded into one line (RestartFold.tsx) */
+.restart-fold-card.pa-closed {
+  padding: 6px 12px;
+  gap: 6px;
+}
+.restart-fold-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.restart-fold-main {
+  flex: 1 1 15em;
+  min-width: 0;
+}
+/* The line is read whole (it wraps) rather than cut off by the button */
+.restart-fold-main .pa-closed-text {
+  white-space: normal;
+}
+.restart-fold-now {
+  flex: none;
+  font-size: 12px;
+  padding: 3px 10px;
+}
+.restart-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.restart-fold-note {
+  color: var(--muted);
+}
+.restart-fold-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.restart-fold-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.restart-fold-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.restart-fold-dismiss {
+  flex: none;
+  color: var(--muted);
+}

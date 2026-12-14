@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "id": "schedule-a-job",
+  "title": "Run a job on a schedule",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Set up a job that runs by itself on a schedule, such as a daily check, as an Evani schedule.",
+  "needs": [
+    {
+      "name": "job",
+      "required": true,
+      "kind": "text",
+      "about": "What the job does each time."
+    },
+    {
+      "name": "when",
+      "required": true,
+      "kind": "text",
+      "about": "When it runs (every day at nine, each Monday)."
+    },
+    {
+      "name": "project_folder",
+      "required": true,
+      "kind": "project",
+      "about": "The project it runs in."
+    }
+  ],
+  "output": "The schedule saved, with its next run time.",
+  "start": "shape",
+  "nodes": [
+    {
+      "id": "shape",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Write the job’s brief",
+        "says": "Write what each run does, so it can decide without asking."
+      },
+      "payload": {
+        "instructions": "Write the job as a brief a run can follow alone: what to do, what to report, and the recommended choice for any question (a scheduled run picks it, ASK-16).",
+        "refs": [
+          "ASK-16"
+        ],
+        "constraints": [
+          "You SHOULD keep each run small, so it finishes before the next one."
+        ]
+      }
+    },
+    {
+      "id": "make",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make the schedule",
+        "says": "Save the schedule as an Evani schedule."
+      },
+      "payload": {
+        "instructions": "Call schedule_create with the job’s brief, when and the project_folder. Never another scheduler. Give the schedule a plain name the owner will recognise in the Schedules list, and say what each run reports and to whom.",
+        "refs": [
+          "TOOL-23"
+        ],
+        "constraints": [
+          "You MUST NOT use other schedulers, because Evani schedules reach the orchestrator and outlive the helper."
+        ],
+        "troubleshooting": "If the schedule is refused, read why (a time it can’t parse, a project it can’t find), fix that one thing and try again."
+      }
+    },
+    {
+      "id": "right",
+      "kind": "decision",
+      "type": "test",
+      "front": {
+        "title": "Is the next run right?",
+        "says": "Does the schedule show the right next run time?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, fix it"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when the next run time matches when; no otherwise."
+      }
+    },
+    {
+      "id": "fix",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Fix the schedule",
+        "says": "Correct the time and check again."
+      },
+      "payload": {
+        "instructions": "Correct the schedule so it matches when (time zone, day), then check its next run again. Replace the wrong schedule rather than adding a second one, and read the next run time back to be sure.",
+        "refs": [
+          "TOOL-23"
+        ],
+        "constraints": [
+          "You MUST keep one schedule per job, because two would run it twice."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Scheduled",
+        "says": "The job runs by itself."
+      },
+      "payload": {
+        "instructions": "Report the schedule, what it does and its next run time."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "shape",
+      "to": "make"
+    },
+    {
+      "from": "make",
+      "to": "right"
+    },
+    {
+      "from": "right",
+      "to": "done",
+      "outcome": "yes"
+    },
+    {
+      "from": "right",
+      "to": "fix",
+      "outcome": "no"
+    },
+    {
+      "from": "fix",
+      "to": "right"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

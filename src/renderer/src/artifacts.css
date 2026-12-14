@@ -1,0 +1,91 @@
+/* "Open" beside things agents made (components/ArtifactBar.tsx). */
+.artifact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 4px 22px;
+  font-size: 12px;
+}
+.artifact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 3px 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-sidebar, transparent);
+  color: var(--text);
+}
+.artifact-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.artifact-name {
+  max-width: 260px;
+  min-width: 0;
+}
+.artifact-open {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.artifact-more {
+  font-size: 11px;
+}
+/* A file whose original and kept copy are both gone gets no chip at all (src/shared/chipVisibility.ts). */
+.artifact-note {
+  color: var(--muted);
+  flex-basis: 100%;
+}
+/* A file with no kept copy (over 200 MB, or the store full): it opens only while its file is there. */
+.artifact .artifact-skip {
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: help;
+}
+
+/* The picture / video viewer (opens over the window like the screenshot lightbox). */
+.artifact-viewer-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  min-width: min(360px, 100%);
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 10px 40px var(--c-0-0-0-600);
+  cursor: default;
+}
+.artifact-viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+.artifact-viewer-frame img,
+.artifact-viewer-frame video {
+  max-width: 100%;
+  max-height: calc(100vh - 140px);
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: none;
+  background: var(--bg-sidebar, transparent);
+}
+.artifact-viewer-broken {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+}

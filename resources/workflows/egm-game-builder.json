@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "id": "egm-game-builder",
+  "title": "EGM — Evani Game Builder",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Build a game step by step: a spec, three concept pictures, a checked cut-out picture per asset kept as its own Evani.commons item, an optional 3D step, then a playable Evani.dev game on blocks that swaps in each finished model while it runs.",
+  "needs": [
+    {
+      "name": "game",
+      "required": true,
+      "kind": "text",
+      "about": "The game in the customer’s words: what it is, how it plays, its look."
+    },
+    {
+      "name": "project_folder",
+      "required": true,
+      "kind": "project",
+      "about": "The project the game goes into."
+    },
+    {
+      "name": "art_style",
+      "required": false,
+      "kind": "text",
+      "about": "The look to match (a style name or a few words), when the customer gave one."
+    }
+  ],
+  "output": "A playable Evani.dev game in the project, its spec and concept pictures, one checked cut-out per asset saved as the customer’s own Evani.commons item, each final model in its slot, and a side-by-side picture of new objects.",
+  "start": "toolkit",
+  "nodes": [
+    {
+      "id": "toolkit",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Get the EGM toolkit",
+        "says": "Find the EGM guide and toolkit, and check which way pictures come today."
+      },
+      "payload": {
+        "instructions": "Call the `egm` tool with action toolkit: it answers with the EGM chapter of the Evani.commons guide and the command that runs the EGM toolkit (a file in Evani.App’s own tools folder). Read the chapter first. Then run the toolkit’s route command. If it asks for a test picture, make one with generate_image (its probe prompt, transparent_background true) and run route again with that picture. Tell the customer its plain line when it falls back to magenta.",
+        "refs": [
+          "TOOL-36",
+          "TOOL-24"
+        ],
+        "constraints": [
+          "You MUST stop at the picture steps and say so in plain words when ChatGPT isn’t signed in, because EGM never uses a paid key or another paid service.",
+          "You MUST say in one plain line, just before your first generate_image call, that EGM is waiting for the customer’s OK to use ChatGPT (Evani.App shows a card for it in the chat), because the call waits on that card and the job would otherwise look frozen."
+        ],
+        "troubleshooting": "If the `egm` tool refuses, this job does not have EGM ticked: stop and say so in plain words, never work around it. If the toolkit’s route command fails, run it once more; if it fails the same way again, report what failed and what you tried."
+      }
+    },
+    {
+      "id": "spec",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Write the game spec",
+        "says": "Write down the art style, the mechanics, the details and every asset with its size and where it stands."
+      },
+      "payload": {
+        "instructions": "Write the spec as egm/<game>/spec.json in the project_folder (format egm-spec/1, as the guide shows): title, art_style, mechanics, details, a style_sheet of a few lines that every picture prompt carries, and every asset (objects, environment pieces and the play area) with its id, name, category, size in metres, pivot, where it stands and what it looks like. Mark a high-detail non-living hero asset detail high. Run the toolkit’s spec command until it says the spec is fine.",
+        "refs": [
+          "TOOL-36"
+        ],
+        "constraints": [
+          "You SHOULD keep a first game small (about five assets), so the first playable build comes quickly."
+        ]
+      }
+    },
+    {
+      "id": "concepts",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make three concept pictures",
+        "says": "Ask ChatGPT for three pictures of the game in play: the start, the middle and the climax."
+      },
+      "payload": {
+        "instructions": "Make the three concept pictures with generate_image, one call each, from the spec command’s concept prompts. Never set transparent_background for them. Record each with the toolkit’s concept command. Show the three to the customer (ask_user, with the pictures) and ask which one sets the look; recommend one. Record that one with the approve command.",
+        "refs": [
+          "TOOL-36",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You MUST NOT send the transparent flag for a concept picture, because a concept is a whole scene."
+        ]
+      }
+    },
+    {
+      "id": "assets",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make one cut-out per asset",
+        "says": "Make each asset on its own with a see-through background, and check every one."
+      },
+      "payload": {
+        "instructions": "For each asset: one generate_image call with the spec command’s prompt for today’s route, transparent_background true on the native route, and the approved concept as its reference_images. Run the toolkit’s check command on the result. When it fails, make it once more on flat magenta with the magenta prompt (transparent_background false, the same reference) and run check with --magenta. Show every passing cut-out in the chat as it comes (show_in_chat). An asset that fails both keeps its block: say so in one line.",
+        "refs": [
+          "TOOL-36",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You MUST trust only the check command’s answer, because a picture that claims a transparent background often has none.",
+          "You MUST NOT make more than two pictures for one asset, because one magenta retry is the agreed limit and each picture uses the customer’s ChatGPT allowance."
+        ]
+      }
+    },
+    {
+      "id": "items",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Keep each asset as its own item",
+        "says": "Add each checked asset to the customer’s own Evani.commons items."
+      },
+      "payload": {
+        "instructions": "For each asset with a passing cut-out, call the egm tool with action add_item, the spec’s path and the asset’s id. It adds the cut-out as its own My item in Evani.commons (on this computer, for every project), where Evani.commons can work on it. Nothing goes to the shared library. When the last asset is done, Evani.App shows the grid of all the assets in the chat by itself: don’t show it again.",
+        "refs": [
+          "TOOL-36",
+          "REPO-09"
+        ]
+      }
+    },
+    {
+      "id": "blocks",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Build the game on blocks",
+        "says": "Build the first playable game with a simple block for every asset."
+      },
+      "payload": {
+        "instructions": "Make the game in the project_folder as the guide’s EGM chapter shows: an Evani.dev game with the EGM slots module, one block per asset at its declared size and pivot. Write the swap manifest into the game with the toolkit’s manifest command and --game apps/<game> before the first build (the game’s page copies its .egm/egm folder into every build, as the game piece’s README shows), then build it. As soon as it plays, open it in the Evani.dev tab with evani_dev_show_game (tell the customer its reply line), without waiting to be asked. Check it loaded cleanly: evani_dev_tab_status, and its log has no load error and no missing or half-loaded piece. Show a picture of it.",
+        "refs": [
+          "TOOL-07",
+          "TOOL-35",
+          "TOOL-36"
+        ],
+        "constraints": [
+          "You MUST build the game in Evani.dev, because EGM games target Evani.dev and launch in its tab.",
+          "You MUST fix any load error before going on, because the customer sees the game in the Evani.dev tab as soon as it plays."
+        ]
+      }
+    },
+    {
+      "id": "three-d",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is there a 3D maker?",
+        "says": "Can a 3D maker on this computer turn the pictures into models?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes, and the customer agreed"
+        },
+        {
+          "key": "no",
+          "label": "No, keep the blocks"
+        }
+      ],
+      "payload": {
+        "instructions": "Call the egm tool with action make_model for one asset. With no 3D maker on this computer it is a quiet pass: it answers that the asset keeps its block, nobody is asked and nothing is sent (then no; say nothing more about it). With one, it asks the customer one plain question for the whole game before any picture is sent; yes only when they agreed and a model came back. Never Hunyuan3D or Stable Fast 3D.",
+        "refs": [
+          "TOOL-36"
+        ]
+      }
+    },
+    {
+      "id": "models",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make the 3D models",
+        "says": "Turn each cut-out into a model and show each one as it is made."
+      },
+      "payload": {
+        "instructions": "Call make_model for each remaining asset. Show each model in the chat as it arrives (show_in_chat with the model file). A high-detail asset may instead be built in code with the evani-tms skill from its cut-out. Evani.commons rounds on its My item can improve any model later.",
+        "refs": [
+          "TOOL-36",
+          "TOOL-32",
+          "WORK-18"
+        ]
+      }
+    },
+    {
+      "id": "swap",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Swap in the models",
+        "says": "Put each finished model into its block’s place while the game runs."
+      },
+      "payload": {
+        "instructions": "For each model as it is ready, run the toolkit’s swap command with the model and --game apps/<game>: it writes into the game’s .egm/egm folder and each build of it on disk, the one the Evani.dev tab shows included. The running game picks it up into the block’s slot, at its pivot and height, within a few seconds, with no rebuild and no restart. After each swap check the log again (no load error) and take a picture.",
+        "refs": [
+          "TOOL-36",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You MUST NOT rebuild or relaunch the game for a swap, because the swap happens in the running game.",
+          "You MUST NOT write files into the project outside dot folders while the game runs in the Evani.dev tab, other than code changes you mean to rebuild, because the engine’s live server rebuilds the game whenever any other file of the project changes."
+        ]
+      }
+    },
+    {
+      "id": "compare",
+      "kind": "step",
+      "type": "review",
+      "front": {
+        "title": "Show new objects side by side",
+        "says": "Show the new objects next to the existing ones of their kind, with what differs."
+      },
+      "payload": {
+        "instructions": "When the project already had objects of a category the game adds to, picture the new and the existing ones from the same angle, at the same size and in the same light, put them in one picture with the toolkit’s side-by-side command, and write one line per new object on what differs (shape, proportions, distinguishing parts).",
+        "refs": [
+          "TOOL-31"
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Game built",
+        "says": "The game runs with its models, or its blocks where no model came."
+      },
+      "payload": {
+        "instructions": "Report the game, where it lives, each asset’s item and model (or its block), the pictures and anything that could not be done."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "toolkit",
+      "to": "spec"
+    },
+    {
+      "from": "spec",
+      "to": "concepts"
+    },
+    {
+      "from": "concepts",
+      "to": "assets"
+    },
+    {
+      "from": "assets",
+      "to": "items"
+    },
+    {
+      "from": "items",
+      "to": "blocks"
+    },
+    {
+      "from": "blocks",
+      "to": "three-d"
+    },
+    {
+      "from": "three-d",
+      "to": "models",
+      "outcome": "yes"
+    },
+    {
+      "from": "three-d",
+      "to": "compare",
+      "outcome": "no"
+    },
+    {
+      "from": "models",
+      "to": "swap"
+    },
+    {
+      "from": "swap",
+      "to": "compare"
+    },
+    {
+      "from": "compare",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the owner’s EGM brief of 2026-11-19."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+/* whereused.js (Chris 2026-11-12): "all boxes should conform to a set size". Every card in the big tree (the item at the top too) has one
+   width and one height: the width the cards already had (--xtcardw, tree.css / workshop.css) and about the middle of the heights they
+   had (measured 2026-11-12 on the Rivers tree: 102-185 px, median 134.5), so a two-line name, its kind, status, score and a reason line fit.
+   A name longer than two lines, a status or a reason longer than its line ends in "…"; hovering it shows the whole (whereused.js titles).
+   A box that is still full gives its reason line up first (whereused.js wuFit: .wu-t1 one line, .wu-t0 none; the card's hover keeps it),
+   then shows its name on one line (.wu-n1: a long word such as "Volumetric-looking" in a narrow list).
+   The item list on the left keeps its own width (the list's) and gets one height too. Nothing else about the cards changes. */
+.xt{--xtcardh:140px;--xtlisth:117px}
+.xt .xtnode>.btcard,.xt .xtnode>.btcard.root{width:var(--xtcardw);height:var(--xtcardh);box-sizing:border-box;overflow:hidden;align-content:start;grid-auto-rows:max-content}
+.xt .xtlist .btcard{height:var(--xtlisth);box-sizing:border-box;overflow:hidden;align-content:start;grid-auto-rows:max-content}
+.xt .xtnode>.btcard.root .btthumb{width:46px;height:46px}
+.xt .xtnode>.btcard .btname,.xt .xtlist .btcard .btname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:60px} /* never a sliver beside its kind label: the label moves under it */
+.xt .xtnode>.btcard .btwhy,.xt .xtlist .btcard .btwhy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.xt .btcard.wu-t1 .btwhy.btwhy{-webkit-line-clamp:1}
+.xt .btcard.wu-t0 .btwhy.btwhy{display:none}
+.xt .btcard.wu-n1 .btname.btname{-webkit-line-clamp:1}
+.xt .xtnode>.btcard .btn2,.xt .xtlist .btcard .btn2{flex-wrap:nowrap}
+.xt .xtnode>.btcard .btn2 .pill,.xt .xtlist .btcard .btn2 .pill{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0}
+.xt .xtnode>.btcard .btn3,.xt .xtlist .btcard .btn3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:899px){.xt .xttree .btcard.root .btthumb{width:34px;height:34px}}
+/* the where-used panel: the right-click menu's own box (.xtmenu, tree.css) */
+.xtuses{width:280px;max-height:min(420px,calc(100vh - 8px));overflow:auto;z-index:46}
+.xtuses .wuhead{display:flex;align-items:center;gap:6px}
+.xtuses .wuhead .xtmh{flex:1 1 auto}
+.xtuses .wufor{padding:0 4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xtuses .wun,.xtuses .wuempty,.xtuses .wuh{padding:2px 4px}
+.xtuses .wul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.xtuses .wul button,.xtuses .wuu{display:grid;gap:1px;width:100%;text-align:left;padding:4px 6px;border-radius:6px;min-width:0}
+.xtuses .wuu{border:1px solid var(--line);box-sizing:border-box}
+.xtuses .wul .small{overflow-wrap:anywhere}

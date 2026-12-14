@@ -1,0 +1,67 @@
+.wk16-active .xtsel, .wk16-active .xtzoom, .wk16-active .xtshow,
+.wk16-active .xtselbtn, .wk16-active .xtleg, .wk16-active .xtbar { display: none; }
+.wk16-active .xttree { cursor: auto; touch-action: auto; }
+.wk16-active .xtside { z-index: 3; }
+.wk16-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 30vw, 350px);
+  gap: clamp(14px, 2vw, 28px);
+  align-items: start;
+  padding: clamp(12px, 2vw, 28px);
+  max-width: 1540px;
+  margin: 0 auto;
+}
+.wk16-grid { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 16px; }
+.wk16-grid > section { min-width: 0; padding: 9px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; }
+.wk16-grid h2 { font-size: 15px; margin: 1px 5px 8px; }
+.wk16-family { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.wk16-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
+  line-height: 1.24;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 5px 6px;
+  margin: 0;
+  font-weight: 500;
+}
+.wk16-choice:is(:hover, :focus-visible) { background: var(--panel2); }
+.wk16-choice[aria-pressed="true"] { border-color: #7960c0; background: #ede6fc; color: #30254b; font-weight: 650; }
+.wk16-chip { flex: 0 0 18px; height: 18px; border-radius: 4px; background: var(--wk16-chip); box-shadow: inset 0 0 0 1px #0002; }
+.wk16-preview { position: sticky; top: 10px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel); }
+.wk16-preview h2 { margin: 3px 0 9px; font-size: 18px; line-height: 1.2; }
+.wk16-preview canvas { display: block; width: min(100%, 280px); height: auto; margin: 0 auto; border-radius: 8px; background: #252831; }
+.wk16-controls { display: grid; margin-block: 10px; gap: 8px; }
+.wk16-controls label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; font-size: 12px; }
+.wk16-controls input { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; accent-color: #7958bc; }
+.wk16-controls output { font-variant-numeric: tabular-nums; }
+.wk16-feedback { color: var(--mut); font-size: 12px; margin: 7px 0 0; overflow-wrap: anywhere; }
+.wk16-feedback:empty { display: none; }
+.wk16-loading { padding: 22px; }
+@media (max-width: 760px) {
+  .wk16-pane { grid-template-columns: minmax(0, 1fr) minmax(180px, 236px); gap: 10px; padding: 10px; }
+  .wk16-preview { top: 4px; }
+}
+@media (max-width: 520px) {
+  .wk16-pane { grid-template-columns: minmax(0, 1fr); }
+  .wk16-preview { position: static; grid-row: 1; }
+  .wk16-preview canvas { width: min(100%, 210px); }
+}
+/* Every style's Materials list: one label per material and a filter per kind. */
+.wk16-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long name shortens with …; its full name is the row’s tooltip */
+.wk16-kind { flex: 0 0 auto; font-size: 11px; font-weight: 600; line-height: 1.2; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+.wk16-kind.k-surface { background: #e4eef8; color: #22415f; }
+.wk16-kind.k-dressed { background: #f6e7d2; color: #5b3a12; }
+.wk16-card { display: grid; justify-items: stretch; gap: 3px; }
+.wk16-card > .wk16-kind { margin: 4px 0 0 6px; justify-self: start; }
+.wk16-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.wk16-filter button { font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+.wk16-filter button[aria-pressed="true"] { border-color: #7960c0; background: #ede6fc; color: #30254b; font-weight: 650; }
+.wk16-preview > div > .wk16-kind { display: inline-block; margin: -4px 0 8px; }
+.wk16-choice, .wk16-card, .wk16-card > .btcard { box-sizing: border-box; max-width: 100%; min-width: 0; }
+
+.wk16-active .xtlist { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }

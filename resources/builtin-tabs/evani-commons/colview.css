@@ -1,0 +1,17 @@
+/* Evani.commons: Workers lane sort and filter (colview.js). Only layout; selects, buttons and checkboxes keep the tab's own styling. */
+.col.cvhide{display:none}
+.lane>h2 .cvbar{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 10px;min-width:0;font-weight:400;position:relative}
+.cvbar .cvl{display:flex;align-items:center;gap:6px;color:var(--mut);min-width:0}
+.cvbar .cvl select{min-width:0;max-width:100%;width:auto}
+.cvfilt{position:relative}
+.cvfilt>summary{list-style:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;white-space:nowrap;color:var(--tx)}
+.cvfilt>summary::-webkit-details-marker{display:none}
+.cvfilt>summary::after{content:" ▾";color:var(--mut)}
+.cvfilt>summary:hover,.cvfilt[open]>summary{border-color:var(--acc)}
+.cvfilt>summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cvfilt.on>summary{border-color:var(--acc);color:var(--acc)}
+.cvfilt .cvpanel{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:210px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0008}
+.cvfilt .cvchk{display:flex;align-items:center;gap:7px;color:var(--tx);cursor:pointer;white-space:nowrap}
+.cvfilt .cvchk input{min-width:0;width:auto;margin:0;flex:0 0 auto}
+.cvfilt .cvact{display:flex;justify-content:flex-end;padding-top:4px;border-top:1px solid var(--line)}
+.cvempty button{margin-left:8px}

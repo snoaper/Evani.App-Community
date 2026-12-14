@@ -1,0 +1,124 @@
+/* Evani.commons: sharp pictures (loaded after style.css) */
+.pic img{image-rendering:auto;object-fit:cover;cursor:zoom-in}
+.pic img:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.refbox .lab{flex-wrap:wrap}
+.refbox .lab span:last-child{flex:1 1 100%;text-align:left}
+/* v1.3.6 viewer: a full-screen column (bar on top, picture in the middle with arrows on its sides, gallery strip along the bottom) */
+#asLightbox{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;background:rgba(5,5,8,.92);cursor:zoom-out;color:#d8d8e0}
+#asLightbox .lbbar{flex:0 0 auto;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:8px 14px;background:rgba(5,5,8,.88);border-bottom:1px solid #ffffff14;color:#d8d8e0;font-size:12px;cursor:default}
+#asLightbox .lbhead{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+#asLightbox .lbtitle{font-size:15px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#asLightbox .lbsub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:12px}
+#asLightbox .lbkind{font-size:11px;font-weight:700;letter-spacing:.06em;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:#fff}
+#asLightbox .lbkind.ref{background:#5b3fa8;border-color:#8d72e0}
+#asLightbox .lbkind.res{background:#1f6b45;border-color:#4fbf86}
+#asLightbox .lbwhat{font-weight:600;color:#fff}
+#asLightbox .cap{color:#aeb0bd;font-size:12px}
+#asLightbox .lbbtns{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#asLightbox .lbbar button,#asLightbox .lbsave{font-size:12px;padding:4px 10px}
+#asLightbox .lbsave{display:inline-block;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;text-decoration:none;cursor:pointer;white-space:nowrap}
+#asLightbox .lbsave:hover{border-color:var(--acc)}
+#asLightbox .lbsave[aria-disabled]{opacity:.45;cursor:default}
+#asLightbox .lbmsg{flex:1 0 100%;font-size:12px;max-width:100%;text-align:left}
+#asLightbox .lbmsg:empty{display:none}
+#asLightbox .lbmsg.ok{color:var(--ok)}
+#asLightbox .lbmsg.bad{color:#ff9a8a}
+/* v1.5.115: the picture fills the space between the bar and the strip, keeping its shape: a small picture is enlarged (smooth, not
+   pixelated) and a big one shrunk to fit; nothing scrolls. lbscroll is a size container, so each picture's width is the smaller of the
+   space's width and its height times the picture's shape (--ar, its width / height, set by hd.js when it loads). The <img> box is the
+   picture itself, so the dark space around it still closes the viewer; Copy and Save use its own pixels (naturalWidth), not this size.
+   A plain <img> so the browser menu offers Copy image. */
+#asLightbox .lbmain{position:relative;flex:1 1 auto;min-height:0}
+#asLightbox .lbscroll{position:absolute;inset:0;overflow:hidden;padding:16px 76px;display:flex;align-items:center;justify-content:center;container-type:size}
+#asLightbox .lbpic{display:block;margin:0;width:min(100cqw,calc(100cqh * var(--ar,1.33333)));height:auto;aspect-ratio:var(--ar,4/3);object-fit:contain;max-width:none;max-height:none;border-radius:6px;image-rendering:auto;cursor:default;box-shadow:0 8px 40px #000a;-webkit-user-select:auto;user-select:auto}
+#asLightbox .lbnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:56px;height:84px;padding:0 0 6px;border-radius:12px;border:1px solid #ffffff40;background:rgba(20,20,28,.78);color:#fff;font-size:46px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#asLightbox .lbprev{left:12px}
+#asLightbox .lbnext{right:18px}
+#asLightbox .lbnav:hover:not(:disabled){background:var(--acc);border-color:var(--acc)}
+#asLightbox .lbnav:focus-visible,#asLightbox .lbth:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#asLightbox .lbnav:disabled{opacity:.28;cursor:default}
+/* gallery strip */
+#asLightbox .lbstrip{position:relative;flex:0 0 auto;display:flex;align-items:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px 14px 10px;background:rgba(5,5,8,.88);border-top:1px solid #ffffff14;cursor:default}
+#asLightbox .lbth{flex:0 0 auto;margin:0;padding:3px 3px 2px;width:88px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#15151c;border:2px solid transparent;border-radius:8px;color:#aeb0bd;font-size:11px;cursor:pointer}
+#asLightbox .lbth:first-child{margin-left:auto}
+#asLightbox .lbth:last-child{margin-right:auto}
+#asLightbox .lbth img{display:block;width:80px;height:54px;object-fit:cover;border-radius:5px;opacity:.7}
+#asLightbox .lbth span{white-space:nowrap}
+#asLightbox .lbth.ref{border-color:#5b3fa8}
+#asLightbox .lbth:hover img{opacity:1}
+#asLightbox .lbth.cur{border-color:var(--acc);color:#fff;background:#23233a}
+#asLightbox .lbth.cur img{opacity:1}
+#asLightbox .lbth.cur span{font-weight:700}
+@media (max-width:760px){
+  #asLightbox .lbscroll{padding:12px 58px}
+  #asLightbox .lbnav{width:44px;height:68px;font-size:38px}
+  #asLightbox .lbprev{left:6px}
+  #asLightbox .lbnext{right:14px}
+  #asLightbox .lbtitle{white-space:normal}
+}
+@media (max-height:560px){
+  #asLightbox .lbth{width:64px}
+  #asLightbox .lbth img{width:56px;height:38px}
+}
+.pic.orig{border-color:var(--ok)}
+/* v1.5.10: reference and ours side by side, same size, with the stars beside them */
+.pics.rvpics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;margin-bottom:6px}
+.rvslot{min-width:0;display:grid;gap:3px}
+.rvlab{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvslot:first-child .rvlab{color:var(--vio)}
+.pics.rvpics .pic.rvp{aspect-ratio:4/3;width:100%;background:#0b0b0e}
+.pics.rvpics .pic.rvp img{object-fit:contain}
+.pics.rvpics .pic.rvnone{display:grid;place-items:center;align-content:center;line-height:1.3}
+.rvscore{grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:22px;line-height:1.1}
+.rvscore .stars{font-size:26px;letter-spacing:2px}
+.rvscore b{font-size:24px}
+@media (max-width:360px){.pics.rvpics{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:360px){.pics.rvpics{grid-template-columns:minmax(0,1fr)}}
+/* round cards: the reference as big as the result, with stars beside them, once the column is wide enough */
+.pscore{display:none}
+@container (min-width:340px){
+  .round .pics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .round .pics .pic.rf{aspect-ratio:4/3}
+  .round .pics .pic.rf img{object-fit:contain;background:#0b0b0e}
+  .round .pics .pic.rf i{font-size:0}
+  .round .pics .pic.rf i::after{content:"Reference";font-size:10px}
+  .round .pscore{display:flex;grid-column:1/-1;align-items:baseline;justify-content:center;gap:8px;font-size:18px}
+  .round .pscore .stars{font-size:20px;letter-spacing:2px}
+}
+/* lightbox: the pair, one at a time or side by side */
+#asLightbox .lbsub .lbscore{display:inline-flex;align-items:baseline;gap:6px;color:#fff}
+#asLightbox .lbsub .lbscore .stars{font-size:16px;letter-spacing:1px}
+#asLightbox .lbsub .lbscore b{font-size:15px}
+#asLightbox .lbsub .lbscore[hidden]{display:none}
+#asLightbox .lbsbs.on{border-color:var(--acc);background:#23233a;color:#fff}
+#asLightbox .lbrow{display:block;flex:0 0 auto;min-width:0}
+#asLightbox .lbfig{margin:0;min-width:0}
+#asLightbox .lbfig figcaption{display:none}
+/* 1.5.185: a picture whose file is gone says so in words, in the picture's place (hd.js heal), never a broken image */
+#asLightbox .lbgone{box-sizing:border-box;width:min(100cqw,520px);max-width:100%;padding:28px 20px;border:1px dashed rgba(255,255,255,.35);border-radius:6px;background:#17171b;color:#e0b050;font-size:15px;line-height:1.4;text-align:center}
+#asLightbox .lbgone[hidden],#asLightbox .lbpic[hidden]{display:none}
+#asLightbox.sbs .lbgone{width:min(calc((100cqw - 12px) / 2),520px)}
+/* side by side (v1.5.115): each picture fits half the width (less the gap) and the height less its caption line, keeping its own shape */
+#asLightbox.sbs .lbrow{display:flex;gap:12px;align-items:flex-start;margin:0}
+#asLightbox.sbs .lbfig{flex:0 0 auto;max-width:none}
+#asLightbox.sbs .lbfig[hidden]{display:none}
+#asLightbox.sbs .lbfig figcaption{display:block;font-size:12px;line-height:16px;height:16px;font-weight:600;color:#fff;text-align:left;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100cqw - 12px) / 2)}
+#asLightbox.sbs .lbfig .lbpic{width:min(calc((100cqw - 12px) / 2),calc((100cqh - 20px) * var(--ar,1.33333)));max-width:none;margin:0}
+#asLightbox.sbs .lbfig.on .lbpic{outline:2px solid var(--acc);outline-offset:2px}
+/* v1.5.18: a picture that is loading or could not be loaded keeps its box: a small note, and a Retry button after the last try */
+.pic.pfail,.pic.ploading{display:grid;place-items:center;text-align:center;padding:4px;font-size:11px;line-height:1.35}
+.pic.pfail{color:var(--warn)}
+.pic.ploading{color:var(--mut)}
+.pic.pfail:not([style]),.pic.ploading:not([style]){background:#111}
+.pic .pnote{background:#000b;color:#fff;border-radius:4px;padding:2px 8px;max-width:calc(100% - 8px);overflow-wrap:anywhere}
+.pic.pfail .lk{background:none;border:0;padding:0 2px;margin:0;color:var(--acc);font:inherit;font-size:11px;text-decoration:underline;cursor:pointer}
+.pics.rvpics .pic.rvnone.pfail .lk{font-size:12px}
+/* v1.5.34: the column's own card (Target | Released version): the Reviewer's card markup, kept two-up at the column width, labels may wrap to two lines */
+.refbox .pics.cmp{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+.refbox .pics.cmp .pic.rvp{height:auto;cursor:zoom-in}
+.refbox .pics.cmp .pic.rvnone,.refbox .pics.cmp .pic.rvpend{cursor:default}
+.refbox .pics.cmp .rvlab{white-space:normal;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.5em}
+.refbox .pics.cmp .rvslot:last-child .rvlab{color:var(--ok)}
+.pic.rvpend{background:#17171b;color:var(--mut);font-size:11px}
+.refbox{grid-template-columns:minmax(0,1fr)} /* a long button line never widens the card past its box */
+.refbox .refsrc .lk,.refbox .refsrc button{white-space:normal;text-align:left;max-width:100%}

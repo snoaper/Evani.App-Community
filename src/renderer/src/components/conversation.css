@@ -1,0 +1,175 @@
+/* Header menus: the chat's "⋯" and the Threads header's (ConversationMenu.tsx). */
+.header-menu {
+  position: relative;
+}
+.header-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 8px 24px var(--c-0-0-0-250);
+}
+.header-menu-item {
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.header-menu-item:hover:not(:disabled) {
+  background: var(--bg-hover, var(--c-127-127-127-150));
+}
+.header-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.project-map-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.threads-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.threads-title-row h1 {
+  flex: 1;
+  min-width: 0;
+}
+.threads-title-row .project-map-menu {
+  flex-direction: row-reverse;
+  max-width: 55%;
+  text-align: right;
+}
+/* The slim Threads header (ThreadsPanel.tsx): one line with the name, a short
+   goal, the status and the ⋯ menu; the rest is in that menu (ProjectMenu). */
+.threads-header.slim {
+  margin-bottom: 12px;
+}
+.threads-header.slim .threads-title-row {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.threads-header.slim .threads-title-row h1 {
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.threads-goal {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.threads-status {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.threads-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+.threads-status.running::before {
+  background: var(--muted);
+}
+.threads-status.working {
+  color: var(--text);
+}
+.threads-status.working::before {
+  background: var(--green);
+  border-color: var(--green);
+}
+/* The ⋯ button sits in the line; a project-map note wraps onto a line of its own. */
+.threads-header.slim .project-map-menu {
+  display: contents;
+}
+.project-map-note {
+  flex-basis: 100%;
+  text-align: right;
+}
+.threads-header.slim .project-goal.editing {
+  margin-top: 8px;
+}
+/* What the menu shows besides its buttons. */
+.header-menu-list:has(.header-menu-label) {
+  max-width: 340px;
+  text-align: left;
+  font-weight: normal;
+}
+.header-menu-label {
+  padding: 4px 8px 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.header-menu-text {
+  padding: 2px 8px 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.header-menu-text.mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.header-menu-text.goal {
+  max-height: 160px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.header-menu-text .threads-usage {
+  margin: 0;
+}
+.header-menu-buttons {
+  display: flex;
+  gap: 4px;
+}
+.header-menu-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+/* Keep saved context warm (ConversationMenu.tsx's KeepWarmRow): the switch, then its state. */
+.keep-warm-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: normal;
+  max-width: 320px;
+}

@@ -1,0 +1,172 @@
+/* Settings > Mail assistant and the Mail tab's Important view (MailAssistSettings.tsx). */
+
+.mail-assist .set-group-head select {
+  max-width: 220px;
+}
+.mail-assist-empty {
+  margin: 4px 0;
+}
+/* Inside a Settings card the empty-state text gets the same breathing room as .set-empty. */
+.set-group-body .mail-assist-empty,
+.set-group-body > .mail-assist-rules > .mail-assist-empty {
+  margin: 0;
+  padding: 10px 0;
+}
+.mail-assist-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mail-assist-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mail-assist-rule.off .mail-assist-rule-text {
+  opacity: 0.55;
+}
+.mail-assist-rule-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mail-assist-rule-text > div:first-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mail-assist-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.mail-assist-form input:not([type='checkbox']) {
+  width: 100%;
+}
+.mail-assist-form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mail-assist-form-row .mail-assist-folder {
+  width: 180px;
+  flex: 0 1 180px;
+}
+.mail-assist .mail-done {
+  margin-top: 8px;
+  color: var(--green);
+}
+.mail-assist .error-line {
+  margin-top: 8px;
+}
+
+.mail-assist-important,
+.mail-assist-activity,
+.mail-assist-memory {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mail-assist-important li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mail-assist-important-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mail-assist-why {
+  margin-top: 2px;
+}
+.mail-assist-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.mail-assist-activity li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.mail-assist-activity .ellipsis {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mail-assist-state {
+  flex: none;
+  min-width: 64px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+.mail-assist-state.applied {
+  color: var(--green);
+  border-color: var(--green);
+}
+.mail-assist-state.waiting,
+.mail-assist-state.applying {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.mail-assist-state.failed {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.mail-assist-memory li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mail-assist-kind {
+  flex: none;
+  width: 58px;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mail-assist-memory-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mail-assist-note-edit {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.mail-assist-note-edit input {
+  flex: 1 1 auto;
+}
+
+/* The Mail tab's Important view (a modal over the Mail tab). */
+.mail-important-modal .mail-assist-important {
+  max-height: 60vh;
+  overflow: auto;
+}

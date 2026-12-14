@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "id": "test-game-engine",
+  "title": "Test a game in the Evani.dev engine",
+  "version": 2,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Play through what must work in an Evani.dev game, hidden and muted, with a picture of every check.",
+  "needs": [
+    {
+      "name": "game",
+      "required": true,
+      "kind": "project",
+      "about": "The game to test (its project or folder)."
+    },
+    {
+      "name": "checks",
+      "required": true,
+      "kind": "text",
+      "about": "What to test, one thing per line."
+    },
+    {
+      "name": "expected",
+      "required": true,
+      "kind": "text",
+      "about": "What should happen for each check."
+    }
+  ],
+  "output": "Each check passed or failed, with pictures, and the problems found.",
+  "start": "plan",
+  "nodes": [
+    {
+      "id": "plan",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Write the checks",
+        "says": "Turn what to test into numbered checks, each with what passing looks like."
+      },
+      "payload": {
+        "instructions": "Number the checks; for each, write the steps and the pass line from expected (“the door opens within one second”), and the screens it must hold at (700, 1280 and 2560 px wide, a phone). Call resource_check before starting anything heavy, so the test stays under the computer budget.",
+        "refs": [
+          "SAFE-03",
+          "TEST-03",
+          "OWN-06"
+        ],
+        "constraints": [
+          "You SHOULD make each pass line something a picture or a number can show."
+        ]
+      }
+    },
+    {
+      "id": "run",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Play the checks",
+        "says": "Play each check hidden and muted in Evani.App’s own browser, with synthetic input."
+      },
+      "payload": {
+        "instructions": "Check the engine with game_engine_status. Play each check with html_preview action \"measure\" on the game’s built index.html: list what it loads under assets (its .wasm and .js files, and folders such as \"models/\"), waitMs for its loading screen, width and height for each screen (up to 3840) or device for a phone, script for the check’s synthetic input (key, pointer or touch events sent to the canvas, or the game’s own test hooks) returning the check’s number, and seconds for frame times. It runs in Evani.App’s own headless, muted browser on the graphics card, never paused by Evani.App’s window, for Claude and Codex workers alike, and answers with frames a second, what the page saw and a picture. For a live look in the engine, launch the game with evani_dev_show_game (game: its folder when the project holds several) and watch it with evani_dev_tab_status; for clicking through a page, the browser_* tools (browser_emulate answers with what the page sees). Take a picture at each pass line. When the engine’s own review can’t run, use game_engine_review_fallback.",
+        "refs": [
+          "TOOL-07",
+          "SAFE-02",
+          "SAFE-11",
+          "SAFE-17",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You MUST NOT use the real mouse or keyboard, because the owner is using this computer.",
+          "You SHOULD play the checks through html_preview measure rather than a browser your own commands start, because a Codex worker’s sandbox refuses that start (Access is denied) and Evani.App’s own browser is the same for every worker.",
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If the game doesn’t start in measure, read errors and refused in its answer (a file missing from assets, a request outside the page’s folder) and give it what it needs, then try once more. If the engine says paused or is serving another game, its target line says how to reach the right one; measure never pauses. A check that still can’t be tried is a failed check: say what stopped it and the next supported step (html_preview measure on the built page, or evani_dev_show_game with game)."
+      }
+    },
+    {
+      "id": "passed",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Did every check pass?",
+        "says": "Did every check pass?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "Some failed"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when every pass line was seen; no when any failed or couldn’t be tried."
+      }
+    },
+    {
+      "id": "findings",
+      "kind": "step",
+      "type": "review",
+      "front": {
+        "title": "Write up the failures",
+        "says": "For each failed check, write how to see it, a picture and the likely cause."
+      },
+      "payload": {
+        "instructions": "For each failed check: the steps to see it again, the picture, what happened instead of expected, and the likely cause if the code shows it. For one that couldn’t be tried, what stopped it and the next supported step. Order them by how badly they break the game.",
+        "refs": [
+          "WORK-19"
+        ],
+        "constraints": [
+          "You SHOULD NOT fix anything here, because this workflow reports; fixing is its own job."
+        ]
+      }
+    },
+    {
+      "id": "passed-all",
+      "kind": "end",
+      "front": {
+        "title": "All passed",
+        "says": "Every check passed."
+      },
+      "payload": {
+        "instructions": "Report each check with its picture, its pass line and the numbers measure gave."
+      }
+    },
+    {
+      "id": "failed",
+      "kind": "end",
+      "front": {
+        "title": "Problems found",
+        "says": "Some checks failed."
+      },
+      "payload": {
+        "instructions": "Report every check, passed or failed, with pictures, and the failures in order. For a check that couldn’t be tried, name the next supported step: html_preview measure on the game’s built page (hidden, any width, phones, frame times), or evani_dev_show_game with game for the right game. Next workflow for a failure whose cause is unclear: find-the-cause."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "plan",
+      "to": "run"
+    },
+    {
+      "from": "run",
+      "to": "passed"
+    },
+    {
+      "from": "passed",
+      "to": "passed-all",
+      "outcome": "yes"
+    },
+    {
+      "from": "passed",
+      "to": "findings",
+      "outcome": "no"
+    },
+    {
+      "from": "findings",
+      "to": "failed"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    },
+    {
+      "version": 2,
+      "why": "Play the checks runs in Evani.App’s own hidden browser (html_preview measure): real game files, 700 to 2560 px, phones, frame times, scripted input, for Codex workers too (Ivy & Soot, 5 Dec 2026). A check that can’t be tried names the next supported step."
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+/* Evani.commons 1.5.154: the Workshop redesign (view/board.js; the owner's mock-up of 2026-11-25). Sized by each part's
+   own width (@container) so it works in a 700 px half window, at about 1280 px and at 2560 px and up (Bible OWN-06). */
+.cfb{--cfb-side:clamp(280px,22vw,380px)}
+/* the header: name, version, the four views, then Add column / Build your own scene / Tree on the right */
+.cfb .cf-head .wsbrand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cfb .cf-head .wsbrand>.sp{flex:1 1 0}
+.cfb .cf-head .wscount{display:none}
+.cfb .wsviews{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.cfb .wsviews button{border:0;box-shadow:none;padding:7px 18px}
+.cfb .wsviews button[aria-current="page"],.cfb .wsviews button.on{background:var(--acc);color:#fff;box-shadow:none}
+.cfb-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.cfb-top button{border-radius:999px;padding:7px 16px;font-weight:600;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.cfb-top .cfb-add{background:var(--accbg);border-color:#cdbcff;color:#4b1fcf}
+.cfb-top [hidden]{display:none}
+/* 1.5.216: in a narrow window the header's toolbar (name, views, Add column, Tree) stays on one line; the version note takes its own small line under it instead of pushing Add column and Tree onto a line of their own. Sized by the header's own width. */
+.cfb .cf-head{container-type:inline-size}
+@container (max-width:760px){.cfb .cf-head .wsbrand>.wsver{order:5;flex:1 1 100%}}
+/* Run settings: the old tool row, small */
+.cfb .cf-tools.cfb-run{font-size:13px;padding-top:2px;padding-bottom:2px}
+.cfb.cfb-drafts-on .cf-tools [data-cf-cmd="column.add"],.cfb.cfb-drafts-on .cf-tools [data-cf-cmd="draft.add"]{display:none}
+/* the strip */
+.cfb-strip{margin:10px 22px 0;display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(5,minmax(84px,1fr)) minmax(230px,2fr);align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px 6px;container-type:inline-size;min-width:0}
+.cfb-st{display:grid;gap:2px;padding:4px 14px;border-left:1px solid var(--line);min-width:0}
+.cfb-st:first-child{border-left:0}
+.cfb-st>span{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfb-st>b{font-size:22px;line-height:1.1}
+.cfb-st0>b{font-size:17px}
+.cfb-st0>span{white-space:normal}
+.cfb-libnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 6px 0 10px;padding:8px 12px;border-radius:12px;background:var(--accbg);font-size:13px;color:#4f4860;min-width:0}
+.cfb-libnote span{min-width:0;overflow-wrap:anywhere}
+.cfb-libnote button{border-radius:999px;font-weight:600;color:#4b1fcf;border-color:#cdbcff;background:#fff;padding:5px 12px}
+.cfb-led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#b3aabd;flex:none}
+.cfb-led.working{background:var(--ok)}
+.cfb-led.queued,.cfb-led.queue{background:#2f6bd1}
+.cfb-led.waiting{background:#8a63f0}
+.cfb-led.blocked{background:var(--bad)}
+.cfb-led.done,.cfb-led.completed{background:var(--ok);border-radius:2px}
+.cfb-led.handed{background:#2f9e6a}
+.cfb-led.draft{background:#d9a400}
+.cfb-led.recent{background:#c9c2d2}
+@media (max-width:1180px){.cfb-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.cfb-st{border-left:0;padding:6px 10px}.cfb-libnote{grid-column:1 / -1;margin:6px 4px 0}}
+@media (max-width:620px){.cfb-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* filters */
+.cfb-filters{margin:10px 22px 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-width:0;container-type:inline-size}
+.cfb-filters label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);min-width:0}
+.cfb-filters select{max-width:min(200px,40vw);border-radius:10px;padding:5px 8px;background:#fff;border:1px solid var(--line)}
+.cfb-q{flex:1 1 200px;min-width:min(100%,200px);max-width:420px}
+.cfb-q input{width:100%;min-width:0;border-radius:12px;padding:7px 12px;border:1px solid var(--line);background:#fff;box-sizing:border-box;text-overflow:ellipsis}
+.cfb-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0}
+.cfb-chips button,.cfb-lay button{border-radius:999px;padding:5px 12px;font-size:13px;background:#fff}
+.cfb-chips button.on,.cfb-lay button.on{background:var(--accbg);border-color:#bfa8ff;color:#4b1fcf;font-weight:600}
+.cfb-lay{display:flex;gap:4px;margin-left:auto}
+/* 1.5.216: in a narrow part the search, Block, Style and Sort share one line and the Show chips and the layout buttons the next (nothing left alone on a line): the lists end in "…" and the chips are a little tighter. */
+@container (max-width:720px){.cfb-filters{gap:8px 10px}.cfb-filters select{max-width:118px;text-overflow:ellipsis}.cfb-chips{gap:4px}.cfb-chips button{padding:5px 9px}}
+/* main: the board and the Activity side */
+.cfb .cf-main{display:grid;grid-template-columns:minmax(0,1fr) var(--cfb-side);gap:16px;align-items:start}
+@media (max-width:1000px){.cfb .cf-main{grid-template-columns:minmax(0,1fr)}}
+.cfb-board.lane{background:none;border:0;box-shadow:none;display:grid;gap:14px;min-width:0;align-content:start}
+.cfb-board[hidden]{display:none}
+.cfb-note{margin:0;padding:10px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.cfb-note[hidden]{display:none}
+.cfb-sec{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px 14px;min-width:0;container-type:inline-size}
+.cfb-sec[hidden]{display:none}
+.cfb-sh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.cfb-sh h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px;min-width:0}
+.cfb-sh h2 small{font-size:13px;font-weight:500;color:var(--mut)}
+.cfb-link{margin-left:auto;border:0;background:none;color:#4b1fcf;font-weight:600;padding:4px 6px}
+.cfb-ss{margin:2px 0 10px;font-size:13px;color:var(--mut)}
+.cfb-none{margin:4px 0;font-size:13px;color:var(--mut)}
+.cfb-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cfb-acts button{border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px}
+.cfb-acts button.quiet{background:none;border-color:transparent;color:var(--mut);font-weight:500}
+.cfb-more{min-width:34px;padding-left:8px!important;padding-right:8px!important}
+.cfb-mark{box-shadow:0 0 0 3px #b5cdf5!important}
+.cfb-id{display:grid;min-width:0}
+.cfb-name{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.cfb-sub{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+/* Drafts (view/drafts.js draws each card) */
+.cfb-drafts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;align-items:start}
+/* Working Now */
+.cfb-work{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px;align-items:stretch}
+.cfb-card{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:9px;align-content:start;background:#fffefb;min-width:0}
+.cfb-ch{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;min-width:0}
+.cfb-ch .pill{flex:none;white-space:nowrap}
+.cfb-card .cfp{gap:8px}
+.cfb-bar{height:6px;border-radius:6px;background:#ece6f7;overflow:hidden}
+.cfb-bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.cfb-pl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;margin-top:4px;color:#3d364c}
+.cfb-who{display:grid;gap:4px}
+.cfb-seat{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:6px;font-size:13px;min-width:0}
+.cfb-seat .cfb-m{min-width:0;overflow-wrap:anywhere;color:#3d364c}
+.cfb-seat .wst{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--greybg);white-space:nowrap}
+.cfb-seat .wst.act{background:var(--okbg);color:#17703d}
+.cfb-seat .wst.wait{background:var(--warnbg);color:#8a5200}
+.cfb-dot{width:8px;height:8px;border-radius:50%;background:#c9c2d2}
+.cfb-dot.act,.cfb-dot.ok{background:var(--ok)}
+.cfb-dot.wait{background:var(--warn)}
+.cfb-line,.cfb-cant{margin:0;font-size:12.5px;line-height:1.4;color:#3d364c;overflow-wrap:anywhere}
+.cfb-cant{color:#8a5200}
+/* 1.5.176: research (TOOL-41) */
+.cfb-res{margin:0;font-size:12.5px;line-height:1.4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfb-res.need{color:#8a5200;white-space:normal;overflow-wrap:anywhere}
+.cfb-reslink{border:0;background:none;padding:0;font:inherit;font-weight:600;color:#5428d6;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfb-work.cfb-asList .cfb-res{grid-column:1 / -1}
+.cfb-card>.cfb-acts{margin-top:auto}
+.cfb-work.cfb-asList{grid-template-columns:minmax(0,1fr)}
+.cfb-work.cfb-asList .cfb-card{grid-template-columns:minmax(0,1.1fr) minmax(220px,1fr) minmax(0,1fr);grid-template-areas:"h p w" "h p l" "a a a";align-items:start}
+.cfb-work.cfb-asList .cfb-ch{grid-area:h}.cfb-work.cfb-asList .cfp{grid-area:p}.cfb-work.cfb-asList .cfb-who{grid-area:w}.cfb-work.cfb-asList .cfb-prog{grid-area:l}.cfb-work.cfb-asList .cfb-line,.cfb-work.cfb-asList .cfb-cant{grid-column:1 / -1}.cfb-work.cfb-asList .cfb-acts{grid-area:a}
+@container (max-width:640px){.cfb-work.cfb-asList .cfb-card{grid-template-columns:minmax(0,1fr);grid-template-areas:none}.cfb-work.cfb-asList .cfb-card>*{grid-area:auto!important}}
+/* Queue / Waiting: a table when there is room, cards when not. One set of column widths for the whole table (each row a
+   subgrid of it), so every row lines up with the header and no part takes another's room; every cell keeps its words in
+   its own box, and words that don't fit end in "…" with the whole of them as the cell's tooltip (27 Nov 2026, Evani.Dev
+   column 143: a long reason was drawn over the status pill and into the next column). */
+.cfb-table{display:grid;grid-template-columns:minmax(190px,2.2fr) minmax(64px,.7fr) minmax(64px,.7fr) minmax(112px,1fr) minmax(120px,2fr) minmax(156px,1.15fr) fit-content(330px);column-gap:12px;min-width:0}
+.cfb-table>.cfb-none{grid-column:1 / -1}
+.cfb-row{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);font-size:13px;min-width:0}
+.cfb-row>*{min-width:0}
+.cfb-row.cfb-thead{border-top:0;color:var(--mut);font-weight:600;font-size:12px;padding-top:0}
+.cfb-row.cfb-thead>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfb-item{display:flex;gap:10px;align-items:center;min-width:0}
+.cfb-item .cfp.cfp-s{width:128px;flex:none}
+/* a small picture's placeholder words ("No reference yet") fit its box: tighter lines, never past the picture */
+.cfb-item .cfp.cfp-s .cfpn{padding:1px 2px;line-height:1.1}
+.cfb-item .cfp.cfp-s .pic.cfpnone,.cfb-item .cfp.cfp-s .pic.cfpwait{overflow:hidden}
+.cfb-chip{display:inline-block;border-radius:999px;padding:2px 9px;background:var(--panel2);border:1px solid var(--line);font-size:12px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.cfb-c-status{overflow:hidden}
+.cfb-row .pill.cfb-cut{display:inline-block;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.cfb-cut2,.cfb-cut3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cfb-cut2{-webkit-line-clamp:2}
+.cfb-cut3{-webkit-line-clamp:3}
+.cfb-c-reason{line-height:1.35;color:#3d364c;overflow:hidden}
+.cfb-c-who{color:var(--mut);overflow:hidden}
+/* 1.5.179: the Assigned cell's Designer, Reviewer and Effort lists (board.js seatPick): a label and its list on one line
+   each, the list as wide as the cell allows; a long model name ends in "…" (the whole of it is the row's tooltip), and
+   "no allowance until …" goes on its own small line under its list. Greyed while the column is at work. */
+.cfb-sp{display:grid;gap:3px;align-content:center}
+.cfb-sp-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:6px;min-width:0;font-size:12px}
+.cfb-sp-lab{color:var(--mut);font-size:11px;white-space:nowrap;min-width:52px}
+.cfb-sp-sel{min-width:0;width:100%;max-width:100%;box-sizing:border-box;font:inherit;font-size:12px;padding:2px 4px;border-radius:7px;border:1px solid var(--line);background:var(--panel,#fff);color:inherit;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.cfb-sp-sel:disabled{opacity:.6;cursor:not-allowed}
+/* 1.5.191: one note line under the three lists, always there and always two lines high, so a row is the same height with
+   or without "no allowance until …" (the owner, 2 Dec 2026: the list moved under him whenever a note came or went) */
+.cfb-sp-room{grid-column:1 / -1;margin:0;font-size:11px;line-height:1.25;height:2.5em;color:#9a5b00;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.cfb-row.cfb-gone{opacity:.5}
+.cfb-row .cfb-acts{justify-content:flex-end}
+@container (max-width:900px){
+  .cfb-table{grid-template-columns:minmax(0,1fr)}
+  .cfb-row.cfb-thead{display:none}
+  .cfb-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"i s" "b b" "r r" "w w" "a a";gap:6px 10px}
+  .cfb-item{grid-area:i}.cfb-c-status{grid-area:s;max-width:min(220px,46cqi)}.cfb-c-block{grid-area:b;display:inline}.cfb-c-style,.cfb-c-who{display:none}.cfb-c-reason{grid-area:r}.cfb-row .cfb-acts{grid-area:a;justify-content:flex-start}
+  /* 1.5.179: the model lists stay in a narrow window, on their own line under the reason */
+  .cfb-c-who.cfb-sp{display:grid;grid-area:w;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));column-gap:12px}
+}
+/* Attention */
+/* 1.5.216: auto-fit, so one blocked card takes the whole row instead of staying 440 px wide beside empty room */
+.cfb-attns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px;align-items:start}
+.cfb-attn{display:grid;grid-template-columns:168px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:14px;padding:12px;background:#fffefb;min-width:0;container-type:inline-size}
+.cfb-attn.self{border-left-color:var(--ok)}
+.cfb-at{display:grid;gap:6px;min-width:0;align-content:start}
+.cfb-ah{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-start;justify-content:space-between;min-width:0}
+.cfb-tag{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.cfb-tag.needs{background:var(--badbg);color:#a32020;border:1px solid #f3b9b9}
+.cfb-tag.self{background:var(--okbg);color:#17703d;border:1px solid #9fd6b2}
+/* the whole reason, never cut to one line */
+.cfb-why{margin:0;padding:8px 10px;border-radius:10px;background:var(--badbg);color:#7d1a1a;font-size:13px;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
+.cfb-attn.self .cfb-why{background:var(--okbg);color:#14532d}
+.cfb-next,.cfb-does{margin:0;font-size:12.5px;line-height:1.4;color:#3d364c;overflow-wrap:anywhere}
+.cfb-does{color:var(--mut)}
+.cfb-attn>.cfp.cfp-s{width:100%}
+/* 1.5.216: a wide card (a lone one, or one in a very wide window) sets its words in two columns, the heading and the reason beside the next steps, so the row's room is used and no line runs wide */
+@container (min-width:760px){.cfb-at{display:block;column-count:2;column-gap:28px}.cfb-at>*{break-inside:avoid;margin:0 0 6px}.cfb-at>.cfb-acts{margin-bottom:0}}
+@container (max-width:380px){.cfb-attn{grid-template-columns:minmax(0,1fr)}.cfb-attn>.cfp.cfp-s{width:100%;max-width:240px}}
+/* Completed (1.5.158: a section of the Workshop): Handed in, then Done */
+.cfb-parts{display:grid;gap:14px;min-width:0}
+.cfb-part{min-width:0}
+.cfb-part+.cfb-part{border-top:1px solid var(--line);padding-top:12px}
+.cfb-part>h3{margin:0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.cfb-part>h3 small{font-size:12.5px;font-weight:500;color:var(--mut)}
+.cfb-part>.cfb-ss{margin:2px 0 8px}
+.cfb-comp [hidden]{display:none}
+/* Library */
+.cfb-comp{display:grid;gap:12px;min-width:0}
+.cfb-comp>.cf-done{border:0;max-height:none}
+.cfb-comp>.cf-done>h2{display:none}
+.cfb-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
+.cfb-libi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fffefb;min-width:0}
+.cfb-libi>button{grid-column:1 / -1;justify-self:start;border-radius:999px;font-size:13px}
+/* Activity */
+.cfb-side.lane{background:#fff;border-radius:16px;max-height:none;display:flex;flex-direction:column;min-width:0}
+.cfb-side>h2{padding:12px 16px;font-size:18px;margin:0;border-bottom:1px solid var(--line)}
+.cfb-actv{display:grid;gap:4px;padding:8px 14px}
+.cfb-ag h3{margin:8px 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+.cfb-ag ul{list-style:none;margin:0;padding:0 0 6px;display:grid;gap:5px;border-bottom:1px solid var(--line)}
+.cfb-ag:last-child ul{border-bottom:0}
+.cfb-ag li{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.cfb-ag li.bad span{color:#a32020}
+.cfb-ag li time{color:var(--mut);font-size:12px}
+.cfb-hb{margin:6px 14px 12px;align-self:center;border-radius:999px;font-weight:600;color:#4b1fcf;border-color:#cdbcff;background:#fff}
+.cfb-hist{border-top:1px solid var(--line);max-height:60vh;overflow:auto;min-height:0}
+.cfb-hist[hidden]{display:none}
+.cfb-hist>h2{font-size:15px;padding:10px 14px;margin:0}
+/* one column's full card (view/cards.js), opened from "…" or Open */
+.cfb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);box-sizing:border-box;background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 30px #2d1f0a33;z-index:40;overflow-x:hidden;overflow-y:auto;display:block;container-type:inline-size}
+.cfb-drawer[hidden]{display:none}
+.cfb-dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.cfb-dh b{font-size:16px;min-width:0;overflow-wrap:anywhere}
+.cfb-dh button{border-radius:999px;flex:none}
+.cfb-drawer>.lane{margin:12px;border-radius:14px}
+.cfb-drawer>.lane>h2{display:none}
+.cfb-drawer .cols{display:block;padding:12px;overflow:visible}
+.cfb-drawer>.lane,.cfb-drawer .cols,.cfb-drawer .cols>.col,.cfb-drawer .wscard{min-width:0;max-width:100%;box-sizing:border-box}
+.cfb-drawer .cols>.col{width:auto!important;flex:none!important}
+.cfb-drawer .wscard .pics.rvpics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cfb-drawer .pic img{max-width:100%}
+.cfb-drawer .cols>.col[hidden]{display:none}
+@media (min-width:2000px){.cfb-drawer{width:720px}}
+/* 1.5.190: the "Give them" box when Work on this adds an item with several blocks below it (view/tree.js askParts) */
+.cfb-defpick{max-width:300px}
+.cfb-defpick .cfb-dp-row{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:6px;padding:0 4px}
+.cfb-defpick .cfb-dp-row select{min-width:0;width:100%}
+.cfb-defpick .cfb-dp-acts{display:flex;gap:6px;justify-content:flex-end;padding:2px 4px}
+.cfb-defpick .cfb-dp-acts button{text-align:center}
+/* 1.5.203: the loading placeholder (view/board.js mount), in the final page's shape until the first reading is in:
+   the strip's counts as short bars, the column area as three cards (two pictures and three lines each, as Working Now's),
+   Activity as lines; the "Reading…" line as a calm status, not a warning (a failed read keeps the warning: cf-unread). */
+.cfb-skb{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--greybg,#efebe4) 0,var(--panel2,#f7f1e4) 40%,var(--greybg,#efebe4) 80%);background-size:300% 100%;animation:cfb-sk 1.4s ease-in-out infinite}
+@keyframes cfb-sk{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.cfb-skb{animation:none}}
+.cf-unread:not(.cf-reading) .cfb-skb{animation:none}
+.cfb-loading .cfb-st>b:empty::before{content:"";display:block;width:28px;height:20px;margin-top:2px;border-radius:6px;background:var(--greybg,#efebe4)}
+.cfb-skel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px;min-width:0;display:grid;gap:12px;align-content:start;container-type:inline-size}
+.cfb-skel[hidden]{display:none}
+.cfb-skh{display:grid;gap:8px}
+.cfb-skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px}
+.cfb-skc{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;min-width:0}
+.cfb-skp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cfb-skb.cfb-skpic{height:auto;aspect-ratio:1 / 1;border-radius:10px}
+.cfb-skb.cfb-skt{width:min(180px,60%);height:16px}
+.cfb-skb.cfb-skw{width:85%}
+.cfb-skb.cfb-skm{width:60%}
+.cfb-skb.cfb-sks{width:40%;height:10px}
+.cfb-skag{display:grid;gap:7px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cfb-skag:last-child{border-bottom:0}
+.cfb-hb[hidden]{display:none}
+.cfb-loading.cf-reading>.notice{background:var(--panel2,#f7f1e4);border-color:var(--line);color:var(--mut)}
+.cfb-loading>.cf-hold:empty{background:var(--panel2,#f7f1e4);border:1px solid var(--line);min-height:37px;box-sizing:border-box}

@@ -1,0 +1,105 @@
+[Home](../README.md) / Development
+
+# Developer setup and troubleshooting
+
+The supported community workflow builds the TypeScript desktop client and React interface using Electron. The Rust shell sources are also available for native contributors. This repository does not produce the official signed installer.
+
+## Prerequisites
+
+Use Windows x64, PowerShell, Git, Node.js 24 and npm. Use a short writable checkout path. Keep application data outside the checkout. Run commands from the directory containing `package.json`.
+
+```powershell
+git --version
+node --version
+npm --version
+git status --short
+```
+
+Node should report version 24. A new clone should have no changes. If you downloaded a source ZIP, Git commands require a clone instead.
+
+## Build without running the app
+
+This is the path used by the community checks. It avoids dependency installation scripts. It does not install all optional runtime binaries. Run checks locally before opening a pull request. The [example GitHub Actions workflow](client-checks.yml.example) shows how to run the same checks in an isolated Windows runner. It is included as documentation and does not run automatically.
+
+```powershell
+npm ci --include=dev --ignore-scripts --no-audit --no-fund
+npm run check
+```
+
+| Command | What it checks | Success looks like |
+| --- | --- | --- |
+| `npm run typecheck` | TypeScript project and desktop bridge types | Command exits successfully without TypeScript errors |
+| `npm test` | Account-scoped model choices, proxy behavior, limits and community boundaries | Test summary reports zero failures |
+| `npm run build` | Main process, preload bridge, renderer and remote page | Compiled files under `out/` |
+| `npm run check` | All three steps in order | Last build completes and exit code is zero |
+
+Use `node --test tests/cloudModelManagement.test.mjs` to run a single file while iterating. These tests use synthetic responses and a loopback proxy. Never attach a real credit wallet to a test.
+
+## Run the client
+
+Review dependency and script changes before running someone else's branch. Use a disposable VM for untrusted code. In a trusted checkout, install the runtime dependencies and start live development.
+
+```powershell
+npm ci --include=dev
+npm run dev
+```
+
+`npm ci` replaces that checkout’s installed dependencies using the lockfile. To test a production bundle instead, quit the development copy, run `npm run build`, then `npm start`. Neither command publishes or installs an official release.
+
+For an isolated profile, run these commands from a new PowerShell window.
+
+```powershell
+$env:EVANI_PROFILE = Join-Path $env:TEMP ("evani-community-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $env:EVANI_PROFILE | Out-Null
+npm run dev
+```
+
+An isolated app profile separates local settings. It is not a security sandbox. Processes may still inherit environment variables and have access to local developer tools. Never test a stranger’s changes using your personal AI accounts or release credentials.
+
+## Check startup
+
+After a normal install and build, `npm run smoke` starts the compiled app hidden and muted with a temporary profile. It checks startup, desktop bridge handlers, chat, helper tools and a synthetic phone connection. It uses stand-in services. Some checks need the relevant command-line tool installed locally. Read individual warnings even when the command passes. If a check fails, the command prints the local profile path for investigation.
+
+The community update check verifies the compiled entry points, the presence of the source update guide and the absence of the private installer updater. Official installer recovery is tested separately by the release team.
+
+The Electron development runtime cannot validate signed tab bundles that require the native shell. A log message that a tab signature needs the Rust shell means the tab stayed unavailable. Leave signature checks in place. The main window and built-in client tests can still run.
+
+## Update a community checkout
+
+Quit the running community instance. Check `git status --short`. If you have local changes, save them on your own branch before updating. For a clean clone of the public repository, run the following in the project folder.
+
+```powershell
+git switch main
+git pull --ff-only
+npm ci --include=dev
+npm run check
+npm start
+```
+
+If Git reports that a fast-forward is impossible, stop and inspect your local commits. Avoid resetting a working branch. For a ZIP download, unpack a fresh copy into a new folder and follow the original build steps. Your default profile is separate from the checkout.
+
+Model catalogue refreshes happen independently. You do not need to rebuild the client every time a compatible cloud model becomes available.
+
+## Making a change
+
+1. Fork the repository, clone your fork and create a topic branch with `git switch -c improve-model-picker`.
+2. Find the relevant path in [Architecture](architecture.md). Prefer a small change that can be reviewed and tested on its own.
+3. Add a test that demonstrates the behavior. Use a synthetic account when a feature normally needs a sign-in.
+4. Run `npm run check`. Inspect `git status --short`, `git diff` and `git diff --check`. Keep generated output and local data out of the commit.
+5. Open a pull request against the public repository’s `main` branch. Explain what you observed, what changed, and how someone else can reproduce the result.
+
+## Common problems
+
+| Symptom | First checks |
+| --- | --- |
+| PowerShell cannot find Git or Node | Install the missing tool, reopen PowerShell and repeat the version checks. |
+| PowerShell blocks the npm script | Use `npm.cmd` in place of `npm` in that shell. |
+| Package installation fails on Windows | Close processes running from this checkout, confirm the Node version, then retry from a short local path. Keep the lockfile. |
+| Electron executable is missing | The build-only install skipped dependency scripts. In a trusted checkout run the normal installation command, then rebuild. |
+| The desktop opens an old bundle | Quit the development instance, rebuild, and run `npm start` in the same folder. |
+| A model appears in Models but not in chat | Confirm it is an available chat worker, set Manual or Auto, then select it under **Run this project on**. |
+| Local connection check fails | Check the server is running, the base URL and exact served name match, and tool calling is supported. |
+| Sign-in succeeds but the plan or wallet looks wrong | Check the account, refresh the model list and see [Accounts and credits](accounts-and-credits.md). Avoid repeating a payment. |
+| A feature asks for a missing program | Check the [distribution boundary](architecture.md#distribution-boundary). Optional packages and the official installer are separate. |
+
+For a public bug report, include the commit, OS, Node version, steps, expected behavior and a short redacted error. Use [private reporting](../SECURITY.md) for suspected security issues.

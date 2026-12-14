@@ -1,0 +1,24 @@
+/* The files a job holds, on its Threads row (JobFiles.tsx, Stage 5b C6). One line in the theme's accent with a lock,
+   shortened with "…" by the row's own width (the tooltip lists every file); never wider than its row. */
+.job-files {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 0 2px;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: default;
+}
+.job-files-icon {
+  flex-shrink: 0;
+}
+.job-files-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

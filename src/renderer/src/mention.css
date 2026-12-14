@@ -1,0 +1,140 @@
+/* "@" project mentions in the message box (components/MentionField.tsx). Colours come from the theme variables, so dark, light and the Sticker Shop look all follow. */
+.mention-field {
+  position: relative;
+  display: block;
+}
+.mention-field > textarea {
+  position: relative; /* paints over the highlight behind it */
+  display: block;
+  width: 100%;
+}
+/* Behind the box, same text in the same place, so a picked @Name can be highlighted. */
+.mention-mirror {
+  position: absolute;
+  inset: 0 0 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: transparent;
+  font: inherit;
+  line-height: 1.45;
+  padding: 4px 2px;
+  border: none;
+}
+.app .composer .mention-mirror {
+  font-size: 14px;
+  padding: 4px 0 2px;
+}
+.mention-mirror mark {
+  color: transparent;
+  background: rgba(var(--accent-rgb), 0.22);
+  border-radius: 5px;
+  box-shadow: 0 0 0 1.5px rgba(var(--accent-rgb), 0.22); /* a little room round the name without moving the text */
+}
+.mention-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  min-width: 240px;
+  max-width: min(420px, 100%);
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: 0 10px 30px var(--c-0-0-0-280);
+}
+.mention-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.mention-option.active {
+  background: rgba(var(--accent-rgb), 0.18);
+}
+.mention-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.mention-here {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mention-path {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* Threads and Projects headings, and a thread's short status. */
+.mention-group {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mention-status {
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.mention-status.is-working {
+  color: var(--text);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.14);
+}
+/* Stage 5 S2 (job record on): it waits for other work, usage, the update …, is queued or paused. */
+.mention-status.is-waiting {
+  color: var(--text);
+}
+.mention-status.is-waiting-on-you,
+.mention-status.is-pending {
+  color: var(--text);
+  border-color: var(--text);
+}
+.mention-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:root[data-skin='sticker'] .mention-menu {
+  border-width: 2px;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+/* "/" list for MCP servers and plugins (components/SlashLayer.tsx): the same look, placed by the layer above the box it belongs to. */
+.mention-menu.slash-menu {
+  position: fixed;
+  bottom: auto;
+  z-index: 5000;
+}
+.slash-kind.is-mcp,
+.slash-kind.is-plugin {
+  color: var(--text);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.14);
+}

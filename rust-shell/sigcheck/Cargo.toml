@@ -1,0 +1,17 @@
+# Checks the update signatures of packed installers the way the shell's
+# updater does (tauri-plugin-updater 2.13.3's verify_signature, with the same
+# minisign-verify version), without installing anything. Its own workspace,
+# so it never touches the shell's Cargo.lock. Run: node rust-shell/scripts/sigcheck.mjs
+[package]
+name = "evani-sigcheck"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[dependencies]
+minisign-verify = "=0.3.0"
+base64 = "0.22"
+semver = "1"

@@ -1,0 +1,15 @@
+/* v1.5.73: Pin to chat (pinchat.js). The Chat link and ✕ keep their row; the pin sits right under them, right-aligned, in the Chat link's
+   colour and size (an icon, not a text link). Pinned: the pin's head is filled and it sits on the accent tint. Its message is placed over
+   the card (absolutely), so no card row moves when it shows. */
+.wsc-head .wsc-ctl{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0}
+.wsc-pinbox{position:relative;display:inline-flex}
+.wsc-head .wsc-pin{display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;margin:0 3px 0 0;border:0;border-radius:6px;background:none;color:var(--acc);cursor:pointer;line-height:0}
+.wsc-head .wsc-pin:hover{background:var(--accbg);color:var(--acc)}
+.wsc-head .wsc-pin:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.wsc-head .wsc-pin.on{background:var(--accbg)}
+.wsc-head .wsc-pin.on .pc-head{fill:currentColor}
+.wsc-head .wsc-pin.busy{opacity:.55;cursor:progress}
+.wsc-head .wsc-pin.nohost{color:var(--mut)}
+.wsc-pinmsg{position:absolute;top:calc(100% + 4px);right:0;z-index:5;width:max-content;max-width:220px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--tx);font-size:12px;font-weight:400;line-height:1.35;white-space:normal;box-shadow:0 2px 8px rgba(31,27,45,.12)}
+.wsc-pinmsg.bad{background:var(--warnbg);border-color:#f0c27a;color:#7a4700}
+.wsc-pinmsg[hidden]{display:none}

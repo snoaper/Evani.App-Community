@@ -1,0 +1,40 @@
+/* Build tree / Improve tree (v1.5.62, treerun.js): the menu entry, the run panel above the tree, and each block's run state in place of its
+   kind label (the cards keep their one size: whereused.css). */
+.xtmenu .trsep{height:1px;background:var(--line);margin:3px 2px}
+.xtmenu .trmbtn{font-weight:600}
+.xtmenu .trmn{padding:0 4px 2px;overflow-wrap:anywhere}
+.xtmenu .trset{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 4px 2px;align-items:center}
+.xtmenu .trset label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.xtmenu .trset select{padding:1px 4px;max-width:96px}
+/* the run panel: between the zoom bar and the tree */
+.xt .xtrun{flex:0 0 auto;min-width:0;max-height:30vh;overflow:auto;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;background:var(--panel2);padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.xt .xtrun>*{flex:0 0 auto} /* the panel scrolls; its lines never shrink to fit its height */
+.xt .xtrun .trh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.xt .xtrun .trt{overflow-wrap:anywhere;min-width:0}
+.xt .xtrun .trh .sp{flex:1 1 auto}
+.xt .xtrun .trh button{padding:2px 9px}
+.xt .xtrun .trfold{min-width:30px}
+.xt .xtrun .trline,.xt .xtrun .trby,.xt .xtrun .trelse{overflow-wrap:anywhere;min-width:0}
+.xt .xtrun .trjobs{margin:0;padding:0 0 0 20px;display:grid;gap:2px}
+.xt .xtrun .trj{display:grid;gap:0;min-width:0}
+.xt .xtrun .trjn{display:flex;align-items:center;gap:2px 8px;min-width:0}
+.xt .xtrun .trjn b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v1.5.71 (Chris 2026-11-13: "it just goes off the screen ... I can't see the rest"): a block's "Why" and what it is doing each get their
+   own line and wrap onto as many lines as they need; nothing is cut short. The panel scrolls (max-height) when a plan is long. */
+.xt .xtrun .trsub{display:flex;flex-direction:column;gap:0;min-width:0}
+.xt .xtrun .trwhy,.xt .xtrun .trnow{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.xt .xtrun .trnow{color:var(--mut)}
+.trpill{font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-radius:9px;padding:0 7px;line-height:1.6;border:1px solid var(--line);white-space:nowrap}
+/* states: the same colours as the cards' left edges (blocks.css) */
+.trpill.tr-running,.btkind.trtag.tr-running{color:var(--acc);border-color:var(--acc)}
+.trpill.tr-queued,.trpill.tr-waiting,.btkind.trtag.tr-queued,.btkind.trtag.tr-waiting{color:var(--vio);border-color:var(--vio)}
+.trpill.tr-done,.btkind.trtag.tr-done{color:var(--ok);border-color:var(--ok)}
+.trpill.tr-blocked,.trpill.tr-missed,.btkind.trtag.tr-blocked,.btkind.trtag.tr-missed{color:var(--warn);border-color:var(--warn)}
+.trpill.tr-cancelled,.btkind.trtag.tr-cancelled{color:var(--mut)}
+.trpill.tr-unbuilt,.btkind.trtag.tr-unbuilt{color:var(--vio);border-color:var(--vio)} /* v1.5.71: a mix an older run never put together */
+/* on the card: the run state takes the kind label's place (same font and line height, so the card keeps its size) */
+.xt .btcard .btkind.trtag{border:1px solid var(--line);border-radius:9px;padding:0 6px;white-space:nowrap}
+.xt .xtnode>.btcard.trc.tr-running{box-shadow:0 0 0 2px var(--acc)}
+.xt .xtnode>.btcard.trc.tr-queued,.xt .xtnode>.btcard.trc.tr-waiting{box-shadow:0 0 0 2px color-mix(in srgb,var(--vio) 55%,transparent)}
+.xt .xtnode>.btcard.trc.tr-blocked,.xt .xtnode>.btcard.trc.tr-missed{box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 60%,transparent)}
+@media (max-width:899px){.xt .xtrun{max-height:26vh}}

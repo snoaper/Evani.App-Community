@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "id": "app-studio-review",
+  "title": "Show an app’s changes in App Studio",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Show the owner an app’s changed screens side by side, before and after, in App Studio, for his approval.",
+  "needs": [
+    {
+      "name": "app",
+      "required": true,
+      "kind": "target",
+      "about": "The app, by its name or folder in the project."
+    },
+    {
+      "name": "before",
+      "required": true,
+      "kind": "text",
+      "about": "What to compare against (the live version, the last release, a commit)."
+    },
+    {
+      "name": "look_at",
+      "required": true,
+      "kind": "text",
+      "about": "What the owner should look at, in one line."
+    }
+  ],
+  "output": "The owner’s choice: approve, change or reject.",
+  "start": "check",
+  "nodes": [
+    {
+      "id": "check",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Check the change runs",
+        "says": "Check the changed screens open, at each width."
+      },
+      "payload": {
+        "instructions": "Open the changed screens in a hidden window (html_preview for a page) and look at them at about 700, 1280 and 2560 px. Take a picture of each changed screen of the app at each width, so the owner’s review starts from a change that works.",
+        "refs": [
+          "OWN-06",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ]
+      }
+    },
+    {
+      "id": "open",
+      "kind": "step",
+      "type": "release",
+      "front": {
+        "title": "Open App Studio",
+        "says": "Open the before and after review in App Studio."
+      },
+      "payload": {
+        "instructions": "Call studio_review with the app, before and a one-line note from look_at. It shows the owner a card to open it. Say in your thread that the review is open and what to look at; the owner’s choice comes back from App Studio.",
+        "refs": [
+          "ORCH-24",
+          "TOOL-14"
+        ],
+        "constraints": [
+          "You MUST NOT publish or build from here, because App Studio offers that only after the owner approves."
+        ],
+        "troubleshooting": "If App Studio can’t find the app, give its folder instead of its name; if the before version won’t build, compare against the last commit instead and say so."
+      }
+    },
+    {
+      "id": "answer",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "What did the owner choose?",
+        "says": "Did the owner approve, ask for changes or reject?"
+      },
+      "outcomes": [
+        {
+          "key": "approve",
+          "label": "Approved"
+        },
+        {
+          "key": "changes",
+          "label": "Changes asked"
+        },
+        {
+          "key": "reject",
+          "label": "Rejected"
+        }
+      ],
+      "payload": {
+        "instructions": "Read his choice in App Studio. Approved, changes asked (with what he asked) or rejected."
+      }
+    },
+    {
+      "id": "approved",
+      "kind": "end",
+      "front": {
+        "title": "Approved",
+        "says": "The owner approved the change."
+      },
+      "payload": {
+        "instructions": "Report his approval and anything he noted."
+      }
+    },
+    {
+      "id": "changes",
+      "kind": "end",
+      "front": {
+        "title": "Changes asked",
+        "says": "The owner asked for changes."
+      },
+      "payload": {
+        "instructions": "Report the changes he asked for, then make them and show him again."
+      }
+    },
+    {
+      "id": "rejected",
+      "kind": "end",
+      "front": {
+        "title": "Rejected",
+        "says": "The owner rejected the change."
+      },
+      "payload": {
+        "instructions": "Report his reasons; nothing more is done with it."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "check",
+      "to": "open"
+    },
+    {
+      "from": "open",
+      "to": "answer"
+    },
+    {
+      "from": "answer",
+      "to": "approved",
+      "outcome": "approve"
+    },
+    {
+      "from": "answer",
+      "to": "changes",
+      "outcome": "changes"
+    },
+    {
+      "from": "answer",
+      "to": "rejected",
+      "outcome": "reject"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

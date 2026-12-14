@@ -1,0 +1,276 @@
+/* "I'm away" (components/AwayControls.tsx) */
+
+/* The sidebar switch, above the questions waiting for you. */
+.away-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.away-switch.on {
+  border-color: var(--c-3d5a7a);
+  background: var(--c-172230);
+}
+/* Nothing may cross the box edge: the setting text drops to its own line when it
+   doesn't fit beside the switch, and ends in "…" only if it is still too long. */
+.away-switch .row {
+  align-items: center;
+  gap: 2px 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.away-switch-label {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.away-switch-status {
+  margin-left: auto;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+.away-switch-safety,
+.away-switch-summary {
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.away-switch-summary {
+  color: var(--accent);
+}
+
+/* Settings: the slider and what each kind of question gets. */
+.away-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.away-slider input[type='range'] {
+  width: 100%;
+}
+.away-slider-stops {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.away-slider-stops .text-button {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+.away-slider-stops .text-button.active {
+  color: var(--text);
+  font-weight: 600;
+}
+.away-lanes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 12px;
+  font-size: 12px;
+}
+.away-lane {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.away-lane.queue span:last-child {
+  color: var(--muted);
+}
+
+.away-risk {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.away-risk.low {
+  color: var(--c-6cc283);
+  border-color: var(--c-2e5a3a);
+}
+.away-risk.medium {
+  color: var(--amber);
+  border-color: var(--c-5a4a26);
+}
+.away-risk.high,
+.away-risk.unknown {
+  color: var(--c-ff7b72);
+  border-color: var(--c-6a2e2a);
+}
+
+/* On a card in the chat, and in the summary. */
+.away-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--c-3d5a7a);
+  border-radius: 8px;
+  background: var(--c-151d27);
+  font-size: 13px;
+}
+.away-decision-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.away-badge {
+  color: var(--c-8cc4ff);
+  font-weight: 600;
+  font-size: 12px;
+}
+/* Decided by EVANI AI (src/shared/tessDecides.ts): her name stands out a little. */
+/* (Not plain .tess: that is EVANI AI's floating voice panel in styles.css.) */
+.away-badge.away-badge-tess {
+  padding: 0 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-8cc4ff) 16%, transparent);
+}
+.ask-card-tess-held {
+  margin: 4px 0;
+}
+
+/* "While you were away" is the review window now: its size, list and rows are in away-review.css. (The old small
+   window's .away-summary rules were here and, loading later, squeezed the new one to 640 px.) */
+.away-still {
+  color: var(--amber);
+}
+.away-burn .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Teaching it: Right call / I'd have done it differently, the offer, and the lessons list. */
+.away-lesson-tag {
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  color: var(--c-8cc4ff);
+  border: 1px solid var(--c-3d5a7a);
+  white-space: nowrap;
+}
+.away-teach-button {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+.away-teach,
+.away-teach-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.away-teach-title {
+  font-weight: 600;
+}
+/* The choices: one row each, radio then words, left-aligned. Scoped under .away-teach so
+   the dialog's own ".modal label" (a stacked, small, grey field label) doesn't win. */
+.away-teach .away-teach-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.away-teach .away-teach-option {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.away-teach .away-teach-option:hover {
+  background: var(--bg-hover);
+}
+.away-teach .away-teach-option.on {
+  background: var(--bg-selected);
+  font-weight: 500;
+}
+.away-teach .away-teach-option input[type="radio"] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.away-teach .away-teach-option input[type="radio"]:focus {
+  outline: none;
+}
+.away-teach .away-teach-option input[type="radio"]:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+}
+.away-teach .away-teach-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.away-teach-offer select {
+  font-size: 13px;
+}
+.away-teach-offer.never {
+  color: var(--muted);
+}
+.away-teach-warning,
+.away-lesson-held {
+  color: var(--amber);
+}
+.away-teach-learned {
+  color: var(--c-6cc283);
+}
+.away-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.away-lesson {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.away-lesson-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

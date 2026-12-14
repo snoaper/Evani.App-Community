@@ -1,0 +1,305 @@
+/* The game recipe above the message box (components/RecipePill.tsx): one pill, and a tray that scrolls inside itself.
+   Colours come from the theme variables (Dark, Light, Sticker); sizes follow the tray's own width (@container). */
+.recipe {
+  container-type: inline-size;
+  container-name: recipe;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+.recipe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.recipe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-raised));
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.recipe-pill.empty {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+.recipe-pill:hover {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-raised));
+}
+.recipe-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.recipe-pill-icon {
+  flex: none;
+  color: var(--accent);
+}
+.recipe-pill-text {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.recipe-pill-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.recipe-pill-warn {
+  flex: none;
+  white-space: nowrap;
+  color: var(--warn);
+  font-size: 11px;
+}
+.recipe-pill-caret {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+.recipe-undo,
+.recipe-note {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.recipe-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.recipe-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  /* What the chat can spare: never pushes the pinned strip over the chat header on a short window. */
+  max-height: max(180px, min(46vh, 440px, calc(100vh - 470px)));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.recipe-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.recipe-search {
+  flex: 1 1 180px;
+  min-width: 120px;
+  max-width: 360px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.recipe-count {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.recipe-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.recipe-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+.recipe-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.recipe-naming {
+  display: inline-flex;
+  gap: 6px;
+  min-width: 0;
+}
+.recipe-naming input {
+  width: 160px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.recipe-lock {
+  color: var(--muted);
+  font-size: 12px;
+}
+.recipe-groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 16px;
+  align-content: start;
+}
+@container recipe (min-width: 900px) {
+  .recipe-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container recipe (min-width: 1500px) {
+  .recipe-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.recipe-group {
+  min-width: 0;
+}
+.recipe-group h4,
+.recipe-saved h4 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.recipe-group-n {
+  font-weight: 400;
+}
+.recipe-group ul,
+.recipe-saved ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recipe-row .icon-button,
+.recipe-saved-row .icon-button {
+  flex: none;
+  min-width: 22px;
+}
+.recipe-row,
+.recipe-saved-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 1px 2px;
+  border-radius: 6px;
+}
+.recipe-row:hover,
+.recipe-saved-row:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.recipe-pic {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.recipe-pic.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.recipe-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.recipe-style {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+.recipe-notlive {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, var(--border));
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.recipe-engine {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.recipe-saved {
+  grid-column: 1 / -1;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.recipe-empty {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+@container recipe (max-width: 520px) {
+  .recipe-style {
+    display: none;
+  }
+  .recipe-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+@media (max-height: 700px) {
+  /* A short window: the blocks get the room (the lock line is in the tooltip of the pill). */
+  .recipe-lock {
+    display: none;
+  }
+}

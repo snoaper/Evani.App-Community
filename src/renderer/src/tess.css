@@ -1,0 +1,157 @@
+/* EVANI AI (components/TessView.tsx, TessThreads.tsx and her entry at the top of the
+   sidebar): her orb, and the few bits her view adds to the chat and Threads styles. */
+
+.tess-orb {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, var(--c-255-255-255-950), var(--c-255-255-255-000) 42%),
+    radial-gradient(circle at 60% 70%, var(--c-9a9a9a), var(--c-3a3a3a) 70%, var(--c-1c1c1c));
+  box-shadow:
+    0 0 0 1px var(--c-255-255-255-120),
+    0 0 18px var(--c-255-255-255-080);
+}
+.tess-orb.small {
+  width: 16px;
+  height: 16px;
+}
+.tess-orb.large {
+  width: 30px;
+  height: 30px;
+}
+.tess-orb.busy {
+  animation: tess-breathe 1.3s ease-in-out infinite;
+}
+@keyframes tess-breathe {
+  50% {
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 1px var(--c-255-255-255-200),
+      0 0 26px var(--c-255-255-255-220);
+  }
+}
+
+/* Her entry above PROJECTS: a project row, on its own (it doesn't scroll with the list). */
+.sidebar .project-list.tess-entry {
+  flex: none;
+  overflow: visible;
+  padding-top: 8px;
+}
+
+/* Her view's top bar: Ready / Working. */
+.tess-state {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tess-state.busy {
+  color: var(--text);
+}
+
+/* Before the first message: who she is, and a few things to ask. */
+.tess-empty p {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.tess-view .tess-empty {
+  padding-top: 28px;
+}
+.tess-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tess-chip {
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--c-171717);
+  border: 1px solid var(--c-2a2a2a);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.tess-chip:hover:not(:disabled) {
+  background: var(--c-222222);
+  border-color: var(--c-3a3a3a);
+}
+/* Her question back: its answers, just above the message box. */
+.tess-answers {
+  margin: 0 0 8px;
+}
+.tess-progress {
+  margin: 0 0 6px 4px;
+}
+.tess-view .composer-bar .tess-hint {
+  margin-left: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Threads across every project: which project each row is in, and each project's group. */
+.tess-project-pill {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tess-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tess-group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Its face, the mascot (mascot/EvaniMascot.tsx): beside its name, and big above the welcome. */
+.tess-view .toolbar-title {
+  align-items: center;
+}
+/* Her face and short name stay whole; the subtitle gives way first. */
+.app .tess-view .toolbar-title > :not(span) {
+  flex-shrink: 0;
+}
+.tess-empty > .evm {
+  display: block;
+  margin: 0 0 12px;
+}
+
+/* Her earlier conversation ("Hey Evani", and before she was an orchestrator), folded above her chat (TessView.tsx). */
+.tess-earlier {
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tess-earlier-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+.tess-earlier-head > .text-button:first-child {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tess-earlier-head .chevron {
+  width: 10px;
+  color: var(--muted);
+}
+.tess-earlier-body {
+  display: flex;
+  flex-direction: column;
+  height: min(40vh, 380px);
+  min-height: 0;
+}

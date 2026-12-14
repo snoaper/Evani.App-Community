@@ -1,0 +1,102 @@
+/* Evani.commons: the tree explorer (tree.js). A full-size window inside the tab: the picker on the left, the tree top-down on the right.
+   The cards are the inline bracket's (.btcard, blocks.css); only the layout and the connectors are new. */
+html.xtopen,html.xtopen body{overflow:hidden}
+.xt{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;min-width:0}
+.xt .xthead{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+.xt .xthead .xttitle{white-space:nowrap}
+.xt .xthead .xtsub{min-width:0;overflow-wrap:break-word;flex:0 1 auto}
+.xt .xthead .sp{flex:1 1 0}
+.xt .xtsidebtn{display:none;white-space:nowrap}
+.xt .xtbody{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);position:relative}
+.xt .xtside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:8px;padding:10px;min-height:0;min-width:0}
+.xt .xtlab{display:flex;align-items:center;gap:8px;font-weight:600}
+.xt .xtlab select{flex:1 1 auto;min-width:0;text-overflow:ellipsis}
+/* the kinds are one stack of equal full-width rows under Style (name on the left, count on the right) */
+.xt .xttabs{display:flex;flex-direction:column;gap:4px}
+.xt .xttab{padding:5px 10px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.xt .xttab.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.xt .xttab .small{color:var(--mut);font-weight:400}
+.xt input[type=search]{width:100%;box-sizing:border-box}
+.xt .xtcount{min-height:1.2em}
+.xt .xtlist{flex:1 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:6px;padding:2px 4px 8px 2px}
+.xt .xtlist .btcard{width:auto;cursor:pointer}
+.xt .btcard{cursor:pointer}
+.xt .btcard:hover,.xt .btcard:focus-visible{border-color:var(--acc);outline:none}
+.xt .btcard.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+/* full names: they wrap (two lines at most for every catalogue name) instead of ending in "…"; the reason line wraps too */
+.xt .btcard .btn1{align-items:flex-start}
+.xt .btcard .btname{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+.xt .btcard .btkind{line-height:1.6}
+.xt .btcard .btwhy{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.3}
+.xt .xtnone{padding:12px}
+.xt .xtmain{display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px;gap:8px}
+.xt .xtbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
+.xt .xtroot{min-height:1.2em;flex:1 1 200px;min-width:0}
+.xt .xtzoom{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.xt .xtzoom button{min-width:30px;padding:3px 8px}
+.xt .xtzoom .xtzpct{min-width:3.4em;text-align:center}
+.xt .xttree{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:12px 10px;touch-action:none;cursor:grab;user-select:none}
+.xt .xttree.panning{cursor:grabbing}
+.xt .xttree.panning .btcard{cursor:grabbing}
+/* the stage takes the scaled size (so the area scrolls exactly as far as the tree reaches); the tree is scaled from its top-left */
+.xt .xtstage{position:relative;margin:0 auto}
+.xt .xtwrap{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;display:flex;justify-content:center}
+.xt .xtleg{overflow-wrap:anywhere}
+/* top-down: the card, then its blocks in a row below; the bracket is drawn by the children (an org chart) */
+.xt{--xtdrop:34px;--xtstem:16px;--xtgap:6px;--xtline:var(--mut);--xtgut:20px;--xtrowgap:60px;--xtcardw:180px;--xtrootw:250px}
+.xtnode{display:flex;flex-direction:column;align-items:center;position:relative;min-width:0}
+.xtnode>.btcard{width:var(--xtcardw)}
+.xtnode>.btcard.root{width:var(--xtrootw)}
+.xtkids{display:flex;align-items:flex-start;justify-content:center;position:relative;padding-top:var(--xtstem)}
+.xtkids::before{content:"";position:absolute;top:0;left:50%;height:var(--xtstem);border-left:1px solid var(--xtline)}
+.xtkids>.xtnode,.xtrow>.xtnode{padding:var(--xtdrop) var(--xtgap) 0}
+.xtkids>.xtnode::before,.xtrow>.xtnode::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid var(--xtline)}
+.xtkids>.xtnode:first-child::before{left:50%}
+.xtkids>.xtnode:last-child::before,.xtrow>.xtnode:last-child::before{right:50%}
+.xtkids>.xtnode:only-child::before{display:none}
+.xtkids>.xtnode::after,.xtrow>.xtnode::after{content:"";position:absolute;top:0;left:50%;height:var(--xtdrop);border-left:1px solid var(--xtline)}
+/* a row too wide for the window, split in two: both rows hang from a trunk in the left gutter, joined to the parent's stem. The gap between the rows is
+   wider than a drop (--xtdrop), so a row's bar is plainly nearer its own blocks than the row above, and reads as a branch of the parent, not of those blocks. */
+.xtkids.wrap{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding-left:var(--xtgut);gap:var(--xtrowgap)}
+.xtkids.wrap::after{content:"";position:absolute;top:var(--xtstem);left:calc(var(--xtgut) / 2);right:50%;border-top:1px solid var(--xtline)}
+.xtrow{display:flex;align-items:flex-start;position:relative}
+.xtrow:not(:last-child)::after{content:"";position:absolute;top:0;bottom:calc(-1 * var(--xtrowgap));left:calc(var(--xtgut) / -2);border-left:1px solid var(--xtline)}
+.xtrow>.xtnode:first-child::before{left:calc(var(--xtgut) / -2)}
+/* how the block is used, on its drop line (the bracket's link labels): whole, on two lines if it must */
+.xt .xtedge{position:absolute;top:calc(var(--xtdrop) / 2);left:50%;bottom:auto;width:max-content;max-width:var(--xtcardw);transform:translate(-50%,-50%);padding:0 5px;background:var(--panel2);white-space:normal;overflow:visible;text-overflow:clip;text-align:center;overflow-wrap:break-word;z-index:1;line-height:1.25}
+/* the right-click menu */
+.xtmenu{position:fixed;z-index:45;min-width:200px;max-width:280px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0008;padding:6px;display:grid;gap:4px}
+.xtmenu .xtmh{font-weight:600;padding:2px 4px;overflow-wrap:break-word}
+.xtmenu button{text-align:left}
+.xtmenu .xtmn{padding:0 4px 2px;overflow-wrap:anywhere}
+/* the column's box: two buttons on the right */
+.col .blocks .bkh .lk+.lk{margin-left:0}
+/* narrow windows (a half-width window is about 700 px): the picker folds into an Items drawer over the tree, so the tree gets the width */
+@media (max-width:899px){
+  .xt .xthead{padding:8px 10px}
+  .xt .xtsidebtn{display:inline-block}
+  .xt .xtbody{grid-template-columns:minmax(0,1fr)}
+  .xt .xtside{display:none;position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);z-index:3;box-shadow:8px 0 24px #0008;padding:8px}
+  .xt.side-open .xtside{display:flex}
+  .xt .xtmain{padding:8px}
+  .xt .xttree{padding:10px 8px}
+}
+@media (min-width:2000px){.xt .xtbody{grid-template-columns:minmax(260px,360px) minmax(0,1fr)}.xt{--xtgap:14px;--xtcardw:220px;--xtrootw:290px}}
+/* v1.5.43: "Edit reference prompt…" (tree.js): the menu item, the small pop-up over the tree and the column box's prompt line */
+.xtmenu .xtmref{margin-top:2px}
+.xt .xtrp{position:absolute;inset:0;z-index:50;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px;min-width:0;min-height:0}
+.xt .xtrpbox{width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #000a;padding:12px;display:grid;gap:8px;min-width:0}
+.xt .xtrph{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
+.xt .xtrph .xtrpfor{overflow-wrap:anywhere;min-width:0}
+.xt .xtrpnote,.xt .xtrpmsg,.xt .xtrpempty{overflow-wrap:anywhere}
+.xt .xtrpempty{color:var(--acc);font-weight:600}
+.xt .xtrpmsg:empty{display:none}
+.xt .xtrpmsg.bad{color:var(--bad)}
+.xt .xtrp textarea{width:100%;box-sizing:border-box;min-height:140px;max-height:50vh;resize:vertical;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;line-height:1.4}
+.xt .xtrp textarea:focus{outline:2px solid var(--acc);outline-offset:0}
+.xt .xtrpbtns{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:flex-end}
+.xt .xtrpbtns button{white-space:normal}
+.refbox .refprompt{margin-top:2px;min-width:0}
+.refbox .refprompt summary{cursor:pointer;color:var(--muted,#667)}
+.refbox .refprompt .refpt{margin-top:3px;padding:5px 7px;border-radius:6px;background:#0f0f12;overflow-wrap:anywhere;white-space:pre-wrap;max-height:9em;overflow:auto}
+:root.light .refbox .refprompt .refpt{background:#f0f0f4}

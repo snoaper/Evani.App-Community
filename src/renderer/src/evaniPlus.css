@@ -1,0 +1,460 @@
+/* Settings › Evani Plus: the benefits animation (components/PlusBenefits.tsx).
+   Theme colours for lines and panels, the Evani wordmark colours for the moving
+   parts. Sized by its own width (container queries), so it fits a narrow window. */
+
+.pb {
+  --pb-pink: #ff4fa3;
+  --pb-blue: #2f6bff;
+  --pb-lime: #8fd11c;
+  --pb-orange: #ff7a1a;
+  --pb-violet: #8a4dff;
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 200px;
+  margin: 0 0 18px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--c-47-107-255-120), transparent 60%),
+    radial-gradient(120% 90% at 100% 100%, var(--c-255-79-163-120), transparent 60%),
+    var(--bg-raised);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.pb-scene {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  animation: pb-in 0.5s ease-out both;
+}
+.pb-art {
+  flex: 0 0 52%;
+  min-width: 0;
+}
+.pb-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pb-words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pb-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  animation: pb-rise 0.6s 0.15s ease-out both;
+}
+.pb-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.4;
+  animation: pb-rise 0.6s 0.35s ease-out both;
+}
+
+/* The three step marks under a scene */
+.pb-steps {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pb-steps li {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.pb-steps li.past {
+  background: var(--muted);
+}
+.pb-steps li.on {
+  background: var(--accent);
+}
+
+/* Shared drawing style */
+.pb-svg .pb-dev rect:first-child,
+.pb-svg .pb-stand,
+.pb-svg .pb-globe *,
+.pb-svg .pb-box path,
+.pb-svg .pb-letter rect,
+.pb-svg .pb-letter path,
+.pb-svg .pb-file path,
+.pb-svg .pb-file rect {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pb-svg .pb-globe * {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.pb-svg .pb-globe circle {
+  fill: var(--c-47-107-255-100);
+}
+.pb-svg .pb-screen {
+  fill: var(--c-47-107-255-180);
+  stroke: none;
+}
+.pb-svg .pb-ink {
+  fill: var(--text);
+}
+.pb-svg .pb-arc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 5;
+  animation: pb-dash 1.2s linear infinite;
+}
+
+/* Scene 1: from anywhere */
+.pb-svg-anywhere .pb-globe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pb-pop 0.7s ease-out both;
+}
+.pb-svg-anywhere .pb-ping {
+  fill: var(--pb-pink);
+}
+.pb-svg-anywhere .pb-pin {
+  fill: var(--pb-lime);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pb-pulse 1.4s ease-in-out infinite;
+}
+
+/* Scene 2: files travel from the phone to the computer */
+.pb-svg-files .pb-file {
+  animation: pb-carry 2.4s ease-in-out infinite both;
+}
+.pb-svg-files .pb-file-a path:first-child {
+  fill: var(--pb-orange);
+}
+.pb-svg-files .pb-file-b rect {
+  fill: var(--pb-blue);
+}
+.pb-svg-files .pb-file-b .pb-hill {
+  fill: var(--pb-lime);
+  stroke: none;
+}
+.pb-svg-files .pb-file-b {
+  animation-delay: 1.2s;
+}
+.pb-svg-files .pb-fold {
+  fill: none;
+}
+.pb-svg-files .pb-tick {
+  fill: none;
+  stroke: var(--pb-lime);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: pb-draw 0.5s 1.6s ease-out forwards;
+}
+
+/* Scene 3: one mouse crosses from one PC to the other, a file follows it */
+.pb-svg-link .pb-cursor {
+  fill: var(--pb-blue);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  animation: pb-cross 2.4s ease-in-out infinite both;
+}
+.pb-svg-link .pb-file {
+  animation: pb-hop 2.4s 0.5s ease-in-out infinite both;
+}
+.pb-svg-link .pb-file path:first-child {
+  fill: var(--pb-orange);
+}
+.pb-svg-link .pb-fold {
+  fill: none;
+}
+
+/* Scene 4: a letter drops into Evani's mailbox and gets sorted */
+.pb-svg-mail .pb-letter {
+  animation: pb-drop 2.4s ease-in-out infinite both;
+}
+.pb-svg-mail .pb-letter rect {
+  fill: var(--pb-orange);
+}
+.pb-svg-mail .pb-box path:first-child {
+  fill: var(--c-138-77-255-140);
+}
+.pb-svg-mail .pb-box-lip {
+  stroke-width: 3;
+}
+.pb-svg-mail .pb-badge circle {
+  fill: var(--pb-violet);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.pb-svg-mail .pb-badge text {
+  fill: var(--c-ffffff);
+  font: 900 12px 'Arial Black', 'Segoe UI Black', sans-serif;
+}
+.pb-svg-mail .pb-sorted rect {
+  fill: var(--muted);
+  opacity: 0;
+  animation: pb-fade 0.4s ease-out forwards;
+}
+.pb-svg-mail .pb-sorted rect:nth-child(1) {
+  fill: var(--pb-pink);
+  animation-delay: 1.9s;
+}
+.pb-svg-mail .pb-sorted rect:nth-child(2) {
+  animation-delay: 2.15s;
+}
+.pb-svg-mail .pb-sorted rect:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+/* The still summary */
+.pb-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-areas: 'brand list' 'replay list';
+  align-items: center;
+  gap: 10px 22px;
+  animation: pb-in 0.5s ease-out both;
+}
+.pb-brand {
+  grid-area: brand;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-mark .evw {
+  font-size: min(56px, 15cqw);
+}
+.pb-plus {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, var(--c-ffffff));
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pb-list {
+  grid-area: list;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.pb-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.pb-list b {
+  display: block;
+}
+.pb-preview {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 17px;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.pb-list-line {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.pb-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text);
+}
+.pb-dot-anywhere {
+  background: var(--pb-pink);
+}
+.pb-dot-files {
+  background: var(--pb-orange);
+}
+.pb-dot-link {
+  background: var(--pb-blue);
+}
+.pb-dot-mail {
+  background: var(--pb-violet);
+}
+.pb-replay {
+  grid-area: replay;
+  justify-self: center;
+}
+
+/* Narrow: art above words, summary in one column */
+@container (max-width: 520px) {
+  .pb-scene {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    text-align: center;
+  }
+  .pb-art {
+    flex: none;
+    width: min(100%, 300px);
+    margin: 0 auto;
+  }
+  .pb-title {
+    font-size: 17px;
+  }
+  .pb-summary {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'brand' 'list' 'replay';
+  }
+  .pb-mark .evw {
+    font-size: min(48px, 18cqw);
+  }
+}
+
+@keyframes pb-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes pb-pulse {
+  50% {
+    transform: scale(1.35);
+  }
+}
+@keyframes pb-dash {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@keyframes pb-carry {
+  0% {
+    transform: translate(48px, 48px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(108px, 30px);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(140px, 42px);
+    opacity: 0;
+  }
+}
+@keyframes pb-cross {
+  0% {
+    transform: translate(34px, 44px);
+  }
+  45%,
+  60% {
+    transform: translate(190px, 44px);
+  }
+  100% {
+    transform: translate(34px, 44px);
+  }
+}
+@keyframes pb-hop {
+  0% {
+    transform: translate(40px, 52px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(186px, 52px);
+    opacity: 1;
+  }
+  80%,
+  100% {
+    transform: translate(186px, 52px);
+    opacity: 0;
+  }
+}
+@keyframes pb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pb-drop {
+  0% {
+    transform: translate(60px, 10px) rotate(-14deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  60% {
+    transform: translate(120px, 30px) rotate(6deg);
+  }
+  85% {
+    transform: translate(120px, 68px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(120px, 74px);
+    opacity: 0;
+  }
+}
+@keyframes pb-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb *,
+  .pb {
+    animation: none !important;
+  }
+}

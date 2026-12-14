@@ -1,0 +1,943 @@
+{
+  "entries": [
+    {
+      "version": "0.9.0",
+      "date": "2026-12-13",
+      "title": "Project permissions, Gemini helpers and new ways to work in Evani.commons",
+      "notes": [
+        "Choose Always allow to remember a project permission or a verified read from a connected service.",
+        "Evani.App checks where a folder link really leads before it allows access.",
+        "In Evani.commons, you can send all ready fly-around pages for approval in one click.",
+        "Turn on Gemini helpers for one project and see how much of your Google plan is left.",
+        "E.Mesh offers an early test on supported AMD graphics cards.",
+        "The release includes safeguards against sudden account traffic and unexpected costs. Switching them on for the live service is a separate step.",
+        "Sign in with Google during setup or later in Accounts & plan. Evani.App checks Google’s software before it runs.",
+        "In Evani.commons, Start again resets one item in one style. Put back restores it, and an interrupted reset can recover.",
+        "Disk clean-up shows Keep or Remove and explains why. Clean up now removes files without another prompt. If space allows, you can put held files back for up to two days.",
+        "Make new reference in Evani.commons checks the replacement picture and style before using them.",
+        "Each public fly-around page shows the scene built and checked for that round, with the owner’s approval.",
+        "Changing a style picture flags references that need attention. Evani.commons keeps a missing block as your own item.",
+        "The Voxel preview uses the Satoshi’s Deep look again.",
+        "Create a draft from your own item in Evani.commons and keep its Workshop rounds on this computer.",
+        "Each My items row has Delete. Upload and Create draft explain when they are unavailable.",
+        "Before you install E.Mesh, a notice identifies the parts limited to non-commercial use.",
+        "E.Mesh downloads are checked against the exact copy that passed review, with the review kept on file.",
+        "Set optional limits on helper numbers, time, tokens and spending for each request in Settings.",
+        "Find live workers by project, job or model and inspect work that needs attention.",
+        "Evani.App checks disk space and existing working copies before creating another copy of a project.",
+        "Choose a model for each Evani.Motion film. Codex keeps the conversation and editing tools separate for each film.",
+        "Choose Investigate only for a read-only check, or Temporary question for a separate conversation.",
+        "Clean-up advice fits inside the space available for Claude and Codex instructions.",
+        "Evani.App reuses project builds, clears verified idle copies one at a time and lets checks in other projects continue.",
+        "Disk totals agree across views, and clean-up stays responsive while checking what can be removed or recovered.",
+        "Claude’s latest usage reading stays clear on narrow cards.",
+        "Claude helper choices fit in the instructions, and missing usage readings are explained.",
+        "Large folder scans run in smaller batches. Messages for paused work wait for that work to resume.",
+        "Mac preparation can run alongside release checks. Only failed groups of checks need another try.",
+        "Claude and OpenAI helpers keep the supported effort level you chose without quietly raising it.",
+        "Old reply requests stop waiting, and only messages ready to run resume.",
+        "Status, usage and chat history load in the background. History stays intact when a lookup is inconclusive.",
+        "The thread overview checks handovers once and avoids repeating the same status lookup.",
+        "Helpers skip outdated repairs and avoid saving empty job updates.",
+        "Every local Evani.commons build checks published packages, including scenes opened in the native fly-around viewer.",
+        "After an interruption, clean-up can finish removing expired copies without offering a damaged copy for recovery.",
+        "Workshop cards and controls fit both narrow and wide windows.",
+        "Before moving a working copy, Evani.App records what will move and keeps track of it until recovery or expiry is verified.",
+        "Lightweight Evani.dev games include only the engine parts they need while keeping the detail of the reference scene.",
+        "Gemini permission tests use the right project folder for each simulated computer.",
+        "Recoverable copies stay on the list after an interruption. Expired copies are set aside before removal.",
+        "After a restart, Evani.App checks the original holding folders and reunites copies that were only partly moved.",
+        "A refused move keeps the task copy on file. Recovery checks the destination and preserves empty files.",
+        "Renaming a working copy or waiting before another attempt no longer loses a refusal to move it.",
+        "A blocked move stays blocked, and saved files cannot overwrite the instructions for restoring them.",
+        "Planning a move and recovering it use the same verified source folder and network share.",
+        "Recovery stays on the original drive or shared folder even when its address is written differently.",
+        "Windows drive and network share names are checked even inside longer address formats.",
+        "The original recovery note stays available until its new size has been saved safely.",
+        "Evani.App checks the recorded holding folder and recovery number before interpreting the address.",
+        "Recovery refuses ambiguous short names and locations with no identifiable drive.",
+        "A folder Windows cannot open no longer triggers a request for access to keys.",
+        "Gemini checks spending language in task titles and stops when spending settings disagree.",
+        "Jobs finishing together share lookups and check their output in the background.",
+        "A shared failure stays on record until the checks pass and the fix is confirmed in the main project.",
+        "Tests use current account examples for effort settings and reliably close their temporary Windows helpers.",
+        "The OpenAI confirmation check now works regardless of which message box test ran first.",
+        "OpenAI helpers keep the effort picked in the prompt engineer when a job starts or changes.",
+        "Priority checks run before retries, and finding chat records no longer holds up the window.",
+        "The full list of add-ons loads in the background. Typing a slash looks up only the relevant choices.",
+        "After a restart, Evani.App verifies earlier Codex helper activity and flags incomplete checks.",
+        "If a replacement stops before its first check, the failure is reported. Startup tests allow time for each type of app.",
+        "The backup test releases its busy file as soon as the move detects it.",
+        "Restart & update gives the new version’s test start normal priority.",
+        "The updater checks that the original process has closed before accepting a restarted copy as healthy.",
+        "Shared reviews check who owns the work, and routine handovers go only to verified automatic helpers.",
+        "Interrupted merge checks retain their attempt history and must show which checks ran.",
+        "Unclaimed retries keep their place while the computer queue is paused.",
+        "Expired retry slots become available even when a helper stops responding.",
+        "Before checking a nested working copy, Evani.App verifies its owner and version.",
+        "Tabs catch changes even when file watching starts late.",
+        "The tab list reuses unchanged file details and settings.",
+        "Scan recovery records are saved in order before work continues.",
+        "The keys test recognises the option to ask for approval outside Codex.",
+        "If the updater stops without an explanation, it says no reason was recorded.",
+        "Evani research reports are saved for the shared workspace.",
+        "Interrupted merge checks have a limit on repeat attempts.",
+        "Astra continues to use a verified copy of Codex after updates.",
+        "Evani.App supports Astra 6.3 and stays more responsive during background scans.",
+        "Gemini handles cut-off titles, different command formats and spending options more consistently.",
+        "Disk clean-up checks that each held item really belongs in its holding folder.",
+        "Only Evani.App’s own records can identify items held on a drive for recovery.",
+        "The computer queue uses estimates to start work that fits the available space.",
+        "Heavy programs count towards the correct project and job.",
+        "An Evani.commons board opens promptly when it has no locks of its own.",
+        "The next merge check takes priority in the computer queue.",
+        "The account protection guide records the launch choices and how to undo each step.",
+        "The Evani.commons guide records the removal of Turf and Soil from the site and how to restore them.",
+        "Separate working copies get the website packages their checks need.",
+        "Development builds can trace window freezes. File watching and frame checks do less work on the window’s main thread.",
+        "At startup, checks for unfinished project removals scan the data folder once and stop in time for the update check.",
+        "Workshop explains a blocked item with a short headline and keeps the details underneath.",
+        "The automatic disk clean-up setting has a shorter description.",
+        "The Workshop header counts only active work, and the search hint fits its box.",
+        "Completed work no longer triggers a false delivery warning when its temporary folder is gone.",
+        "A late picture can no longer replace the preview for another item or style.",
+        "The E.Mesh notice now names all four parts limited to non-commercial use.",
+        "The E.Mesh team compared the new AMD drawing method against the existing one and recorded the results.",
+        "Merge checks use the same isolated project lookup and check the project whose main branch would change.",
+        "When a folder of tests needs another try, only its failed files run again.",
+        "Launch Pad includes every lower group of changes in each release choice and explains when more is included.",
+        "Launching a Codex chat keeps its original identity, and interrupted connections can recover.",
+        "Preview checks run separately, and cost reports refresh less often while you work.",
+        "Disk clean-up rechecks older working copies and retires verified copies after submission.",
+        "Launch Pad can use the designated Codex worker for approved release steps and reports a stalled video export.",
+        "Evani.App remembers approved ChimpVibe status and submission checks for the signed-in project.",
+        "Project rules apply to the current project, and read-only helpers receive no writable project paths.",
+        "Job checks focus on changed behaviour and reuse reviews that still apply.",
+        "This Windows and Mac release includes 22 new features and 86 fixes since v0.8.0."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.9.0.mp4",
+        "poster": "whats-new-0.9.0-poster.png"
+      }
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-12-09",
+      "title": "Windows and Mac: a redesigned Evani.live, streams scheduled on YouTube, and a clearer Disk clean-up",
+      "notes": [
+        "Evani.live is redesigned: Live Studio, Project Setup and Computer Setup, with live chat and a music player.",
+        "Plan streams in Evani.live’s planner and schedule them on YouTube, with Re-schedule for past events.",
+        "Disk clean-up opens on one row per project and shows what is safe to free, and why.",
+        "Evani.Map: right-click anything and ask What is this?, and EVANI AI’s map covers every project.",
+        "Chat keeps retrying when its engine doesn’t answer, with a try count and Stop.",
+        "Disk clean-up’s Needs your OK is a real request with a review, and deleting runs in the background with Cancel.",
+        "Shred project runs in the background, and Something changed is no longer a dead end.",
+        "Restart chat in the orchestrator chat’s menu picks up new MCP servers and plugins in the same conversation.",
+        "Daily credit limits and the OpenAI credit floor are optional switches with your own figure, off by default.",
+        "Helpers can keep lessons per project, behind a switch that is off by default.",
+        "E.Mesh has its own tab with Start and Stop, and big models show in it; its download stays off in this version.",
+        "Sound files play inline in chat, the way video does, and jobs started in CEO mode show a badge.",
+        "Voice: the mic is ready about a second after a start, and a silent microphone falls back to the default.",
+        "OpenAI (Codex) helpers recover from resumes, dropped connectors and interrupted turns.",
+        "Evani.commons: every Workshop button answers on the click, one press acts once, and many hand-in fixes.",
+        "Restart & update follows a new version that restarted itself, and a hand-over at full memory no longer stalls.",
+        "Phone: the New project form works with the keyboard open.",
+        "Every fix since 0.7.7 is included."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.8.0.mp4",
+        "poster": "whats-new-0.8.0-poster.png"
+      }
+    },
+    {
+      "version": "0.7.7",
+      "date": "2026-11-30",
+      "title": "Windows and Mac: Evani.Map for every project, songs in Evani.Motion, and a quicker Disk clean-up",
+      "notes": [
+        "Evani.Map: a new tab that maps your project, so you and your helpers find the right files fast.",
+        "Evani.Motion makes music: Motion AI writes songs, the Music editor shapes them and two live decks mix them.",
+        "Disk clean-up checks your drives much faster, and coming back to it always shows the newest result.",
+        "Start a new project from your phone, and speak its name and details instead of typing them.",
+        "Helpers look in Evani.Workflows first and follow a recipe that clearly fits the job.",
+        "Continue until usage runs out (all jobs) now covers every project until the weekly reset.",
+        "Shred project stops the project’s paused and running work by itself, then shreds it.",
+        "The chat’s cost notice shows your share of this week’s plan, and Start a new conversation never blocks.",
+        "OpenAI: new models such as GPT-6.2 show after Refresh models, even with an older Codex installed.",
+        "Evani.commons: every score reads out of 100, and the Workshop says what it is doing in plain words.",
+        "Evani.Link: a small button hides the Evani.Link area at the top left of the sidebar.",
+        "Evani.live: when YouTube refuses a sign-in, it says so and offers Sign in again.",
+        "Files you download in an account window go straight into your Downloads folder."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.7.mp4",
+        "poster": "whats-new-0.7.7-poster.png"
+      }
+    },
+    {
+      "version": "0.7.6",
+      "date": "2026-11-24",
+      "title": "Windows and Mac: a smoother shared mouse, work that resumes by itself, and stream sizes for YouTube",
+      "notes": [
+        "Evani.Link 0.6.10: the shared mouse keeps up between a Mac and a PC. Update both computers.",
+        "When an account runs out, paused work moves to one with room and picks up about a minute after the limit resets.",
+        "Evani.live: pick a YouTube stream size and the quality follows it. Viewers can rewind, and problems show in plain words.",
+        "Save power, in Settings under Computer: moving pictures hold still so your PC works less.",
+        "Evani.commons: Hold all stops every new start, and a helper’s finished round is always handed in.",
+        "On your phone, a brief card has Helper settings: the model, effort and checks its helper uses.",
+        "Evani.Link shows in the left bar only while it is on and a PC is connected.",
+        "A helper’s finished work is always checked before it joins your project.",
+        "New on Windows: right-click Browser and choose Open in new window.",
+        "New on Windows: question cards send your choice or your own words, never both.",
+        "New on Windows: every file shown in a chat has Open folder and Copy path.",
+        "New on Windows: the Pending action card opens the question it waits on.",
+        "New on Windows: a busy Evani.App no longer freezes the live camera.",
+        "New on Windows: screenshots a project keeps are never cleared automatically."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.6.mp4",
+        "poster": "whats-new-0.7.6-poster.png"
+      }
+    },
+    {
+      "version": "0.7.5",
+      "date": "2026-11-22",
+      "title": "Mac update: Evani.commons first versions, the Browser in its own window and clearer cards",
+      "notes": [
+        "Evani.commons: the first version of a brand-new item is made and reviewed by trusted AI models, then sent for approval by itself.",
+        "Right-click Browser and choose Open in new window to give the Browser tab a window of its own.",
+        "Question cards send the choice you picked or your own words, never both.",
+        "Every file shown in a chat has Open folder and Copy path.",
+        "The Pending action card opens the question it waits on, and goes once you answer.",
+        "A busy Evani.App no longer freezes the live camera or stops the stream.",
+        "Work made in an Evani style is guided and checked against that style's picture.",
+        "Screenshots a project keeps are never removed by the automatic clean-up."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.5.mp4",
+        "poster": "whats-new-0.7.5-poster.png"
+      }
+    },
+    {
+      "version": "0.7.4",
+      "date": "2026-11-22",
+      "title": "Screen and camera on IPv6 home networks, and replies that pick a thread back up",
+      "notes": [
+        "Evani.Link 0.6.9: on a home network with IPv6, the screen view, camera, microphone and shared input work between your PCs. Update both PCs.",
+        "A reply in a stopped thread picks its helper back up. When it can't, the reason shows under your message, with Start a follow-up job.",
+        "Evani.commons treats a helper waiting for the computer as waiting, not stuck.",
+        "When an Evani.commons item reaches its goal, it says so, never a failed round.",
+        "The Evani.commons picture viewer fills its space and shows the whole picture.",
+        "Evani.commons checks a trusted reviewer against its own record everywhere.",
+        "An Evani.commons tree run moves on when a column finishes its series.",
+        "A request with one task shows its waiting line once."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.4.mp4",
+        "poster": "whats-new-0.7.4-poster.png"
+      }
+    },
+    {
+      "version": "0.7.3",
+      "date": "2026-11-22",
+      "title": "Same Wi-Fi linking on IPv6 home networks, and Evani.commons trust",
+      "notes": [
+        "Evani.Link 0.6.8: two PCs on the same Wi-Fi link again when the home network uses IPv6. Update both PCs to link them.",
+        "Evani.commons sends a round that beats the website by itself, with no question asked.",
+        "Only rounds checked by a trusted AI model are sent, with your own studio picture; packs made for Evani.dev stay on your PC.",
+        "Run again in Evani.commons takes over a block that a switched-off PC was holding, keeping every round.",
+        "CEO mode can be for one job: pick CEO for your next message, or switch a running job in its own thread.",
+        "In Evani.commons an accepted review now reaches its author, so the next round starts by itself.",
+        "When Same network only cannot reach your other PC, Link a PC says so plainly and tells a Mac how to allow Local Network.",
+        "The two retired Evani.commons daily schedules are paused once, so they stop running for nothing."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.3.mp4",
+        "poster": "whats-new-0.7.3-poster.png"
+      }
+    },
+    {
+      "version": "0.7.2",
+      "date": "2026-11-21",
+      "title": "Evani.Link on a Mac, and Evani.Mail with a calendar",
+      "notes": [
+        "Evani.Link now comes built into the Mac app: link a Mac and a PC to share the screen, keyboard, mouse and clipboard.",
+        "Evani.Mail works like Outlook: conversations, filters, pins and snooze, rich writing with Undo send and Send later, and a calendar with invites.",
+        "Evani.App no longer freezes for seconds at a time: settings save in the background and slow checks run off the main thread.",
+        "Sync with… now takes a project’s mail domains and sign-ins to your other PC, and a change made on both PCs waits for you to settle.",
+        "On your phone the message box stays above the keyboard, and AI usage is one compact row that opens the full details.",
+        "Disk Clean Up now tidies Evani.App’s own leftovers by itself, and your phone’s Clean Up tab can start it on your PC.",
+        "Typing works in the Evani.live side panel’s chat and banner helper boxes.",
+        "AI accounts sign in inside each account’s own window, never in your normal browser.",
+        "Watching your other PC’s screen is smooth again, and the Evani.Link box shows the other PC’s health and its last crash.",
+        "Evani.Link 0.6.7: a camera Windows keeps blocked no longer keeps a processor core busy. Update both PCs to link them.",
+        "The laptop crash at start-up is fixed, and the update window shows on the laptop.",
+        "Evani.live keeps each stream’s chat log in the project and can hide cameras you never use.",
+        "MCP & plugins signs a server in on each of your AI accounts.",
+        "The prompt engineer’s brief is one scrolling view, and “My guesses” now reads “My assumptions”.",
+        "The busy-computer card shows at most once every 12 hours, with a Settings switch to turn it off.",
+        "Layout fixes at the smallest window, and Evani.commons sends every kind of Tree block."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.2.mp4",
+        "poster": "whats-new-0.7.2-poster.png"
+      }
+    },
+    {
+      "version": "0.7.1",
+      "date": "2026-11-19",
+      "title": "Sync with…: one project across your PCs, and a sound mixer for Evani.live",
+      "notes": [
+        "Sync with… keeps one project in step across your paired PCs: start a job on either one, and move a running job to your other PC from its row.",
+        "Threads shows which PC asked for each job, and the orchestrator can see the jobs running on your other PC.",
+        "Evani.Link has one Allow peripherals switch, mirrored on both PCs, and its box has a menu to use the other PC’s resources or view its screen.",
+        "Evani.live has a sound mixer for your mic and desktop sound, a soundtrack player, a Ctrl-tap zoom, and banners that play hangman, polls and trivia with chat.",
+        "Load in Evani.dev opens library items from any project, on one shared game server, with the Evani loading screen straight away.",
+        "CEO mode, off until you pick it: the orchestrator answers your cards for you in that project, while spending, your Stop and your holds still wait for you.",
+        "A finished 3D model shows right in the chat, ready to turn around, and a click on a picture opens it full screen.",
+        "On a wide screen the chat uses the free space, while the message box keeps its size.",
+        "AI account windows: their sign-in pop-ups open, and sign-ins last.",
+        "Fixes: a freeze at start-up, a tab bar that could stop a narrow window from starting, and paused jobs that didn’t resume after a restart.",
+        "Helpers that keep running through Restart & update now wait their turn for tests and builds instead of being refused.",
+        "Evani.commons tab 1.5.100, with all fifteen game mechanics starters."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.1.mp4",
+        "poster": "whats-new-0.7.1-poster.png"
+      }
+    },
+    {
+      "version": "0.7.0",
+      "date": "2026-11-18",
+      "title": "Evani.Link built in: one mouse, keyboard and file drag across your PCs",
+      "notes": [
+        "Evani.Link is now built in: one mouse and keyboard across your PCs, and drag files from one PC to the other across the shared edge. Preview, off by default for new users.",
+        "Evani.live can stream another PC’s screen through Evani.Link, with an intro video and a phone stream deck.",
+        "Fewer PC freezes: Evani.App’s hidden browsers and helpers’ work no longer starve the Windows desktop.",
+        "Switching project and opening tabs are quicker, even while helpers work.",
+        "Every card has a Dismiss inside it, on the PC and on your paired phone, and the phone can pair several PCs.",
+        "The first press on the microphone no longer shows a false “no sound” error.",
+        "Key approvals are remembered for each project, so you are not asked again every time.",
+        "The publish switch: with Bypass on and publishing switched off in your ask-first list, the Evani library publishes without a card.",
+        "Evani.Link’s settings are now one short card: link a PC (its code shows straight away), how your PCs reach each other, and two switches, one to let your other PC run jobs here (it comes with Sync with…) and one to let it see this screen. Everything else is under More options, including a new way to unlink a PC. Switching either on asks you in a Windows box first; switching off is instant, and a newly linked PC starts with both off.",
+        "“What’s in this update” in the Restart & update window no longer sits on “Reading what’s changed…”: it lists the changes within a second or two, turns them into plain words when they’re ready, and if something goes wrong says so with a Retry button.",
+        "When you stop a helper and then ask for the work to carry on, the fresh helper now really carries on: its thread leaves Archived, its tests and builds get their turn on the computer, and it is picked back up after Evani.App restarts like any other running helper. A Stop you don’t take back still holds.",
+        "A Stop pressed by mistake no longer costs your helpers’ work. Stopping several running helpers, or one that has been working a while, now asks first (“Stop 2 running helpers?”) with Cancel ready. After any Stop, an Undo bar shows for a minute that brings them straight back to carry on where they left off and takes their threads out of Archived. A thread you stopped earlier has a Carry on button on its row, and the round Send button that has just turned into Stop ignores a click for a moment.",
+        "“While you were away” now explains each decision: its Context box names the job that asked and says, in a few plain sentences, what was going on and what each answer would have meant, instead of only “you didn’t answer within 1 minute”. “Your original question” shows the card as it was, with each choice, what it does and why one was recommended. Helpers must now say which job they are doing and what was happening whenever they ask you to decide, or their question is sent back to them first.",
+        "Things to look at now open right inside the orchestrator’s chat instead of in another tab: pictures, videos, 3D models, web pages, notes, text and code, PDFs and other files, up to four side by side to compare. They open by themselves, close when you scroll past them to keep Evani.App light, and open again when you click their button. Web pages stay muted until you press Sound on. Evani.App keeps its own copy for as long as the chat is kept, so they still open after the original is gone or after a restart, and clean-up leaves them alone. Each one has Open in tab when you want the bigger view, and the Open button on a card now opens its reading right there too. Prefer a button first? Switch off “Open things in chat automatically” in Settings › AI & replies.",
+        "When a helper asks you to choose something you need to read first and it doesn’t fit on the card, the card now has its own button named after the document (such as “Open the full list”) that opens it inside Evani.App, and keeps working until you answer, even after the helper finishes. A card that points you at something to read with no way to open it is no longer shown to you: the helper is told to attach it or put it on the card. If the button ever fails, the card says so and the helper is told.",
+        "New tick on the brief card: “Detailed object building (TMS)”. It ticks itself when you ask for a single thing that isn’t alive, like a lantern, a truck or a chair, or for a game that needs things like that made. The helper then builds each one part by part from a reference sheet and checks every stage with you. It stays off for people, animals, plants, scenery and everyday work, and your own tick or untick always wins. These objects are now built in code for Evani.dev unless you say otherwise, so they load straight into the Evani.dev tab; say “in Blender” and the Blender way is used, exactly as before. The reference sheet is made by ChatGPT first, then Google, then Claude; if none of them can make one, the object is built the ordinary way and you are told.",
+        "Helpers can now use the Browser tab while you work in other tabs: a page a helper is using keeps running in the background, so its reading, clicking and reloading answer straight away instead of timing out, and you never have to bring the Browser tab to the front for them. Nothing shows over your tab, takes your keyboard or makes a sound.",
+        "Helpers can now ask Google AI Mode for a picture by themselves, in a hidden tab of their own in the Browser tab, with no card each time: they say the style first, then give the template, then the request, and the full-size picture is saved in your project. It uses the Google account you signed in to there; if you aren’t signed in, or Google shows a consent page or a robot check, the helper stops and tells you. Turn it off in Settings, Computer & browser (“Let helpers make pictures with Google in the Browser tab”).",
+        "In AI Usage & Capacity, today’s AI reading estimate now has its own “All accounts” box, split by bundle (the Claude bundle with each account’s share, and the OpenAI accounts), with a short note that it is what your use would cost at pay-as-you-go prices, that your plans cover it and that nothing is taken from your Evani credits. The Evani Cloud box now shows only your credits and Buy credits.",
+        "When you ask Evani only to research or find something out, its research card is now just for reading: “What I found” gives the answer, the sources with their links and a suggested request you can edit and put in your message box yourself, with no approaches to tick and nothing built from it. Research done before a build you asked for still lets you pick the approach.",
+        "When you install Evani.App, it now finds Claude’s and ChatGPT’s command tools in the places their installers put them, uses them straight away, and makes them work in new terminal windows too, without you adding anything by hand. A short note says when it did.",
+        "When you ask for more of something your game already has, like new guns, enemies, vehicles or props, each new one now gets its own shape, proportions and details instead of being a near-copy of an existing one (a new colour or size alone doesn't count). Before saying it's done, the helper shows the new and existing ones side by side with a line on how each new one differs, and redoes any that look alike. Ask for a copy, recolour or variant and you get exactly that.",
+        "Dictation now works in the AI account windows you open from AI Usage & Capacity: claude.ai and ChatGPT may use your microphone there, and only those sites (never another site, a frame of another site, or the camera). It keeps working after a restart, and Settings › Safety › “Things you’ve allowed” lists it, where you can revoke it. If Windows itself is blocking the microphone for apps, the window says so in one line.",
+        "New: Workflows. Work Evani does often, like fixing a problem and merging it, checking a screen at every size, or adding a rule, now follows a step-by-step recipe that helpers go through one step at a time, so it is done the same way every time. The Workflows tab draws your own workflows as flowcharts, shows the step a helper is on and any step that failed, and what the helper is given for each step. Ask the orchestrator to make or change one.",
+        "Evani certified workflows: ready-made, step-by-step ways to do common jobs, like putting a website on Cloudflare, drafting a post on X, testing a game or finding the cause of a problem. They are the same for everybody and name no one’s site, account or files: the helper fills those in each time, and they mark the places where your go-ahead is needed. Your own workflows, such as building Evani.App for Mac and Windows or preparing a release, are listed as Custom and stay yours. To have a certified one your way, Duplicate it: your copy is used from then on, and “Use the certified one again” switches back.",
+        "When Fable’s own weekly allowance is used up on every Claude account, work that asked for Fable now carries on by itself on Opus at extra-high effort, with a short note in its thread, instead of stopping or asking whether to use another bundle or Evani Cloud credits. Work already on Opus keeps its effort, Fable comes back for new work after its reset, and the “cannot take more work” card now appears only when your accounts’ general weekly allowance really runs out.",
+        "When the reviewer you chose for a QQloop review can’t do it (its plan’s allowance used up, signed out, or it keeps failing), Evani.App now switches by itself to the best other reviewer with allowance left, finishes the review, and tells you in one plain note, instead of asking. A paid API key is never used by itself, and OpenAI only where you already said yes; the old card appears only when nothing else has room.",
+        "A request's shared QQloop review now starts and re-runs after its helper merged its work and tidied away its own working copy, which is the normal way of working. Before, the review lost track of every changed file at that moment, showed as out of date and could never start again. It now reads the merged files in the project folder, a review that already passed stays passed, and any file that really can't be found is named plainly instead of the review silently counting as nothing to check.",
+        "A helper waiting for its QQloop review no longer waits for ever. A review that was under way when Evani.App restarted carries on after the restart and its answer reaches the helper; every review call answers within 35 minutes at most; and a helper still stuck in one is flagged as stuck with a plain reason and moved on, asking for its review again without using up a review round.",
+        "Devices now lists Meta Quest (Quest 2, 3 and 3S). Plug the headset in with a cable, ask your project to open its preview on the headset, and the page opens in Meta Quest Browser, ready for you to put it on and press Enter VR. With no headset, Devices shows the set-up steps and a Try again button.",
+        "Every Evani.commons item now tells its tab how many triangles the server allows for it, so a design over the limit can be refused before it is sent.",
+        "Evani.commons can now give its Building-block tree one shared picture for every project: each block’s progress from the project working on it, with that project’s name, even before anything is uploaded. The Workshop stays each project’s own. The tab shows it once its next update uses it.",
+        "Evani.commons rounds now carry their designer's model, read by Evani.App from that helper's own work and signed, so a round reviewed by a different trusted model can go straight to your approvals instead of waiting for the server's own review.",
+        "Custom tabs now see the exact model version of every helper type, Fable and helpers moved by your model settings included.",
+        "Evani.commons: Load in Evani.dev opens designs whose build features are written in Cargo’s package/feature form, such as Sun and moon discs, instead of refusing them.",
+        "Evani.commons: when Load in Evani.dev first has to pack a design or write its loadable version again, your one click can now also open it once that is done, without pressing Load a second time. It counts only for that design, in that tab, within 5 minutes, and only once. The tab uses it once its next update does.",
+        "New look for Workflows: Evani.Workflows shows every workflow in three panes, a searchable list with Evani certified (locked, read only) and your own, the chosen one drawn as a chart with each step in its own shape and its live status (in progress, done, waiting for you and more), and legends beside it. Only the AI changes workflows: Ask AI to create workflow and Run put a request in the chat; Duplicate makes a copy the AI can change for you.",
+        "When the window’s graphics helper stops for a moment, Evani.App now reports it once with the real reason, instead of once for every open page with a guessed one, and a single stop can no longer switch the app to slower drawing without the graphics card. A background warning that repeated every few seconds in the app’s health log is now written only when it changes.",
+        "Evani.commons: the server now checks that every picture it takes of a shared version really has the background it asked for (the grey studio, or the sky). A picture that comes out without it is taken again, up to three times, and if it still fails the version is refused with a plain reason and can be sent again, instead of being scored on the wrong background. Big pages also get longer to finish drawing before their picture is taken.",
+        "Evani.commons: for versions made on the newest Evani.dev engine, the server now waits for the engine itself to say each picture is finished before taking it, so light pages are shot in seconds and heavy ones are never shot half-drawn. If the engine never says it is ready, the version is refused with a plain reason and can be sent again, instead of being scored. Versions made on older engines keep the long wait and the background check, which still runs on every picture.",
+        "Compact chat has plain wording everywhere.",
+        "Mail keeps itself up to date and says when it last did. Every email listed opens, and what you do while the mailbox can’t be reached waits, then happens.",
+        "Disk clean-up sorts what it finds into can go, still needed and unknown origin, on every drive a project uses, and says what made each one.",
+        "Usage shows each model’s own limit, such as Fable’s 5-hour one, on a row of its own with its reset time. A Fable limit now holds back only Fable.",
+        "Start a new conversation says plainly why it can’t go ahead. A question still waiting for you comes first: answer it now or carry it over.",
+        "Pending action rows that get stuck now say why and what to do next, and replies to your card answers finish instead of hanging.",
+        "Load in Evani.dev now answers the moment you press it: the Evani.dev tab comes up with the Evani loading screen straight away, and a block opens by name from the Evani library in any project, with nothing to build. Where the library can’t open it yet, you get one plain line instead of a build error.",
+        "The Evani.dev engine in Evani.App is now version 0.4.0: all fifteen ready-made starter mechanics open at once with no build, and every game opens behind the new standard Evani loading screen (it shows within a second; a game can switch it off in its settings).",
+        "Evani.commons tab updated to 1.5.101: each column’s history now says which author is the current one, and when an older or replaced author tries to post, it shows that author as replaced by the current one instead of counting its work.",
+        "Evani.commons tab updated to 1.5.102: Asset Studio blocks are shared across your whole account. A block another project or PC has finished or stopped is picked up from its latest work instead of refusing; one being worked on elsewhere waits and then carries on; the old column stays as it was, marked as handed over.",
+        "Evani.commons tab updated to 1.5.100: a version that couldn’t be taken into the Evani library is caught before it is packed or sent, and the tab says in one plain line “Can’t be packed” and why.",
+        "Evani.commons tab updated to 1.5.99: all fifteen starter mechanics are there, and a starter with no code is refused up front instead of failing later.",
+        "Evani.commons tab updated to 1.5.96: Load in Evani.dev works from any project, not only the engine’s, and says plainly when an item can’t be opened yet. A new code-only Mechanics category joins the tree.",
+        "Evani.commons tab updated to 1.5.94: sending is sturdier. Each column shows one status line, older rounds are re-scored by a trusted reviewer by themselves, sends retry safely and survive a restart, being signed out or the server being down is a wait, and a missing locked picture is fetched for you. Nothing goes live without your approval on the website.",
+        "Evani.commons tab updated to 1.5.91: the hidden read now fills in each item’s certified prompt, and the sending status waits for the server’s answer, so “ready to send” is real.",
+        "Evani.commons tab updated to 1.5.90: a round is certified when a trusted model (Opus 5.5+, Fable 5.1+, Sol 6.1+, any Astra) reviewed it, whoever authored it, and it was scored against the item’s certified prompt and locked reference; anything else stays your own version. Nothing is published without your approval on the website.",
+        "Evani.commons tab updated to 1.5.82: a Pin to chat button on each column, a Fix requests list for blocks that failed, the author’s model shown on each round, a check that a locked target has the item’s own framing, and a shared Tree across projects.",
+        "Evani.commons tab updated to 1.5.67: the Workshop/Tree redesign and one-click sending, full server messages and Retry, a where-used menu, evenly sized tree boxes, and sending that carries on by itself, with an Ask before sending switch that is off by default.",
+        "Evani.commons: the design tree is checked against its parts (the mix wording is tidier), Work on this jumps straight to its column, and a Turf or mix design’s state is worked out again from its parts.",
+        "Evani.commons: when a send is waiting for Evani’s server check, the tab says so and since when, instead of looking stuck.",
+        "Evani.commons: Load in Evani.dev shows the design you picked in the Tree, with everything it is built from, in your project’s Evani.dev tab, building it first when needed. Browse versions and Adopt are now one.",
+        "Evani.commons: tall pictures now make their card taller so nothing is cut off, and the blocks a design still needs are listed above Go, with Go hidden while any are missing.",
+        "Evani.commons: right-click the tree for Build tree or Improve tree, which plans the order and queues the work from the leaves up.",
+        "Evani.commons: one button, Send round N to Evani.app, packs, checks and sends in one go. It follows the same trusted-reviewer rules as before and the website still waits for your approval.",
+        "Evani.commons can send trusted designs to Evani.app on its own and they wait for your approval; the server update is already live.",
+        "Evani.commons 1.5.44: a tidier building-block tree, Edit reference prompt… in the tree, distance fog on neutral staging, both versions shot on the same staging, and Fable 5.2 as a reviewer while Fable is on.",
+        "The request card checks each helper’s model on the Claude account that would run it, so one account’s used-up Fable week no longer greys out Fable while another has room.",
+        "Disk clean-up marks what is still needed, such as the files of paused, held or stopped work and a job’s notes, so you only tick what can really go.",
+        "Fewer review questions for you: Evani.App works out a review picture’s details and takes backup pictures itself, missing pictures go to the orchestrator, and a reviewer that fails to start is tried again first.",
+        "Helpers see their work through: one waiting on its own check reads the result instead of being cut off, and closing a thread whose helper still works lets it wrap up, then archives it.",
+        "Hand-overs come at the right point for each model (later on Fable and Opus, which remember more), and only one fresh helper ever takes the work on.",
+        "Cards: a review suggestion folds to the change it asks about, a problem’s 5 Whys card is updated in place for its task, and a delivered thread no longer reads “I can’t carry on by myself”.",
+        "A custom tab whose helper start is held gets the answer back itself (busy, try again), and each held start is listed once.",
+        "Mac: a fix for a Browser tab crash seen on Mac (a page is never resized before it has loaded).",
+        "Shred project: right-click a project, choose Shred project (last, in red) and type its name to remove it and everything Evani.App made for it from this computer. The folder goes to the Recycle Bin first, and nothing online is touched.",
+        "Evani.commons: designs you send are now checked on this PC within about 10 minutes, instead of waiting for the next morning, while “Send better catalogue rounds automatically” is on. The check waits for a quiet PC and runs one at a time; every design still waits for your approval.",
+        "Pin to chat: columns you pin from a tab now show as small removable chips just above the message box, with the column number and name. Every message to the orchestrator carries the pinned columns, so you can aim it at them, and unpinning stops that at once.",
+        "Settings › Evani Plus lists Link your PCs (Preview) among its features, the Replay intro shows it, and a new Evani.Link box at the top left shows your PC and the linked PC with their pictures and the link’s state.",
+        "On a Mac, Evani.Link says it is Windows only for now: the Mac app doesn’t carry it yet.",
+        "In “While you were away”, Recall & apply new answer lets you change a decision made for you: pick another choice or write your own, and the helper applies it.",
+        "Small background jobs, such as the Next steps review, fall back to the next cheapest Claude model you have switched on when their usual one is off or out of reach, and say which model did it."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.7.0.mp4",
+        "poster": "whats-new-0.7.0-poster.png"
+      }
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-11-10",
+      "title": "Evani.commons 1.5.41, two send buttons, 5 Whys problem cards and Stops that hold",
+      "notes": [
+        "Evani.commons 1.5.41: Open tree from the top bar, columns you can sort and filter by status, radar scoring by category, and “Work on this” only opens the column: nothing starts until you press Go. Fewer “couldn’t check” errors when the server is busy.",
+        "Two send buttons, if you want them: switch them on in Settings › AI & replies. The pink one sends straight to the orchestrator; the blue one goes through the prompt engineer first.",
+        "A problem you report comes back as a clear 5 Whys card: each Why with its evidence, the root cause in a box of its own, then the fix and how it was checked.",
+        "One model list for all your Claude accounts: choose the starting model and which models are on once, and every Claude account follows it, including ones you add later.",
+        "A Stop you press holds: only you can start that helper again, even one that kept running through an update, and its thread says who stopped it.",
+        "Clearer hand-overs: a thread a fresh worker took over reads “Carried on by …”, and Try again, your messages and review fixes go to the thread that holds the work now.",
+        "In the day and a half before an account’s week resets, workers keep using it up to your pause percentage, so its allowance isn’t left unused.",
+        "Max-effort helpers: while Max is on for a model in Settings, worker lists offer it at Max; automatic picks never choose Max.",
+        "Open buttons on cards open what is there now: the right project and tab, the helper’s own copy of a file, or a plain line saying why it can’t.",
+        "Idle projects stay idle: old hand-overs no longer wake them, and the usage-reset card shows only where it can help.",
+        "Where the time went: long quiet stretches show as Waiting, and the rows add up to 100%.",
+        "The Evani.commons author drop-down lists every model you have switched on in Settings.",
+        "Unclear questions from helpers go to the orchestrator first, so fewer cards reach you, and messages to the orchestrator are kept until it reads them."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.5.2.mp4",
+        "poster": "whats-new-0.5.2-poster.png"
+      }
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-11-10",
+      "title": "Fable 5.2 and the Evani.commons building-block tree, now on Windows and Mac together",
+      "notes": [
+        "Everything in 0.5.0 below now comes to Windows and Mac together: Fable 5.2 in chats and every worker picker, the Evani.commons building-block tree, finished results in your chat, Evani.live on one page and review cards in full.",
+        "The comment box on finished result cards has a Dictate mic, like every other box you type in.",
+        "Question cards and finished result cards follow your theme’s colours.",
+        "The Threads tab’s first-open card is shorter and names the Legend button."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.5.1.mp4",
+        "poster": "whats-new-0.5.1-poster.png"
+      }
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-11-09",
+      "title": "Fable 5.2, the Evani.commons building-block tree, and finished results in your chat",
+      "notes": [
+        "While Fable 5.2 is on in Settings › AI & replies, pick it for chats and in every worker picker.",
+        "Evani.commons has a building-block tree: see the blocks an asset is made of, each with its status and score.",
+        "Finished work from your tabs arrives in the chat as result cards you can pin, comment on or open.",
+        "Evani.live is one page: cameras, mics and shortcut keys that work from any app, what to share and the layout.",
+        "Review cards open in full with See pictures: every finding and picture, with the card’s choices beside them.",
+        "Evani.App’s model switches decide which Claude models run, so work you give to Fable 5.2 really runs on Fable 5.2.",
+        "In the building-block tree, Go on an asset waits until its blocks reach the goal, and Start the missing blocks starts them.",
+        "Evani.commons also keeps one shared progress record per asset across your projects, sets triangle budgets for each kind of asset, and takes a first version at any score.",
+        "Cameras on a Mac work in Evani.live too, and QQloop is one review again, checking the code, the pictures or both.",
+        "Threads has a Legend button that shows what every mark means, and Working now always means a helper that is really at work.",
+        "Settings › Computer & browser shows when Windows Defender blocks Evani.App’s files, and offers to use a faster Dev Drive. Evani.App scans only what comes in, once.",
+        "Decision cards are clearer: one plain question, choices in everyday words and a recommended one.",
+        "Evani.App uses less memory and CPU: a restart reopens only chats with work, idle tabs sleep, and programs left by finished jobs are closed.",
+        "Fewer freezes: Git checks and job loading run in the background, and a crashed window page mends itself.",
+        "Phone screens update with the app by themselves."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.5.0.mp4",
+        "poster": "whats-new-0.5.0-poster.png"
+      }
+    },
+    {
+      "version": "0.4.1",
+      "date": "2026-11-08",
+      "title": "A steadier built-in browser on a Mac",
+      "notes": [
+        "No more sudden closes on a Mac while you or a helper use the built-in browser.",
+        "If Evani.App ever closes unexpectedly, its crash report now says where and what came just before.",
+        "App Studio previews, the Evani.dev tab and the X tab are steadier too."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.4.1.mp4",
+        "poster": "whats-new-0.4.1-poster.png"
+      }
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-11-07",
+      "title": "Evani.commons, tabs that run helpers, and a step-by-step Live Stream",
+      "notes": [
+        "New Evani.commons: game assets anyone can improve and everyone shares. Evani checks every new version with its own renders before it goes live.",
+        "Custom tabs such as Asset Studio can start and guide AI helpers for you, within a budget you allow once on a card.",
+        "Evani.Live Stream goes live in four steps, with one word for how the stream is doing, Be right back, automatic reconnect and banner locks.",
+        "Evani.Motion music can dip under a voice by itself: tick Duck under voice, or open More controls for the full compressor.",
+        "Add a tool server from a pasted instruction or an Add to Evani.App button on a website; each project starts only the tools it uses.",
+        "Claude accounts can use an API key, paid per use, next to your plan. It is never picked for you.",
+        "Change path… on a project’s right-click menu moves its folder safely, or relinks a folder you moved yourself.",
+        "Pictures in helper threads always open: Evani.App keeps its own copy as soon as they appear.",
+        "Visual review hands the helper a full upgrade brief, shows reference photos above the renders, and ticks itself only for pictures, 3D, animation and video.",
+        "Archived and finished jobs stay where you put them after a restart, and a stopped job leaves Working straight away.",
+        "Fewer crashes on a Mac when memory runs short, and fewer graphics-card crashes when helpers render.",
+        "ChatGPT helpers start on the account you chose, and ChatGPT pictures use your signed-in subscription first.",
+        "Start-up cards stack in order and stay put after a restart."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.4.0.mp4",
+        "poster": "whats-new-0.4.0-poster.png"
+      }
+    },
+    {
+      "version": "0.3.6",
+      "date": "2026-11-03",
+      "title": "Work keeps going through updates, and Visual review",
+      "notes": [
+        "Restart & update no longer pauses your work: helpers keep running while Evani.App restarts.",
+        "New Visual review: another AI checks pictures and measurements of how work looks, beside Code review.",
+        "Files and pictures a helper shows in a chat keep opening: Evani.App keeps a copy for a day.",
+        "Evani.Collaborate: share files in the group chat (up to 40 MB each), and pause or resume the link.",
+        "Evani.Motion exports finish faster in side-by-side pieces, and big motions open without freezing.",
+        "Choose who does Code review and Visual review in Settings › AI & replies.",
+        "When an account reaches its usage limit, helpers move to another of your accounts, or wait for room, and carry on instead of stopping.",
+        "Helpers can make schedules too, and a scheduled run no longer stops to ask which request it belongs to.",
+        "Updates are steadier on a busy computer: a slow first start no longer sends a good update back.",
+        "Task Manager names Evani’s programs (Evani UI, Evani Inference, Evani.App helpers), and empty black console windows are hidden.",
+        "Editing an earlier message can send it through the prompt engineer again (Ctrl+Shift+Enter).",
+        "Helper rows that never started are tidied away by themselves, and pausing a project also holds its Windows background tasks.",
+        "Disk clean-up never deletes the picture Windows shows as your desktop background.",
+        "A helper's pictures show in its own chat as it works, each with a short progress note, and still open after a restart.",
+        "Visual review's back and forth shows in the helper's own chat, round by round, with the pictures each round looked at.",
+        "Visual review ticks itself only for work you have to look at; a task that just mentions a game no longer ticks it.",
+        "Helpers render on the graphics card, one heavy graphics job at a time, so the computer stays smooth."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.6.mp4",
+        "poster": "whats-new-0.3.6-poster.png"
+      }
+    },
+    {
+      "version": "0.3.5",
+      "date": "2026-11-03",
+      "title": "Mac update checks work again",
+      "notes": [
+        "On a Mac, checking for updates works again: it no longer stops with an error about “logger”.",
+        "Mac copies now find a new version, download it and show Update ready by themselves.",
+        "Install this version once by hand from evani.app/get. After that, Mac updates arrive on their own."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.5.mp4",
+        "poster": "whats-new-0.3.5-poster.png"
+      }
+    },
+    {
+      "version": "0.3.4",
+      "date": "2026-11-01",
+      "title": "Mac updates that really install, and faster Motion exports",
+      "notes": [
+        "On a Mac, Restart & update now really installs the new version and reopens Evani.App.",
+        "If macOS refuses a downloaded update, Evani.App offers the download link instead of waiting forever.",
+        "Motion video exports keep full speed while the window is minimised or covered.",
+        "Cleaning up after a helper is more careful: a server whose owner can’t be found is kept running.",
+        "Mac copies check their own signature more patiently at start, so a slow disk no longer stops updates."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.4.mp4",
+        "poster": "whats-new-0.3.4-poster.png"
+      }
+    },
+    {
+      "version": "0.3.3",
+      "date": "2026-11-01",
+      "title": "You decide what runs first, and a smoother, quieter computer",
+      "notes": [
+        "Press ⚡ on a request in the Threads tab to put its tests and builds first in line.",
+        "The Computer queue can rank your projects, and lower-ranked work steps aside at a safe point.",
+        "The pointer stays smooth while helpers are busy, and no console windows flash up.",
+        "Dictation is always ready: no wait for the speech model when you press the mic.",
+        "Requests that were never sent stay where you typed them, marked Not sent.",
+        "Only one request can have top priority at a time; a short card explains it the first time.",
+        "When a helper finishes, programs it left running are shut down, while servers still in use are kept. Stopping a program by name can no longer close another helper’s work or Evani.App itself.",
+        "Fewer stuck helpers: archived threads let go of their open questions and steps, and a stopped thread keeps its plan where it stopped.",
+        "Work is never moved to OpenAI by itself; one check decides which account has room.",
+        "One rulebook, the Evani Bible, now holds every rule helpers follow, so they all hear the same words.",
+        "Update start-up checks are more reliable on a busy computer.",
+        "Evani.dev’s Look Lab fits narrow windows and folds away so the game keeps its room.",
+        "Helpers can see why their job is waiting in the Computer queue, and the Threads tab settles research choices once their work is delivered."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.3.mp4",
+        "poster": "whats-new-0.3.3-poster.png"
+      }
+    },
+    {
+      "version": "0.3.2",
+      "date": "2026-10-31",
+      "title": "Helpers keep working through updates, and start again on every account",
+      "notes": [
+        "Helpers keep working while Evani.App restarts or updates, and carry on where they were.",
+        "Helpers start again on accounts where Claude no longer shows a 5-hour limit. The weekly limit still counts.",
+        "At 95% usage, chats and helpers move to an account with room by themselves. Healthy ones stay.",
+        "Heavy jobs take turns, started by how busy your computer really is, so it stays smooth.",
+        "Updates pause your work in seconds, and a clear Update ready pop-up lets you restart now or later.",
+        "A helper's final report ends its job at once, a helper is told when its run is stopped, and a merge can no longer skip its checks. Helpers no longer repeat a final check that already passed in the background.",
+        "One rulebook lists every rule helpers follow, and the rule about deleting follows your own safety guide.",
+        "Old finished jobs no longer come back into Pending action.",
+        "Evani’s CPU and memory figures now count every helper it started, including ones started through PowerShell.",
+        "When you have typed what you want done, such as “publish it”, that is the approval: no second card.",
+        "I’m away at Full auto also answers steps that can be undone, such as a merge or a commit.",
+        "Disk clean-up looks on every drive your projects use, and offers older archived versions while keeping the newest two.",
+        "The Viewer’s Progress section shows the screenshots helpers save as they work.",
+        "Pictures made with ChatGPT show inside your threads.",
+        "Live Stream: if your microphone is unplugged the stream uses your default one, and sound changes apply while you are live.",
+        "Playgrounds up to 40 MB can go to the Evani library.",
+        "Fewer false alarms: finished helpers are no longer flagged as failed or blocked."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.2.mp4",
+        "poster": "whats-new-0.3.2-poster.png"
+      }
+    },
+    {
+      "version": "0.3.1",
+      "date": "2026-10-28",
+      "title": "Safer updates, a working Allow button and one taskbar icon",
+      "notes": [
+        "If an update ever goes wrong, Evani.App goes back to the version that worked, by itself.",
+        "Your work carries on after an update.",
+        "The Allow button works again after you switch accounts.",
+        "Fewer false alarms: a thread is only called stuck or failed when it really is.",
+        "Evani.App shows one button on the taskbar, not two.",
+        "Games your agents make or start open in the Evani.dev tab.",
+        "Live Stream: save scenes and switch them with Ctrl+Alt+1 to 9, pick who can watch, and connect YouTube with an API key.",
+        "On your phone, answer a card with one tap.",
+        "ChatGPT helpers get their own models and effort levels in the worker pickers.",
+        "Clicking a card that nothing is waiting on now tells you so, instead of doing nothing.",
+        "Next steps keeps every done and dismissed step, and counts them.",
+        "Helpers’ file searches no longer time out in big projects.",
+        "Menus no longer jump off the window when Windows animations are off."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.1.mp4",
+        "poster": "whats-new-0.3.1-poster.png"
+      }
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-10-26",
+      "title": "Evani.Collaborate in Labs, approvals on your phone, and promo codes",
+      "notes": [
+        "Evani.Collaborate, in Labs for Evani Plus: build a project with other Evani users, PC to PC, no cloud copy.",
+        "Approve from your phone: when you ask, an agent sends a screenshot or file to your phone to approve or reject.",
+        "A quiet thread that a check found fine now says “Checked · healthy” instead of Stuck.",
+        "Have an Evani Plus promo code? Redeem it in Settings, under Evani Plus.",
+        "Two jobs started at the same moment no longer end up with the same name.",
+        "Settings › Tabs has a new Labs section for early features, off until you switch them on."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.3.0.mp4",
+        "poster": "whats-new-0.3.0-poster.png"
+      }
+    },
+    {
+      "version": "0.2.12",
+      "date": "2026-10-26",
+      "title": "Chats, running-or-stuck, your phone as a camera, and tabs in your own order",
+      "notes": [
+        "Chats replace the Lobby: start a quick chat with Claude or ChatGPT from the sidebar.",
+        "Every thread says Running, Quiet or Stuck, and Check now tells you why in one sentence.",
+        "Live Stream can use your phone’s camera, with a layout editor and AI-made banners.",
+        "Evani Remote needs no Tailscale now: app 1.7, and one Restart & update button on your phone.",
+        "Drag your project’s tabs into your own order; it is remembered for each project.",
+        "Pick which graphics card Evani.App uses, in Settings.",
+        "Link a design system by picking another project from a simple list.",
+        "Concept review now makes one HTML page you can open and try.",
+        "Disk clean-up shows the same figures for a project in its own tab and in EVANI AI’s overview.",
+        "You can play an X draft’s video before you approve it.",
+        "While you are away, usage cards choose Continue and never change the model.",
+        "Evani.dev AIs, Claude and ChatGPT alike, can use the new Evani.TMS modelling skill.",
+        "The “Drop files to attach them” outline no longer gets stuck on the chat.",
+        "If Evani.App has trouble starting, a recovery screen helps you get going again.",
+        "Evani.App starts faster and no longer freezes while it loads a big project’s messages.",
+        "Your phone’s screens update with each release, and the “older screens” notice has a Hide button.",
+        "Live Stream’s preview no longer keeps retrying when the screen feed fails.",
+        "Evani.dev AIs get a look-match skill that keeps a game’s models and textures in one style."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.2.12.mp4",
+        "poster": "whats-new-0.2.12-poster.png"
+      }
+    },
+    {
+      "version": "0.2.11",
+      "date": "2026-10-24",
+      "title": "Meet the Evani helper, 5 Whys for problems, and music for your motions",
+      "notes": [
+        "Meet the Evani helper: now and then a little “?” points at a feature you may not know. Click it to read that feature’s card, press Ctrl+Shift+H to call it, or switch it off in Settings.",
+        "When you report a problem, tick 5 Whys on the brief: the first agent finds out why it happens, with evidence, before changing anything, and shows you a “What we found” card.",
+        "Evani.Motion writes music to fit each animation.",
+        "The Motion AI can now do the same work as your project’s helpers, such as checking your app or making media, with the usual approval cards.",
+        "Type / in any message box to pick one of your tools or plugins for that request.",
+        "Search the orchestrator chat from the box at the top, or press Ctrl+F.",
+        "You can speak into the text boxes on cards, not only the main message box.",
+        "Messages between AIs are pale blue, so your own messages stand out.",
+        "Make one project your master design system, and the projects you link to it follow its look.",
+        "The prompt engineer now turns every message you send into a brief you confirm before the orchestrator gets it. You can still send your own wording instead, even while the brief is being written.",
+        "Paused work in Threads has a calm blue-grey striped background.",
+        "Each new version shows a short video of what’s new, once; What’s New keeps it to watch again.",
+        "Try again on an archived thread now restarts it, or says why it couldn’t.",
+        "A finished job sends you one message, not several, and is no longer marked blocked because of another job’s failing checks."
+      ],
+      "media": {
+        "kind": "video",
+        "file": "whats-new-0.2.11.mp4",
+        "poster": "whats-new-0.2.11-poster.png"
+      }
+    },
+    {
+      "version": "0.2.10",
+      "date": "2026-10-23",
+      "title": "Signed downloads, a sign-in bar and threads grouped by topic",
+      "notes": [
+        "When one of your accounts needs signing back in, a bar at the top tells you and takes you straight to it.",
+        "Evani.App stays smooth while a lot of work runs at once.",
+        "Live Stream is now an optional tab: switch it on in Settings if you want it.",
+        "Tabs shared by the community are checked for safety before you can add them.",
+        "When a helper asks for one of your keys, the card says which key and why it needs it.",
+        "Threads are grouped by topic, and each row is tidier and easier to read.",
+        "When you archive a thread, it stays archived.",
+        "When an account runs low, work moves to the account whose weekly allowance resets soonest.",
+        "The time until your allowance resets now matches what claude.ai shows.",
+        "The Evani.Dev chat no longer stops answering.",
+        "The Windows and Mac downloads now carry Evani.App's maker name, and Apple has checked the Mac version, so it opens without the extra security steps."
+      ]
+    },
+    {
+      "version": "0.2.9",
+      "date": "2026-10-22",
+      "title": "See what your helpers made, and switch on Research or QQloop mid-task",
+      "notes": [
+        "A helper's thread now shows the pictures, videos and links it looked at or made, right beside its updates.",
+        "Clicking a Research tag or a notification takes you straight to its card in the chat and lights it up.",
+        "You can switch Research or QQloop on for a task that is already running, from its card in the Threads tab. A short message asks you to confirm first.",
+        "In Automatic, your accounts with the same provider work as one bundle: a project moves to another of your accounts before one runs out, and the sidebar shows your combined weekly use.",
+        "QQloop reviews start by themselves when a task ends, and try again a few times if they can't start.",
+        "Before a finished thread is passed on for checking, Evani.App checks the results itself first, at no cost, and says what it found or what was missing.",
+        "Pending action lists every item it counts, and threads waiting on other work have the magnifier to ask for a check-in.",
+        "Evani.Motion has a Jobs list of your motions, with Archive and Restore. Each motion has its own Motion AI, so several can work at once, and its chat is kept when you switch between them.",
+        "You can set a motion's length in minutes and seconds.",
+        "The Motion and Evani.dev chats recover by themselves when an earlier conversation can't be picked up again.",
+        "Each project remembers which tab you had open.",
+        "When one of your Claude accounts is used up, Evani.App switches to another of your Claude accounts by itself and carries on.",
+        "Evani.App no longer freezes for a moment when you switch between projects.",
+        "When a helper needs one of your saved keys, it asks you once with a card.",
+        "Pictures you send stay available until the job that uses them has finished.",
+        "Reviews no longer go out of date by mistake while the work is still current.",
+        "Evani.Motion's Jobs list shows every motion and picks up its session correctly.",
+        "Pending action no longer fills up with old work that has already finished."
+      ]
+    },
+    {
+      "version": "0.2.8",
+      "date": "2026-10-22",
+      "title": "You have the last word, Evani.Motion and an easier Threads tab",
+      "notes": [
+        "You always have the last word: what you type to the orchestrator or to a helper is done, even when it goes against a saved rule. The box under a helper's thread always works and goes straight to that helper.",
+        "Waiting on you has an Answer button that takes you straight to the question card in the chat.",
+        "Click anywhere on a thread's card to open it, not just its title.",
+        "A magnifier beside a thread's title asks the orchestrator to check on that thread and fix what it finds, in one click.",
+        "Type @ in a message to mention a thread: the orchestrator gets that thread's status and report with your message.",
+        "Helpers can ask the orchestrator for help, a decision or some information while they work, instead of stopping.",
+        "When work gets stuck, the orchestrator can step in and make the smallest fix to get it moving again. Two switches in Settings, Safety & working alone, turn this off.",
+        "Needs help is now called Pending action, and every thread in it says in one plain sentence what it is waiting for. Its cards have a Send to orchestrator button.",
+        "Research helpers finish cleanly once their report is saved, with no leftover notices.",
+        "The Motion tab is now Evani.Motion. It makes short films about your subject, like a producer would, instead of a title card of your words.",
+        "Saved passwords: the Browser tab offers to save a login you type, kept encrypted on this computer. Nothing is saved unless you click Save.",
+        "Helpers can read and use the page open in your Browser tab, once you allow each website (Settings, Computer & browser).",
+        "Notices and small pop-up menus stay inside the window at any window size.",
+        "Building an update from your own copy of Evani.App (Restart & update) is about a third faster."
+      ]
+    },
+    {
+      "version": "0.2.7",
+      "date": "2026-10-21",
+      "title": "Restart & update fix",
+      "notes": [
+        "The Restart & update button now works as soon as an update has downloaded"
+      ]
+    },
+    {
+      "version": "0.2.6",
+      "date": "2026-10-21",
+      "title": "Evani Cloud models and a cleaner model picker",
+      "notes": [
+        "Before a helper uses a paid model, a card asks you first, so nothing is spent without your OK.",
+        "Settings lets you choose your preferred Evani Cloud models for pictures, videos and sound.",
+        "Each Settings tab now has its own short walkthrough.",
+        "Evani Cloud models can take pictures, videos and sound as inputs.",
+        "Fewer tasks are wrongly marked as blocked, and groups of tasks stay steadier while they run.",
+        "Fixed a problem that could stop an update from building.",
+        "Evani Cloud is available for signed-in accounts with funded credits. You can use its models without connecting a Claude or OpenAI subscription.",
+        "Evani Cloud now offers a curated Together AI catalogue: eight language models, three image models, three video models and three speech models. Hosted usage pricing has no separate GPU startup or idle charge.",
+        "Open Models in the main view to choose Off, Auto or Manual and the supported effort levels for each Cloud model. They stay under one Evani Cloud account, with chat models separate from creative generators and vision/audio tools. New models stay off until you choose them. Unavailable models show their actual setup or access requirements.",
+        "Cloud usage is on demand: no always-running GPU is required. Turning a model off prevents new work on it; existing paid jobs can still be checked, cancelled or saved. Your Off, Auto and Manual settings are preserved.",
+        "Local model connections run a capability checklist for the actual endpoint and configuration. Tool and image capabilities are enabled only after their checks pass.",
+        "Fixed OpenAI conversation startup and retry for large saved histories, account-specific default model/effort validation, and changing away from an unavailable saved chat model.",
+        "The Compact conversation dialog now keeps its text and focus field inside the panel on desktop and narrow screens.",
+        "Expired Claude and ChatGPT sign-ins show an account-specific Reconnect button. The default Claude account can sign in through Evani's browser flow without terminal commands. Saved connections are checked at startup, supported provider refresh is preserved, and a failed turn is never replayed automatically. Your Evani sign-in is clearly distinguished from your AI-provider sign-ins.",
+        "Fixed an Unknown project error during progress updates when retained message history refers to a project that is no longer in the project list. History is preserved, and updates are sent only for current affected projects.",
+        "Voice setup reuses compatible installed Whisper assets and provisions missing speech files automatically. Computer and browser transports respond faster and avoid duplicate captures.",
+        "Drawing apps can request a separate, one-use permission for a short foreground mouse drag. The gesture uses the chosen window's screenshot coordinates, stops on physical input or Stop, and releases its button on errors or app exit. Background input remains the default, and a dispatched drag is followed by a screenshot instead of an unverified success claim.",
+        "Game development defaults to Evani.dev unless you explicitly choose another engine. Movies and non-game animation are unaffected.",
+        "Local image previews and file links now work consistently in Claude, OpenAI and Cloud conversations, including authenticated Evani Remote. Images open inside Evani with project access and size checks.",
+        "A worker finishing its turn no longer marks unfinished milestones as complete. Evani can make one bounded recovery attempt for the original task, preserving Stop, Pause and your permission decisions and checking existing results before retrying paid actions.",
+        "Providers now share the same Evani tool guide and registered tool definitions. Workers can open and capture app-owned HTML previews that remain available after the worker finishes.",
+        "Buy Evani Cloud Credits from desktop or Evani Remote in supported countries: a 10-credit minimum, 10/25/50-credit packs and custom amounts. Review credits and estimated Stripe fees, including fraud screening, then see the complete tax-inclusive total at Stripe before paying. Fees and tax do not increase your wallet credits, and tax is not charged again when you use them.",
+        "Phone credit balances, reserved credits and purchase amounts display two decimal places. Billing keeps the full underlying precision.",
+        "Buy credits opens a compact calculator instead of a full-width form. It remembers the amount, country and customer type for each Evani account on that device; the Buy button opens Stripe. Settings search and Close now remain below the Windows titlebar controls.",
+        "Stripe Managed Payments handles the checkout, applicable transaction tax, and payment documents. Credit purchases are available only in supported billing countries; payment confirmation and document availability are tracked separately.",
+        "Cloud model rows show actual costs including the 10% markup beside availability and Off / Auto / Manual controls. Every enabled language model can orchestrate a project; Auto models can also be selected as workers. Choose the project model under the single Evani Cloud account.",
+        "Media requests show a maximum credit reservation before starting. Completed provider usage plus 10% is settled once, with unused credits returned. Existing paid jobs remain available after their models leave the active catalogue.",
+        "Each enabled Evani Cloud language model is a direct account-style choice in Run this project on and Prompt Engineer. Cloud no longer has an account-wide starting-model selector. Manual and Auto models are both selectable explicitly; Off stays excluded. Confirmed Cloud worker choices retain the exact model instead of falling back to the project account."
+      ]
+    },
+    {
+      "version": "0.2.5",
+      "date": "2026-10-17",
+      "title": "Open any helper full size, smarter cards and every model",
+      "notes": [
+        "Click a helper thread in the sidebar to open it full size in place of the orchestrator chat. It has the same message box as the orchestrator, so you can talk to that helper directly: it says \"Steer sent\" when a running helper gets your message, or \"Picked the thread back up\" when a finished one starts again. The Orchestrator button, Esc and Alt+Left take you back to the chat just as you left it.",
+        "When you are away, Evani.App now answers each question card with its Recommended choice once the wait is over, in every project, as long as that choice is not a risky one. Cards it holds back say why.",
+        "Question cards are easier to read: the options are stacked one under another with room to breathe.",
+        "The model list now shows every model your AI tools offer, new ones included, with no waiting for an Evani.App update.",
+        "Two new robot mascots for your projects: Chimp and Gorilla.",
+        "Wording across the app no longer assumes you use one particular AI. Where Evani.App talks about agents, it just says agents.",
+        "Helpers that run on OpenAI (Codex) can now edit files in their own project and run tests safely inside their sandbox, and they ask for a review like every other helper.",
+        "The first tour now shows off the prompt engineer (what it does, the sparkle button that turns it on or off, and when to use it) and custom tabs: ask your orchestrator for a tab of your own, boxed in and allowed by you. If you have done the tour before, you see just these new steps once.",
+        "Every tab now has its own short tutorial card. The first time you open a tab, a small card under it says what the tab is for, with Got it and Show all tabs; your own custom tabs get one too. Press the new ? beside the tab bar to see a tab's card again.",
+        "Agents can now use the actions and data of a custom tab you built, once you allow it for that tab. Every change they make asks you to confirm first, showing exactly what they will send.",
+        "Compare before & after no longer offers test pages, sample pages or build pages, only the real app screens.",
+        "Cards stay put while you read them: a new card waits a moment for its plain-words version, and a card on screen is never reworded under you.",
+        "A helper that stops to wait for a background check is no longer shown as finished too early, and its Ready card stays in place until it really is done."
+      ]
+    },
+    {
+      "version": "0.2.4",
+      "date": "2026-10-17",
+      "title": "A new licence and an early Mac version",
+      "notes": [
+        "An early Mac version is on the Get Evani.App page, for Apple chip and Intel Macs.",
+        "Files named in a chat message open with one click wherever they are on your PC; programs and scripts are shown in File Explorer instead of being run.",
+        "Restart & update no longer waits for ever: while it waits for work to finish, nothing new starts (your own messages still go), and after 10 minutes it pauses what is left safely and restarts. Helpers asked for during the wait start after the restart, or straight away with Send now.",
+        "Claude Code inside Evani.App is updated to the latest version."
+      ]
+    },
+    {
+      "version": "0.2.3",
+      "date": "2026-10-17",
+      "title": "What's New, a resizable sidebar and scheduled next steps",
+      "notes": [
+        "A What's New button at the bottom left of the sidebar. It lists what changed in each version, and a small dot tells you when there is something you haven't read yet.",
+        "The Evani website has a full change history page, with every version in one place.",
+        "You can drag the lines between Projects, Devices, Chats and the bottom area to give each one the room you want. Evani.App remembers the sizes.",
+        "The usage panel can fold down to a single line, like \"Usage 32%\", when you want more room.",
+        "Next steps can now start by themselves: at a time you set, after other threads finish, or after another step.",
+        "Every chat message shows a quiet time underneath: the clock time today, \"Yesterday\", or the date. Hover for the full date.",
+        "When Evani.App asks you to choose between options, you can now tick several and send them together, and it can recommend more than one. The research card works the same way: tick the approaches to build on and press Use selected.",
+        "Evani Remote (Premium) can now reach your PC through Evani's own relay, so your phone does not have to be on the same network.",
+        "Fixed: the second Claude account no longer drops to \"Usage unavailable\" in the usage meter.",
+        "Fixed: pop-up questions and confirmations from inside Evani.App work again.",
+        "The Get Evani.App page on the website now has a Windows download button."
+      ]
+    },
+    {
+      "version": "0.2.2",
+      "date": "2026-10-13",
+      "title": "A new, lighter Evani.App",
+      "notes": [
+        "Evani.App has been rebuilt on a new, lighter foundation. Your projects, chats and settings carry over.",
+        "Evani Remote: pair your phone by scanning a QR code, then look in on your projects from an Android app. It works in light, dark and the Sticker looks.",
+        "Premium is one plan that covers email on your own domain, Evani Remote and desktop app control.",
+        "Mail can send from any domain you own, and each mail account shows plainly whether it is connected.",
+        "The chat model picker lists every model Claude offers, with the effort levels each one takes. Settings has a Refresh models button.",
+        "Pin to chat: right-click an email or a file to attach it to the project's chat. It shows as a small chip above the message box.",
+        "Projects can be grouped in folders you open and close, and you can drag projects into the order you like. Removing a project now asks first.",
+        "When an update is ready, a plain card in the chat asks Restart now or Later. At launch, a short notice offers to update before any work starts.",
+        "Choose which Claude account a single worker uses, right from the Threads list.",
+        "Every card in the chat has a Comment box, so you can send guidance without approving anything.",
+        "Evani library: every biome is built to one of three sizes (Small, Medium or Large), and the library lists biomes and models."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-10-11",
+      "title": "Meet Evani.App",
+      "notes": [
+        "The app has its new name, Evani.App, and a new Sticker E icon. A matching Sticker Shop look is available for the whole window, in light and dark.",
+        "Sign in with your Evani account. The Evani.app tab shows the Evani library inside every project, already signed in.",
+        "The Evani library lets you share and download biomes and models. Items climb from Draft to Listed, Trusted and Featured as people use them, and can branch into styles and variants.",
+        "Mail got a lot smarter: a Focus and Other inbox, importing old mail, plain-English mail rules, Archive and Delete, and checks for viruses and scams.",
+        "Your projects now have little comic robots, and the voice assistant is now EVANI AI, with a friendly face.",
+        "Reply to one part of a message: every paragraph, list, quote, code block and table has its own Reply button.",
+        "You can add OpenAI accounts next to your Claude accounts.",
+        "If an update fails or the app records a crash, a clear pop-up explains what happened in plain words.",
+        "A short animated tour shows you how to set up Evani.App, with another the first time you open Settings.",
+        "New Feedback button in the sidebar, beside Settings and Schedules.",
+        "Drag the right edge of the sidebar to make it wider or narrower.",
+        "Switching into a very large project no longer freezes the app."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-10-02",
+      "title": "The first version",
+      "notes": [
+        "A desktop app around Claude Code: one chat for each project, with the project's files, changes and settings beside it.",
+        "A usage meter shows how much of your Claude plan you have used, and when it resets.",
+        "Restart & update installs a new version without losing your work.",
+        "Threads shows every job running in a project. You can pause, resume or stop a single job.",
+        "I'm away: when you are not around, Evani.App can decide routine questions for you after a wait you choose.",
+        "A Browser tab for each project, and App Studio for reviewing an app before and after a change.",
+        "Test phones and tablets can be shared fairly between projects.",
+        "Talk to the voice assistant, and dictate into any text box.",
+        "A Next steps list for each project, a light look, and little animal pets in the sidebar.",
+        "A simple installer with a desktop launcher."
+      ]
+    }
+  ]
+}

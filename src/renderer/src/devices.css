@@ -1,0 +1,249 @@
+/* The sidebar's Devices section (DevicesSection.tsx): test phones and tablets
+   and their planners. Theme variables only, so dark and light both work. */
+
+.devices-header {
+  cursor: pointer;
+  user-select: none;
+}
+.devices-header:hover {
+  color: var(--text);
+}
+.devices-chevron {
+  display: inline-block;
+  width: 10px;
+  transition: transform 0.15s ease;
+}
+.devices-chevron.open {
+  transform: rotate(90deg);
+}
+.devices-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: normal;
+}
+.devices-list {
+  flex: none;
+  overflow: visible;
+  padding-bottom: 8px;
+}
+.devices-empty {
+  padding: 0 8px 6px;
+  list-style: none;
+}
+.device-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.device-row:hover .device-icon,
+.device-row.open .device-icon {
+  color: var(--text);
+}
+.device-row.open {
+  background: var(--bg-hover);
+}
+/* Names and "In use by …" wrap rather than cut off: the sidebar is narrow. */
+.device-row .project-name,
+.device-row .project-path {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The planner under an open device */
+.device-planner {
+  margin: 2px 0 8px 14px;
+  padding: 6px 8px 8px 10px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.device-planner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.device-label {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.device-holder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+}
+.device-project {
+  font-weight: 600;
+  color: var(--text);
+}
+.device-plan {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.device-when,
+.device-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+.device-note {
+  font-style: italic;
+}
+.device-free {
+  line-height: 1.4;
+}
+.device-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.device-queue,
+.device-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.device-queue li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.device-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.device-queue-head .device-project {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.device-pos {
+  flex-shrink: 0;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  background: var(--c-4a3a1c);
+  color: var(--amber);
+}
+.device-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.device-history li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.device-history .device-plan {
+  color: var(--muted);
+}
+.device-small-button {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.device-small-button:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+/* Plugged in, not added yet */
+.device-found {
+  list-style: none;
+  margin: 4px 0;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.device-found-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.device-found-line input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.device-add {
+  align-self: flex-start;
+  font-size: 12px;
+}
+
+/* Meta Quest, while no headset is connected: the set-up guide, in the app's own dialog (.modal).
+   It never grows past the window: it gets narrower and scrolls inside instead. */
+.quest-guide {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  line-height: 1.45;
+}
+.quest-steps {
+  margin: 0 0 12px;
+  padding: 0 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quest-steps li::marker {
+  color: var(--muted);
+}
+.quest-steps .device-project,
+.quest-steps .device-plan {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.quest-steps .device-plan {
+  color: var(--muted);
+}
+.quest-check {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  overflow-wrap: anywhere;
+}
+
+/* Right-click menu: who may use the device (Always ask / Ask the first time / Never ask) */
+.device-perm {
+  opacity: 0.8;
+}
+.device-menu-title {
+  padding-bottom: 4px;
+}
+.device-menu-check {
+  display: inline-block;
+  width: 12px;
+  color: var(--accent, currentColor);
+  text-align: center;
+}

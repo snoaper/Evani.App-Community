@@ -1,0 +1,62 @@
+# Evani.App's admin helper ("Approve Windows admin prompts for jobs", SAFE-33; docs/admin-prompts.md).
+# One program, three modes:
+#   --probe    can it work on this PC (Windows' admin prompts, Administrator protection, the account)
+#   --broker   the un-elevated half, started by Evani.App's main process: makes the session's pipe, asks
+#              Windows for the one yes (ShellExecuteExW "runas" on this same program), checks the helper
+#              that dials in, and relays Evani.App's requests to it over that one connection
+#   --helper   the elevated half: dials out to the broker's pipe, checks it (and asks Evani.App itself to vouch for
+#              it), runs each command in a job object, writes the admin log, and ends with Evani.App, with the
+#              switch, or after idling
+# A second program from the same code, evani-admin-risky-command.exe, is the elevated half for ONE risky command
+# (a deny-list "windows-prompt" rule): Windows' prompt for it carries its own name and the command, so it never looks
+# like the routine session prompt (M1).
+# Nothing is installed and nothing stays running. Ideas only, no code copied (credited in docs/admin-prompts.md):
+# gsudo (MIT, Gerardo Grignoli), Microsoft's sudo for Windows (MIT), Docker Desktop's CVE-2020-11492 lesson.
+[package]
+name = "evani-admin"
+description = "Evani.App admin helper: one Windows yes per session for jobs' admin commands"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "evani-admin"
+path = "src/main.rs"
+
+[[bin]]
+name = "evani-admin-risky-command"
+path = "src/risky.rs"
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+# The same version procown uses (Cargo.lock has one copy).
+base64 = "=0.22.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Security_WinTrust",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Pipes",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+] }

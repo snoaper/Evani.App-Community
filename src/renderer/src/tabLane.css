@@ -1,0 +1,785 @@
+/* The right-hand lane's navigation (ProjectPanel.tsx; model src/shared/tabWorkspaces.ts): Threads and Mail fixed,
+   the workspace picker, the workspace's tabs (no sideways scrolling: what doesn't fit is under More), More, Search
+   and +, then the "?" slot. One slim row, the same height as before. The parts size by the lane's own width
+   (container "lane"), not the window. The launcher and Manage workspaces are centred windows over a dimmed app. */
+
+.project-panel.with-help.lane {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  /* the bar is row 1; row 2 stays empty (no height) unless the lane is narrow and the workspace's tabs take it */
+  grid-template-rows: auto auto minmax(0, 1fr);
+  container: lane / inline-size;
+}
+.project-panel.lane > .tab-body {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+.project-panel.lane > .lane-fixed,
+.project-panel.lane > .lane-ws,
+.project-panel.lane > .lane-tabs,
+.project-panel.lane > .lane-tools {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.project-panel.lane > .lane-fixed {
+  padding: 6px 0 0 8px;
+  overflow: visible;
+}
+.project-panel.lane > .lane-tabs {
+  padding: 6px 4px 0 2px;
+  overflow: hidden; /* never scrolls: a tab that doesn't fit is hidden and listed under More */
+}
+.project-panel.lane > .lane-tabs > .tab[hidden] {
+  display: none;
+}
+/* The open tab always stays on the bar. When the lane is too narrow even for it (the smallest window, a long name like
+   Evani.Collaborate beside More, Search and the workspace chip) it shortens with an ellipsis (its title has the whole name)
+   rather than being cut off; the other tabs never squeeze: they go under More. */
+.project-panel.lane > .lane-tabs > .tab.active {
+  flex-shrink: 1;
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-panel.lane > .lane-fixed > .tab,
+.project-panel.lane > .lane-tabs > .tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* Only pinned and workspace tabs can be dragged (among their own kind). */
+.project-panel.lane > .lane-fixed > .tab,
+.project-panel.lane > .lane-tabs > .tab[data-role='visiting'] {
+  cursor: pointer;
+}
+.project-panel.lane > .tabs > .tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 4px 4px 0 0;
+}
+/* A pinned tab: a small star before its name (drawn, so the name reads the same to checks and screen readers). */
+.project-panel.lane > .lane-tabs > .tab[data-role='pinned']::before {
+  content: '★' / '';
+  display: inline-block;
+  width: 14px;
+  font-size: 10px;
+  color: var(--accent);
+  vertical-align: 1px;
+}
+/* The open tab when it isn't in this workspace (opened from the launcher): a dashed outline says "visiting". */
+.project-panel.lane > .lane-tabs > .tab[data-role='visiting'] {
+  outline: 1px dashed var(--border);
+  outline-offset: -4px;
+  border-radius: 6px 6px 0 0;
+}
+
+/* The workspace picker: a compact chip between Mail and the workspace's tabs. */
+.project-panel.lane > .lane-ws {
+  align-items: center;
+  padding: 6px 4px 0 6px;
+  position: relative;
+}
+.project-panel.lane > .lane-ws::before {
+  content: '';
+  width: 1px;
+  height: 18px;
+  margin-right: 6px;
+  background: var(--border);
+}
+.lane-ws-btn,
+.lane-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lane-ws-btn {
+  margin-bottom: 4px;
+  color: var(--text);
+  background: rgba(var(--accent-rgb, 124, 92, 255), 0.1);
+  border-color: rgba(var(--accent-rgb, 124, 92, 255), 0.45);
+}
+.lane-ws-btn:hover,
+.lane-more:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.lane-ws-btn:focus-visible,
+.lane-more:focus-visible,
+.lane-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lane-ws-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.lane-ws-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 16ch;
+  font-weight: 600;
+}
+.lane-caret {
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+/* More, Search and +. */
+.project-panel.lane > .lane-tools {
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 0 2px;
+}
+.lane-more {
+  margin-bottom: 4px;
+}
+.lane-more .tab-count {
+  margin-left: 0;
+}
+.lane-more-n {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums; /* every count the same width, in Segoe UI and SF Pro alike (steadyRoom) */
+}
+.lane-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.lane-icon-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+/* A narrow lane: the picker keeps its icon and the chip shortens; + goes (it is in the launcher too). */
+@container lane (max-width: 560px) {
+  .lane-ws-name {
+    max-width: 9ch;
+  }
+}
+@container lane (max-width: 470px) {
+  .lane-more-word, /* More shows its count and arrow only (its label and title still say More) */
+  .lane-ws-name,
+  .lane-ws-btn .lane-caret {
+    display: none;
+  }
+  .lane-tools .lane-add {
+    display: none;
+  }
+  .lane-tools .sched-badge {
+    display: none; /* the alarm clock: Schedules is also in the sidebar's foot; the open tab needs the room */
+  }
+  .project-panel.lane > .lane-ws {
+    padding-left: 4px;
+  }
+  .project-panel.lane > .lane-ws::before {
+    margin-right: 4px;
+  }
+}
+
+/* A lane too narrow for everything on one row (the smallest window: about 400 px; a laptop: about 470 px): Threads, Mail,
+   the workspace chip, More and the "?" slot stay on the first row, and the workspace's tabs take a row of their own under
+   them, so the open tab is never squeezed to a sliver or cut off under More (the Sticker theme's bold tabs and the
+   count of tabs under More made one row too tight). No tab is removed: the same tabs fit by the same rule, in a
+   whole row's width. Search tabs is still in the More menu and on Ctrl+K. */
+@container lane (max-width: 470px) {
+  .project-panel.lane > .lane-fixed {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .project-panel.lane > .lane-ws {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .project-panel.lane > .lane-tools {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  .project-panel.lane > .tab-help-slot {
+    grid-row: 1;
+    grid-column: 5;
+  }
+  .project-panel.lane > .lane-tabs {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-left: 8px;
+  }
+}
+@container lane (max-width: 430px) {
+  .lane-tools .lane-icon-btn[data-test='tab-search'] {
+    display: none;
+  }
+}
+
+/* The two menus under their buttons. */
+.lane-menu {
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  overflow: hidden;
+}
+.lane-menu > button,
+.lane-menu-scroll > button {
+  min-width: 0;
+}
+.lane-menu-scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.lane-more-menu {
+  display: flex;
+  flex-direction: column;
+}
+.lane-menu-check {
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 11px;
+}
+.lane-menu-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lane-menu .tab-count {
+  margin-left: 4px;
+}
+.lane-menu-filter {
+  margin: 2px 2px 6px;
+  font-size: 12px;
+}
+.lane-kbd {
+  margin-left: auto;
+}
+
+/* ---- The launcher and Manage workspaces ---- */
+.tl-backdrop {
+  z-index: 60;
+  background: var(--c-20-12-40-450);
+  backdrop-filter: blur(2px);
+}
+.tl-dialog {
+  container: tl / inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1000px, calc(100vw - 48px));
+  height: min(640px, calc(100vh - 64px));
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 60px var(--c-0-0-0-350);
+  overflow: hidden;
+}
+.tl-dialog::before {
+  /* Evani's gradient, as a thin band along the top. */
+  content: '';
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+  height: 3px;
+  background: linear-gradient(90deg, var(--c-ff4fa3), var(--c-a855f7), var(--c-3b82f6), var(--c-22c55e), var(--c-facc15));
+}
+.tl-head {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 10px 18px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.tl-title {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34%;
+}
+.tl-search {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  font-size: 14px;
+  border-radius: 999px;
+  padding: 0 14px;
+}
+.tl-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+}
+.tl-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 270px;
+  min-height: 0;
+}
+.tl-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  min-width: 0;
+}
+.tl-filters-head {
+  margin: 10px 8px 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.tl-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tl-filter:hover {
+  background: var(--bg-hover);
+}
+.tl-filter[aria-pressed='true'] {
+  background: rgba(var(--accent-rgb, 124, 92, 255), 0.16);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
+}
+.tl-filter:focus-visible,
+.tl-row:focus-visible,
+.tl-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tl-filter-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-filter-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+.tl-filter .tab-count {
+  margin-left: 0;
+}
+.tl-results {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+.tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+.tl-row:hover {
+  background: var(--bg-hover);
+}
+.tl-row[aria-selected='true'] {
+  background: rgba(var(--accent-rgb, 124, 92, 255), 0.16);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.tl-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb, 124, 92, 255), 0.18);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tl-icon[data-kind='custom'] {
+  background: var(--c-236-72-153-200);
+}
+.tl-icon[data-kind='optional'],
+.tl-icon[data-kind='labs'] {
+  background: var(--c-34-197-94-200);
+}
+.tl-row-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.tl-row-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-row-meta,
+.tl-row-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-pin {
+  margin-left: 6px;
+  color: var(--accent);
+  font-size: 11px;
+}
+.tl-open {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.tl-empty,
+.tl-more {
+  padding: 8px 12px;
+}
+.tl-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+}
+.tl-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tl-detail-head .tl-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.tl-detail-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tl-detail-desc,
+.tl-detail-status {
+  margin: 0;
+}
+.tl-detail-status {
+  color: var(--muted);
+}
+.tl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tl-member {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-width: 0;
+}
+.tl-member legend {
+  padding: 0 4px;
+  color: var(--muted);
+}
+.tl-member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  min-width: 0;
+}
+.tl-member-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-member-note {
+  margin: 6px 0 0;
+}
+.tl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.tl-foot > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-foot kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+@container tl (max-width: 820px) {
+  .tl-body {
+    grid-template-columns: 170px minmax(0, 1fr) 220px;
+  }
+  .tl-dialog:not(.wm-dialog) .tl-title {
+    display: none;
+  }
+}
+@container tl (max-width: 640px) {
+  .tl-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .tl-filters {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .tl-filters-head {
+    display: none;
+  }
+  .tl-filter {
+    flex-shrink: 0;
+  }
+  .tl-detail {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    max-height: 40%;
+  }
+}
+
+/* Manage workspaces */
+.wm-dialog {
+  width: min(780px, calc(100vw - 48px));
+  height: min(560px, calc(100vh - 64px));
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.wm-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wm-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  min-height: 0;
+}
+.wm-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+}
+.wm-list > ul {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.wm-item {
+  border-radius: 10px;
+  padding: 2px;
+}
+.wm-item[data-selected] {
+  background: rgba(var(--accent-rgb, 124, 92, 255), 0.12);
+}
+.wm-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wm-name[aria-current='true'] {
+  font-weight: 700;
+}
+.wm-default {
+  font-size: 10.5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--c-1a1a1a, var(--c-1a1a1a));
+}
+.wm-row-actions,
+.wm-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 8px 8px;
+}
+.wm-row-actions button,
+.wm-confirm button {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.wm-confirm p {
+  margin: 0 0 4px;
+  width: 100%;
+}
+.wm-rename,
+.wm-new {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+.wm-rename input,
+.wm-new input {
+  flex: 1;
+  min-width: 0;
+}
+.wm-new {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+}
+.wm-tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 14px;
+  gap: 8px;
+}
+.wm-tabs-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.wm-filter {
+  width: 40%;
+  min-width: 120px;
+}
+.wm-tab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.wm-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+.wm-tab:hover {
+  background: var(--bg-hover);
+}
+.wm-tab .tl-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+  border-radius: 6px;
+}
+
+/* Sticker: ink outlines, like the rest of the skin. */
+:root[data-skin='sticker'] .lane-ws-btn,
+:root[data-skin='sticker'] .lane-more,
+:root[data-skin='sticker'] .lane-icon-btn {
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-ink);
+  background: var(--stk-white);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .lane-ws-btn {
+  background: var(--stk-yellow);
+}
+:root[data-skin='sticker'] .project-panel.lane > .lane-fixed,
+:root[data-skin='sticker'] .project-panel.lane > .lane-ws,
+:root[data-skin='sticker'] .project-panel.lane > .lane-tabs,
+:root[data-skin='sticker'] .project-panel.lane > .lane-tools {
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .tl-dialog {
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow, 0 6px 0 var(--stk-ink));
+}
+:root[data-skin='sticker'] .tl-row[aria-selected='true'],
+:root[data-skin='sticker'] .tl-filter[aria-pressed='true'] {
+  background: var(--stk-yellow);
+  color: var(--stk-ink);
+  box-shadow: inset 0 0 0 2px var(--stk-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-backdrop {
+    backdrop-filter: none;
+  }
+}
+
+/* An Evani-branded tab's name: the Evani "E" logomark (src/shared/evaniTabLabel.ts) in place of "Evani", then the
+   rest (".Link"). The mark is filled with currentColor, so it follows the tab's own writing colour in every
+   theme and state (muted, text on hover and when active) and recolours with a theme switch. It is as tall as a
+   capital letter and sits on the baseline, so the tab's height and baseline don't change. */
+.evani-tab-label { display: inline; white-space: nowrap; }
+.evani-tab-label .evani-mark { fill: currentColor; display: inline-block; vertical-align: baseline; } /* an inline svg's baseline is its bottom edge: the E stands on the text baseline */

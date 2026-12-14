@@ -1,0 +1,103 @@
+/* The Threads legend: a small, quiet "Legend" button in the Threads header and its floating box
+   (components/ThreadsLegend.tsx). The app's own tokens (Dark, Light, Sticker); the box is placed by the button's
+   position and kept inside the window, so it fits from a 700 px half window to ultrawide. */
+
+.threads-legend {
+  display: inline-flex;
+  flex: none;
+}
+.threads-legend-button {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.threads-legend-button:hover,
+.threads-legend-button.open {
+  color: var(--text);
+  background: var(--bg-selected);
+}
+.threads-legend-button.open {
+  border-color: var(--accent);
+}
+
+.threads-legend-panel {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-400);
+  font-size: 12px;
+  color: var(--text);
+  text-align: left;
+  font-weight: normal;
+  white-space: normal;
+}
+.tl-section h3 {
+  margin: 8px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tl-section:first-child h3 {
+  margin-top: 2px;
+}
+.tl-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tl-section li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 3px 0;
+}
+/* The sample: a row's own node, chip or mark, taken out of the row's timeline layout. */
+.mplan.tl-sample {
+  --mhand-size: 22px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  gap: 0;
+  container-type: normal;
+  justify-content: flex-start;
+}
+.tl-sample .mhand {
+  position: static;
+  transform: none;
+  cursor: default;
+}
+.tl-sample .run-status-chip {
+  max-width: 150px;
+}
+.tl-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tl-words strong {
+  font-weight: 600;
+}
+.tl-section[data-section='chips'] li {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-sample .mhand.pending { animation: none; }
+}

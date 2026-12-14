@@ -1,0 +1,127 @@
+/* Pop-out windows (src/shared/popoutWindows.ts): the dotted placeholder a tab or the chat leaves in the main
+   window (PopoutPlaceholder.tsx), and the pop-out window's own page (PopoutApp.tsx): a slim top bar with the
+   tab's name and the window's project, then that one tab (or, for the chat's own pop-out, the chat). */
+
+/* ---- In the main window ---- */
+
+/* The tab's button while its page is out in its own window: a dotted outline. */
+.project-panel > .tabs > .tab.popped-out {
+  border: 1px dotted var(--muted);
+  border-bottom: 1px dotted var(--muted);
+  border-radius: 5px 5px 0 0;
+  margin-bottom: 1px;
+  font-style: italic;
+}
+.project-panel > .tabs > .tab.popped-out.active {
+  border-bottom-color: var(--accent);
+  border-bottom-style: solid;
+}
+
+.popout-placeholder {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  padding: 14px;
+  background: var(--bg);
+}
+/* Over the tab's own page (kept, hidden, as it was). */
+.tab-body > .popout-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.popout-placeholder-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 2px dotted var(--muted);
+  border-radius: 10px;
+  text-align: center;
+}
+.popout-placeholder-title {
+  margin: 0;
+  max-width: 100%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popout-placeholder-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+/* The chat's own column while the chat is out: only the placeholder shows (the chat stays mounted under it). */
+.chat-side-chat[data-popped-out] > * {
+  display: none !important;
+}
+
+/* ---- The pop-out window ---- */
+
+.app.popout-app {
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+.popout-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.popout-bar-tab {
+  flex: 0 1 auto;
+  min-width: 40px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popout-bar-project {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.popout-bar-word {
+  color: var(--muted);
+  font-size: 12px;
+}
+.popout-bar-project select {
+  min-width: 90px;
+  max-width: min(320px, 40vw);
+  text-overflow: ellipsis;
+}
+.popout-bar-gap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.popout-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  position: relative;
+}
+.popout-app .popout-chat {
+  min-width: 0;
+}
+.popout-app .popout-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+.popout-app .popout-tab > .project-panel {
+  height: 100%;
+}

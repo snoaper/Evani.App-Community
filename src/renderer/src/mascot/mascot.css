@@ -1,0 +1,289 @@
+/* The EVANI AI mascot (EvaniMascot.tsx, mascotArt.tsx): a round comic robot
+   from the project robots' kit (robot/robotKit.tsx), moved with CSS only, the
+   robots' and pets' way (pet/pet.css):
+   - every motion is a transform or an opacity on its own small layer, so the
+     compositor runs it without repainting;
+   - motion is held poses (step-end), each 100 ms or longer, started on the
+     same 100 ms beat as the robots (mascotStore.ts), so the screen changes a
+     few times a second, not 60;
+   - each state has a still pose first; the motion is added only when motion
+     is allowed, so reduced motion shows the poses and nothing moves;
+   - every mascot holds still while the window is hidden (.evm-paused).
+   Idle is the cheapest: a blink every 5 s and a slow breath. */
+
+.evm {
+  /* --rb, --rs, ... --rk: its colour set, from EvaniMascot.tsx (robotVars). */
+  --evm-level: 0.35;
+  --evm-fade: 180ms cubic-bezier(0.37, 0, 0.63, 1);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  pointer-events: none;
+}
+/* Sticker Shop: the theme's own ink and its hard offset shadow. */
+:root[data-skin='sticker'] .evm > * {
+  --rk: var(--stk-ink, #111111);
+}
+.evm .evm-stk-shadow {
+  display: none;
+}
+:root[data-skin='sticker'] .evm .evm-stk-shadow {
+  display: inline;
+}
+:root[data-skin='sticker'] .evm .evm-shadow {
+  opacity: 0;
+}
+
+.evm-layer,
+.evm-move,
+.evm-eyes,
+.evm-eye {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Colours and outlines: the robots' own classes (robot/robot.css; the mascot
+   is a .robot too). Only what it adds is here. */
+.evm-shadow ellipse { fill: var(--bg-hover, rgba(127, 127, 127, 0.18)); }
+
+/* Eyes: only the open look is used (the others are the robots' moods). */
+.evm .evm-eye-shut,
+.evm .evm-eye-happy,
+.evm .evm-eye-worried {
+  display: none;
+}
+
+/* Origins: where each part turns or grows from (in the 32 x 32 drawing). */
+.evm-move { transform-origin: 50% 90%; }
+.evm-antenna { transform-origin: 50% 26.9%; }
+.evm-ears { transform-origin: 50% 57.5%; }
+.evm-eyes { transform-origin: 50% 56.9%; }
+.evm-mouth { transform-origin: 50% 70.3%; }
+.evm-orbit, .evm-ring { transform-origin: 50% 57.5%; }
+.evm-ripple, .evm-beacon { transform-origin: 50% 11.9%; }
+
+/* State changes ease in (one short transition, not a loop). */
+.evm-antenna,
+.evm-ears,
+.evm-eyes,
+.evm-move {
+  transition: transform var(--evm-fade);
+}
+.evm-mouth,
+.evm-orbit,
+.evm-ring,
+.evm-ripple,
+.evm-beacon {
+  transition: opacity var(--evm-fade), transform var(--evm-fade);
+}
+
+/* ---- The still poses (also what reduced motion shows) ---- */
+
+/* Hidden until a state uses them. */
+.evm-mouth-hmm,
+.evm-mouth-open,
+.evm-orbit,
+.evm-ring,
+.evm-ripple,
+.evm-beacon {
+  opacity: 0;
+}
+
+/* Listening: antenna up, ears perked, eyes wide, leaning in, the mic ring. */
+.evm.is-listening .evm-move { transform: translateY(-2%) scale(1.03); }
+.evm.is-listening .evm-antenna { transform: translateY(-7%) scaleY(1.12); }
+.evm.is-listening .evm-ripple { transform: translateY(-9%) scale(1.15); opacity: 0.55; }
+.evm.is-listening .evm-beacon { transform: translateY(-9%); opacity: 0.9; }
+.evm.is-listening .evm-ears { transform: translateY(-6%) scale(1.08, 1.14); }
+.evm.is-listening .evm-eyes { transform: scale(1.16); }
+.evm.is-listening .evm-ring {
+  opacity: 0.7;
+  transform: scale(calc(0.86 + var(--evm-level) * 0.3));
+  transition: opacity var(--evm-fade), transform 90ms linear;
+}
+
+/* Thinking: a little tilt, eyes up and to the side, a dot at the side, the "hmm" mouth. */
+.evm.is-thinking .evm-move { transform: rotate(-5deg); }
+.evm.is-thinking .evm-eyes { transform: translate(3%, -3%); }
+.evm.is-thinking .evm-mouth-smile { opacity: 0; }
+.evm.is-thinking .evm-mouth-hmm { opacity: 1; }
+.evm.is-thinking .evm-orbit { opacity: 1; transform: rotate(50deg); }
+.evm.is-thinking .evm-beacon { opacity: 0.85; }
+
+/* Speaking: mouth open. */
+.evm.is-speaking .evm-mouth-smile { opacity: 0; }
+.evm.is-speaking .evm-mouth-open { opacity: 1; transform: scaleY(0.75); }
+.evm.is-speaking .evm-antenna { transform: translateY(-2%); }
+
+/* Tiny (the sidebar, buttons): the details that would only blur. */
+.evm.is-tiny .glint,
+.evm.is-tiny .glare,
+.evm.is-tiny .evm-shadow {
+  display: none;
+}
+
+/* ---- The motion, only when motion is allowed ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Idle: a slow breath and a blink every 5 s. */
+  .evm.is-idle .evm-move { animation: evm-breathe 4s step-end infinite; }
+  .evm.is-idle .evm-eyes { animation: evm-blink 5s step-end infinite; }
+
+  /* Listening: wide eyes that still blink, the antenna's ripple, the ring follows the mic. */
+  .evm.is-listening .evm-eyes { animation: evm-blink-wide 4s step-end infinite; }
+  .evm.is-listening .evm-ripple { animation: evm-ripple 1s step-end infinite; }
+
+  /* Thinking: eyes look about, the dot orbits, the antenna ball blinks. */
+  .evm.is-thinking .evm-eyes { animation: evm-look 2s step-end infinite; }
+  .evm.is-thinking .evm-orbit { animation: evm-spin 1.2s steps(12, end) infinite; }
+  .evm.is-thinking .evm-beacon { animation: evm-beacon 0.8s step-end infinite; }
+
+  /* Speaking: the mouth talks and the head bobs along. */
+  .evm.is-speaking .evm-mouth-open { animation: evm-talk 1.2s step-end infinite; }
+  .evm.is-speaking .evm-move { animation: evm-bob 0.6s step-end infinite; }
+  .evm.is-speaking .evm-eyes { animation: evm-blink 3s step-end infinite; }
+}
+
+/* Belt and braces: the system's reduced-motion setting stops everything. */
+@media (prefers-reduced-motion: reduce) {
+  .evm,
+  .evm * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:root.evm-paused .evm * {
+  animation-play-state: paused !important;
+}
+
+@keyframes evm-blink {
+  0% { transform: none; }
+  94% { transform: scaleY(0.45); }
+  96% { transform: scaleY(0.1); }
+  98% { transform: scaleY(0.6); }
+  100% { transform: none; }
+}
+@keyframes evm-blink-wide {
+  0% { transform: scale(1.16); }
+  92.5% { transform: scale(1.16, 0.5); }
+  95% { transform: scale(1.16, 0.12); }
+  97.5% { transform: scale(1.16, 0.7); }
+  100% { transform: scale(1.16); }
+}
+/* A ring rises off the antenna ball and fades, every second (a pose per 100 ms). */
+@keyframes evm-ripple {
+  0% { transform: translateY(-9%) scale(0.7); opacity: 0.95; }
+  10% { transform: translateY(-9%) scale(0.85); opacity: 0.9; }
+  20% { transform: translateY(-9%) scale(1); opacity: 0.8; }
+  30% { transform: translateY(-9%) scale(1.15); opacity: 0.68; }
+  40% { transform: translateY(-9%) scale(1.3); opacity: 0.55; }
+  50% { transform: translateY(-9%) scale(1.45); opacity: 0.42; }
+  60% { transform: translateY(-9%) scale(1.6); opacity: 0.3; }
+  70% { transform: translateY(-9%) scale(1.75); opacity: 0.18; }
+  80% { transform: translateY(-9%) scale(1.9); opacity: 0.08; }
+  90% { transform: translateY(-9%) scale(2); opacity: 0; }
+  100% { transform: translateY(-9%) scale(0.7); opacity: 0.95; }
+}
+/* Eyes: left, up, right, back (2 s). */
+@keyframes evm-look {
+  0% { transform: translate(-3%, -1%); }
+  30% { transform: translate(-1%, -3.5%); }
+  40% { transform: translate(2%, -3.5%); }
+  50% { transform: translate(3.5%, -1%); }
+  80% { transform: translate(1%, 0); }
+  90% { transform: translate(-1.5%, -0.5%); }
+  100% { transform: translate(-3%, -1%); }
+}
+@keyframes evm-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes evm-beacon {
+  0% { opacity: 0; }
+  50% { opacity: 0.85; }
+  62.5% { opacity: 0.4; }
+  75% { opacity: 0; }
+  100% { opacity: 0; }
+}
+/* Talking: an uneven open-and-shut, a new shape every 100 ms. */
+@keyframes evm-talk {
+  0% { transform: scaleY(0.35); }
+  8.33% { transform: scaleY(0.95); }
+  16.67% { transform: scaleY(0.55); }
+  25% { transform: scaleY(1.1); }
+  33.33% { transform: scaleY(0.3); }
+  41.67% { transform: scaleY(0.8); }
+  50% { transform: scaleY(1); }
+  58.33% { transform: scaleY(0.4); }
+  66.67% { transform: scaleY(0.9); }
+  75% { transform: scaleY(0.5); }
+  83.33% { transform: scaleY(1.1); }
+  91.67% { transform: scaleY(0.45); }
+  100% { transform: scaleY(0.35); }
+}
+@keyframes evm-bob {
+  0% { transform: none; }
+  16.67% { transform: translateY(-1.5%); }
+  33.33% { transform: translateY(-2.5%) rotate(1.5deg); }
+  50% { transform: translateY(-1.5%); }
+  66.67% { transform: none; }
+  83.33% { transform: translateY(-0.5%) rotate(-1deg); }
+  100% { transform: none; }
+}
+@keyframes evm-breathe {
+  0% { transform: scale(1, 1); }
+  5% { transform: scale(1.0005, 1.0012); }
+  10% { transform: scale(1.0019, 1.0048); }
+  15% { transform: scale(1.0041, 1.0103); }
+  20% { transform: scale(1.0069, 1.0173); }
+  25% { transform: scale(1.01, 1.025); }
+  30% { transform: scale(1.0131, 1.0327); }
+  35% { transform: scale(1.0159, 1.0397); }
+  40% { transform: scale(1.0181, 1.0452); }
+  45% { transform: scale(1.0195, 1.0488); }
+  50% { transform: scale(1.02, 1.05); }
+  55% { transform: scale(1.0195, 1.0488); }
+  60% { transform: scale(1.0181, 1.0452); }
+  65% { transform: scale(1.0159, 1.0397); }
+  70% { transform: scale(1.0131, 1.0327); }
+  75% { transform: scale(1.01, 1.025); }
+  80% { transform: scale(1.0069, 1.0173); }
+  85% { transform: scale(1.0041, 1.0103); }
+  90% { transform: scale(1.0019, 1.0048); }
+  95% { transform: scale(1.0005, 1.0012); }
+  100% { transform: scale(1, 1); }
+}
+
+/* ---- The four faces side by side (MascotPreview.tsx, Settings › Voice) ---- */
+.evm-preview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+.evm-preview-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  font-size: 12px;
+  color: var(--muted);
+}
+:root[data-skin='sticker'] .evm-preview-cell {
+  border: 2px solid var(--stk-ink, #111);
+  box-shadow: var(--stk-shadow-sm, 2px 2px 0 #111);
+  background: var(--stk-card, #fffdf5);
+  color: var(--stk-ink, #111);
+}
+.evm-preview-cell strong {
+  color: var(--text);
+  font-size: 12.5px;
+}

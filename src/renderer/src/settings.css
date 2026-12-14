@@ -1,0 +1,1622 @@
+/* The Settings dialog (components/SettingsDialog.tsx, components/SettingRow.tsx),
+   "Design 1: sidebar of groups" (docs/concepts/settings/concept-1-sidebar.html):
+   a full-window panel with a fixed header (title, close), a left sidebar with the
+   search above the groups (a strip along the top when narrow), its own scrolling
+   body of cards and a footer. */
+
+.modal-backdrop.settings-backdrop {
+  padding: 0;
+}
+/* Settings, like every dialog, sits below Windows' overlaid caption buttons (titlebar.css). */
+.modal.settings-modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  position: relative;
+}
+:root[data-skin='sticker'] .modal.settings-modal {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.settings-modal .settings-head h2 {
+  margin: 0;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 12px 12px 8px;
+  flex-shrink: 0;
+}
+.settings-search > * {
+  flex: 1;
+  min-width: 0;
+}
+.settings-search input {
+  width: 100%;
+  padding: 7px 26px 7px 30px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+}
+.settings-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 1;
+  flex: none;
+}
+.settings-search-clear {
+  flex: none;
+}
+.settings-search-clear {
+  position: absolute;
+  right: 2px;
+  padding: 0 6px;
+  line-height: 20px;
+}
+.settings-close {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.settings-close:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.settings-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* The sidebar: search on top, then the groups, a line, and For developers. */
+.settings-side {
+  width: 268px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+}
+.settings-nav {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.settings-nav button.settings-nav-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 6px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  white-space: normal; /* buttons don't wrap by default; the descriptions must */
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 7px 8px;
+  color: var(--text);
+}
+.settings-nav button.settings-nav-item:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.settings-nav button.settings-nav-item.active {
+  background: var(--bg-selected);
+}
+.settings-nav button.settings-nav-item.dim {
+  opacity: 0.45;
+}
+.settings-nav-icon {
+  grid-row: span 2;
+  align-self: start;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.settings-nav-item.active .settings-nav-icon {
+  color: var(--text);
+}
+.settings-nav-label {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 20px;
+  min-width: 0;
+}
+.settings-nav-desc {
+  grid-column: 2 / -1;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.settings-nav-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 6px;
+  flex-shrink: 0;
+}
+.settings-nav button.settings-nav-item.dev .settings-nav-label {
+  font-weight: 500;
+  color: var(--muted);
+}
+.settings-nav-count {
+  font-size: 11px;
+  min-width: 18px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent, var(--c-1a1a1a));
+  font-weight: 600;
+}
+
+.settings-body {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 20px 28px 40px;
+  container-type: inline-size;
+  scroll-padding: 16px;
+}
+/* The page: one column, centred, as in the design. */
+.settings-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.settings-section-head {
+  margin-bottom: 14px;
+}
+.settings-modal .settings-section-head h2 {
+  font-size: 20px;
+  margin: 0 0 2px;
+}
+.settings-section-head .muted {
+  font-size: 13px;
+}
+.settings-results-head {
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+.set-result {
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+}
+.set-result:first-child {
+  border-top: none;
+}
+.set-result > .set-row {
+  border-top: none;
+  padding-top: 2px;
+}
+.set-result > .set-group {
+  margin-bottom: 10px;
+}
+button.set-crumb {
+  display: block;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: left;
+}
+button.set-crumb:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+}
+.settings-empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 10px 18px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  min-height: 50px;
+}
+.settings-unsaved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--amber);
+}
+.settings-unsaved::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* Groups and rows */
+
+.set-group {
+  margin-bottom: 20px;
+}
+.set-group:last-child {
+  margin-bottom: 0;
+}
+.set-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  min-height: 22px;
+}
+.settings-modal h3.set-group-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.set-group-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: -2px 0 8px;
+}
+.set-group-body {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 0 14px;
+}
+.set-group-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.set-group-body > .set-empty {
+  padding: 10px 0;
+}
+
+/* Inside Settings each group is a card with its title inside, as in the design.
+   (Rows used elsewhere, like the Mail tab, keep the plain look above.) */
+.settings-body .set-group {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  margin: 0 0 14px;
+}
+.settings-body .set-group-head {
+  padding: 10px 14px 0;
+  margin: 0;
+}
+.settings-body .set-group-hint {
+  padding: 0 14px;
+  margin: 4px 0 0;
+}
+.settings-body .set-group-body {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 14px 2px;
+}
+.settings-body .set-group-plain {
+  padding: 10px 14px 14px;
+}
+.settings-body h3.set-group-title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+/* A group drawn inside another group's card: no second card. */
+.settings-body .set-group .set-group {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  margin: 0;
+}
+.settings-body .set-group .set-group .set-group-head,
+.settings-body .set-group .set-group .set-group-body,
+.settings-body .set-group .set-group .set-group-plain {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Sign out, going back a version: a red card at the bottom of its group. */
+.settings-body .set-group.danger {
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
+}
+.settings-modal .set-group.danger h3.set-group-title {
+  color: var(--red);
+}
+/* For developers: a dashed card, kept apart. */
+.settings-body[data-section='dev'] .set-group {
+  border-style: dashed;
+}
+/* The search results: one card. */
+.settings-body .set-group-body.settings-results {
+  padding: 4px 14px 10px;
+}
+
+/* Which projects a row covers. */
+.set-scope {
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 500;
+  cursor: help;
+}
+.set-scope.project {
+  color: var(--c-8fbdeb);
+  border-color: var(--c-2f4a66);
+}
+.set-group-head > .set-scope {
+  margin-left: 2px;
+}
+/* A project-only row with no project open. */
+.set-open-project {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  align-items: center;
+  gap: 6px 20px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+}
+.set-group-body > .set-row:first-child,
+.set-group-body > .voice-notice + .set-row {
+  border-top: none;
+}
+.set-group-body > .voice-notice {
+  margin-top: 10px;
+}
+.set-row.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.set-text {
+  min-width: 0;
+}
+.set-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.settings-modal .set-label label {
+  display: inline;
+  font-size: 13px;
+  color: var(--text);
+  flex: none;
+}
+.set-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.set-more {
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.set-more:hover:not(:disabled) {
+  background: transparent;
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+.set-more-text {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--c-2f4a66);
+  background: var(--bg-raised);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: var(--c-c9c9c9);
+  line-height: 1.5;
+}
+.set-row > .set-more-text {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+.set-more-text p + p {
+  margin-top: 6px;
+}
+/* Settings › Disk space: Automatic's risks, shown while it is on (DiskCleanupSettings.tsx). */
+.disk-auto-risks {
+  border-left-color: var(--yellow, var(--c-2f4a66));
+  margin: 2px 0 8px;
+}
+/* Settings › Disk space, "Recently removed": what Disk clean-up removed (DiskRemovedList.tsx). Each row takes the
+   width the list has: a name shortens with "…" (its tooltip has the whole path), the lines under it wrap, and the
+   rule's words stop after two lines (the tooltip has them all). */
+.disk-removed-list {
+  min-width: 0;
+}
+.disk-removed-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.disk-removed-row {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.disk-removed-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.disk-removed-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.disk-removed-size {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.disk-removed-line {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.disk-removed-rule {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.disk-removed-none,
+.disk-removed-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.disk-removed-foot {
+  margin-top: 6px;
+}
+.disk-removed-foot:empty {
+  display: none;
+}
+/* "Held for 2 days" (DiskHeldList.tsx): the same rows, with Show and Put back under each; they wrap under one another
+   in a narrow panel, and what a Put back did wraps beside them. */
+.disk-held-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.disk-held-said {
+  flex: 1 1 12em;
+  min-width: 0;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.set-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+/* QQ review's rows (QQReviewSettings.tsx): the switch, then the pickers, wrapping in a narrow window */
+.qq-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  width: 100%;
+}
+.qq-setting > .muted {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qq-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.qq-picker select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.set-control > select,
+.set-control > input:not([type='checkbox']):not([type='range']):not([type='number']) {
+  flex: 1;
+  width: 100%;
+}
+.set-control > input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.set-control > .set-unit {
+  color: var(--muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.set-control > input[type='number'] {
+  flex: 0 0 90px;
+  width: 90px;
+}
+/* A dropdown whose choices can be long (a graphics card's name): it fits the
+   control's room and shortens with "…"; the full text is its tooltip. */
+.set-control > select.set-select-fit {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.set-row.stack .set-control {
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: stretch;
+}
+.set-control kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-raised);
+}
+/* A status line or extra controls under a row (e.g. the model download). */
+.set-sub {
+  padding: 0 0 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.set-row + .set-sub {
+  margin-top: -4px;
+}
+
+/* When a setting takes effect */
+.set-badge {
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--c-2f4a66);
+  background: var(--c-15202c);
+  color: var(--c-8fbdeb);
+  white-space: nowrap;
+  cursor: help;
+}
+.set-badge.instant {
+  border-color: var(--c-24452f);
+  background: var(--c-14221a);
+  color: var(--c-8fd1a5);
+}
+.set-badge.restart-update {
+  border-color: var(--c-5a4a26);
+  background: var(--c-241f12);
+  color: var(--c-d9b45a);
+}
+/* A feature still being tested (Settings › Evani Plus › Evani.Link and screen share: LinkAgentSettings.tsx, shared/linkPreview.ts). */
+.set-badge.preview {
+  border-color: var(--c-5a4a26);
+  background: var(--c-241f12);
+  color: var(--c-d9b45a);
+  font-weight: 500;
+  vertical-align: 1px;
+}
+.link-agent-preview-text {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.link-agent-limits {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.link-agent-limits li + li {
+  margin-top: 2px;
+}
+
+/* On/off switch */
+input.set-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 34px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: var(--c-3a3a3a);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input.set-toggle::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c-cfcfcf);
+  transition: transform 0.15s;
+}
+input.set-toggle:checked {
+  background: var(--accent);
+}
+input.set-toggle:checked::before {
+  transform: translateX(16px);
+  background: var(--on-accent, var(--c-ffffff));
+}
+input.set-toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+input.set-toggle:focus {
+  outline: none;
+}
+input.set-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Search: "Open in …" for settings that live in a panel, and the flash on arrival. */
+.set-jump {
+  color: var(--accent);
+}
+.set-jump:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+.set-flash {
+  animation: set-flash 1.6s ease-out;
+  border-radius: 6px;
+}
+@keyframes set-flash {
+  0%,
+  30% {
+    background: rgba(var(--accent-rgb), 0.16);
+    box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.16);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+/* Narrow body: the control goes under the text. */
+@container (max-width: 560px) {
+  .set-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-control {
+    justify-content: flex-start;
+  }
+}
+
+/* Narrow window: the search and a strip of groups along the top, without
+   the descriptions (each group's description shows on its page). */
+@media (max-width: 760px) {
+  .settings-main {
+    flex-direction: column;
+  }
+  .settings-side {
+    width: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .settings-search {
+    margin: 8px 10px 4px;
+  }
+  .settings-nav {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding: 4px 8px 6px;
+  }
+  .settings-nav button.settings-nav-item {
+    width: auto;
+    flex-shrink: 0;
+    grid-template-columns: auto auto auto;
+    white-space: nowrap;
+    padding: 5px 9px;
+  }
+  .settings-nav-icon {
+    grid-row: auto;
+    align-self: center;
+  }
+  .settings-nav-desc {
+    display: none;
+  }
+  .settings-nav-sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+  }
+  .settings-body {
+    padding: 14px 14px 22px;
+  }
+  .settings-modal .settings-section-head h2 {
+    font-size: 17px;
+  }
+}
+.account-orchestrator { min-width: 0; margin: 10px 0; }
+.account-orchestrator label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account-orchestrator select { max-width: 100%; min-width: 0; }
+.account-orchestrator-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 6px; }
+.account-orchestrator-controls label { min-width: 0; }
+.account-orchestrator-controls select { width: auto; }
+.settings-foot { flex-wrap: wrap; }
+
+/* Chat & agents > Worker models: the "Allowed models" ticks under the picker. */
+.set-control:has(> .set-checks) {
+  flex-wrap: wrap;
+}
+.set-checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  width: 100%;
+  font-size: 12px;
+}
+.set-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.set-error {
+  color: var(--red);
+}
+
+/* Settings › Chat & agents › Safety (SafetySettings.tsx) */
+.bypass-asks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.bypass-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.safety-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.safety-level {
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: transparent;
+  border: 1px solid var(--border-strong, var(--border));
+  color: var(--text);
+  font-size: 12.5px;
+}
+.safety-level.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.safety-cats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.safety-cats li {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--muted);
+}
+.safety-cats li.on {
+  color: var(--text);
+}
+.safety-mark {
+  text-align: center;
+  font-weight: 600;
+}
+.safety-cats li.on .safety-mark {
+  color: var(--green);
+}
+.safety-word {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.safety-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.safety-preview summary { cursor: pointer; font-weight: 600; }
+.safety-preview p { margin: 8px 0; }
+.safety-example { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.safety-example input { min-width: 0; flex: 1 1 160px; }
+.safety-preview .safety-cats li { padding: 4px 6px; border-radius: 6px; }
+.safety-preview .safety-cats li.on { background: color-mix(in srgb, var(--green) 10%, transparent); }
+.safety-guide {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.safety-guide-actions {
+  margin-top: 6px;
+  gap: 6px;
+  align-items: center;
+}
+/* Allowed edit folders (src/shared/editGrant.ts): one per line, Remove at the end */
+.allowed-edit-folders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.allowed-edit-folders li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.allowed-edit-folder {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+/* The permission register (ask once: REPO-23): one grant per line, its project, what it allows, when, and Revoke.
+   Sized by its own width (REPO-11): narrow, the date drops under the step; the step's words end in "…" with a tooltip. */
+.permission-grants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  container-type: inline-size;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.permission-grants li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.permission-grant-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.permission-grant-project {
+  font-size: 11px;
+  color: var(--muted, var(--text));
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.permission-grant-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.permission-grant-when {
+  white-space: nowrap;
+}
+@container (max-width: 560px) {
+  .permission-grants li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .permission-grant-when {
+    grid-column: 1;
+    grid-row: 2;
+    white-space: normal;
+  }
+  .permission-grants li > button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+/* "Approve Windows admin prompts for jobs" (AdminPromptsSettings.tsx, SAFE-33): the one-line warning, "Admin is on"
+   with Turn off, the set-up's programs, and the admin log (the permission register's list, its commands in mono). */
+.admin-warning,
+.admin-unavailable,
+.admin-note,
+.admin-programs {
+  display: block;
+  margin-top: 4px;
+}
+.admin-warning {
+  color: var(--amber);
+}
+.admin-programs {
+  font-size: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+}
+.admin-on-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.admin-on-words {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.admin-setup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin-top: 6px;
+}
+.admin-log {
+  max-height: 300px;
+}
+/* A live approval's line (Settings > Admin prompts) is a plain sentence, not a command: the body font, wrapping. */
+.permission-grant-label.admin-job-line {
+  font-family: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.set-warning {
+  border: 1px solid var(--amber);
+  color: var(--text);
+  margin: 0 0 10px;
+}
+.away-switch-safety {
+  display: block;
+  text-align: left;
+  padding-left: 2px;
+}
+
+/* Settings › Computer & browser › Desktop apps (DesktopControlSettings.tsx) */
+.desktop-settings .desktop-failed {
+  color: var(--c-f2b2a6);
+}
+.desktop-progress {
+  height: 4px;
+  margin: 0 12px 8px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.desktop-progress > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.desktop-approvals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.desktop-approvals li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.desktop-approval-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Browsers and money apps: Claude may look, never click or type */
+.desktop-approval-tag {
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--c-2f4a66);
+  background: var(--c-15202c);
+  color: var(--c-8fbdeb);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* Saved, but not used while "Remember apps I always allow" is off */
+.desktop-approvals.unused .desktop-approval-name {
+  opacity: 0.6;
+}
+/* Browser › Blocked sites: type a site, Block (BrowserAgentPolicySetting.tsx) */
+.browser-block-add {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.browser-block-add input {
+  flex: 1;
+  min-width: 0;
+}
+.browser-block-add button {
+  flex-shrink: 0;
+}
+.browser-block-note {
+  margin: 0;
+  padding: 2px 0 8px;
+}
+
+/* "Claude is using <app>" bar and its approval cards (DesktopControlBar.tsx) */
+.desktop-bar-stack {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, calc(100% - 32px));
+}
+.desktop-bar,
+.desktop-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-450);
+  font-size: 13px;
+}
+.desktop-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-color: var(--amber);
+}
+.desktop-bar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+  animation: desktop-pulse 1.6s ease-in-out infinite;
+}
+.desktop-bar.paused .desktop-bar-dot {
+  animation: none;
+  background: var(--muted);
+}
+.desktop-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-bar.paused .desktop-bar-text {
+  white-space: normal;
+}
+.desktop-bar-key {
+  font: 600 11px/1.4 var(--font-mono, ui-monospace, monospace);
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.desktop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-color: var(--accent);
+}
+.desktop-card-title {
+  font-weight: 600;
+}
+.desktop-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+@keyframes desktop-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-bar-dot {
+    animation: none;
+  }
+}
+
+/* "Using your mouse and keyboard" banner and "Mouse freed" (RealInputBar.tsx): top centre */
+.realinput-stack {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(620px, calc(100% - 32px));
+  pointer-events: none;
+}
+.realinput-bar,
+.realinput-freed {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px var(--c-0-0-0-450);
+  font-size: 13px;
+}
+.realinput-bar {
+  width: 100%;
+  padding: 7px 8px 7px 12px;
+  border-color: var(--amber);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--amber) 22%, transparent),
+    0 6px 24px var(--c-0-0-0-450);
+}
+.realinput-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+  animation: desktop-pulse 1.6s ease-in-out infinite;
+}
+.realinput-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+.realinput-keys {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+.realinput-keys kbd {
+  font: 600 11px/1.4 var(--font-mono, ui-monospace, monospace);
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+.realinput-freed {
+  padding: 8px 14px 8px 10px;
+  border-color: var(--green);
+  animation: realinput-in 160ms ease-out;
+}
+.realinput-tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--c-ffffff);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+@keyframes realinput-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .realinput-dot,
+  .realinput-freed {
+    animation: none;
+  }
+}
+
+/* ---- Show tutorials (components/TutorialsSetting.tsx) ---- */
+.tutorials {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.tutorial-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tutorial-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Chat & agents > Models: the Refresh models button, its result and the list behind "More". */
+.models-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.provider-model-group {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.provider-model-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+/* The Claude block's title: its accounts' names on one line ("…" and a tooltip when long), and the note. */
+.provider-model-title { min-width: 0; flex: 1 1 auto; }
+.provider-model-accounts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.provider-model-bundle-note { margin: 4px 0 2px; color: var(--text); }
+.provider-model-heading > button { flex-shrink: 0; }
+.provider-model-group .models-list li { flex-wrap: wrap; padding: 5px 0; }
+.provider-model-group .models-off-note { flex-basis: 100%; margin-left: 42px; }
+.provider-model-group .effort-chip.on { color: var(--bg); }
+.model-settings-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+.model-mode-buttons { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+.model-mode-buttons button { border: 0; border-radius: 0; padding: 4px 9px; font-size: 12px; }
+.model-mode-buttons button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.model-default-choice { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.models-refresh .error-line {
+  color: var(--red);
+  font-size: 12px;
+  max-width: 320px;
+}
+.models-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Models: on/off switches per model, and the effort levels (for every model) as chips. */
+.models-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 10px;
+}
+.models-effort-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.models-effort-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.effort-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.effort-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.effort-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--c-ffffff);
+}
+.effort-chip.off {
+  text-decoration: line-through;
+}
+.effort-chip:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.models-toggles .models-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.models-toggles .models-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.models-toggles .models-list li.off .models-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.models-name {
+  font-weight: 600;
+  min-width: 92px;
+}
+.models-efforts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.models-efforts .off {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.models-off-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+/* The chat's picker: a saved model or effort that's switched off, and the one used instead. */
+.model-switched-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+/* Settings › App & projects › How we'll know (HowWeKnowSettings.tsx, Stage 5 S8): the weekly report's seven counts.
+   Sized by its own width (a container): one column, the count beside its title; long titles end in "…" (whole in the
+   tooltip). */
+.how-we-know {
+  container-type: inline-size;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.how-we-know .hwk-week {
+  margin: 0 0 8px;
+}
+.how-we-know .hwk-list {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+.how-we-know .hwk-measure {
+  min-width: 0;
+}
+.how-we-know .hwk-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.how-we-know .hwk-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.how-we-know .hwk-count {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.how-we-know .hwk-measure.zero .hwk-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.how-we-know .hwk-on {
+  font-weight: 400;
+  color: var(--muted);
+}
+.how-we-know .hwk-jobs {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.how-we-know .hwk-job {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (min-width: 720px) {
+  .how-we-know .hwk-job {
+    max-width: calc(50% - 12px);
+  }
+}
+/* Settings › Computer & browser › Antivirus (AntivirusHealthSettings.tsx): sized by its own width. */
+.av-health {
+  container-type: inline-size;
+  min-width: 0;
+}
+.av-health .av-alert {
+  color: var(--red, var(--text));
+  font-weight: 600;
+}
+.av-health .av-blocks,
+.av-health .av-note {
+  border-left-color: var(--red, var(--c-2f4a66));
+  margin: 2px 0 8px;
+}
+.av-health .av-blocks ul,
+.av-health .av-steps ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.av-health .av-blocks li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.av-health .av-when {
+  flex: none;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.av-health .av-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-health .av-steps,
+.av-health .av-confirm {
+  margin: 2px 0 8px;
+}
+.av-health .av-confirm p,
+.av-health .av-steps p {
+  overflow-wrap: anywhere;
+}
+.av-health .av-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.av-health .set-desc {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 520px) {
+  .av-health .av-blocks li {
+    flex-direction: column;
+    gap: 0;
+  }
+  .av-health .av-line {
+    white-space: normal;
+  }
+}

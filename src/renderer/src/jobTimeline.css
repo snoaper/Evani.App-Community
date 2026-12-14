@@ -1,0 +1,53 @@
+/* A job's timeline on its Threads row (JobTimeline.tsx, Stage 5 S6). Sized by its own width (@container), never the
+   window's: one line per event (time, mark, who, sentence), its reason under a plan change; a narrow row (a half-snapped
+   window, the phone's panel) puts who above the sentence. Long words end in "…" with the whole text in the tooltip. */
+
+.job-timeline { container-type: inline-size; min-width: 0; margin: 4px 0 0; }
+.job-timeline-toggle { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 2px 0; color: var(--muted); font-size: 12px; }
+.job-timeline-toggle:hover, .job-timeline.open .job-timeline-toggle { color: var(--text); }
+.job-timeline-toggle .chevron { flex: none; width: 10px; }
+.job-timeline-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.job-timeline-count { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.job-timeline-count::before { content: '· '; }
+
+.job-timeline-body { margin: 4px 0 2px; padding: 6px 0 2px 10px; border-left: 2px solid var(--border); min-width: 0; }
+.job-timeline-empty { margin: 0; color: var(--muted); font-size: 12px; }
+.job-timeline-earlier { font-size: 12px; margin: 0 0 4px; }
+.job-timeline-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; overflow-x: hidden; min-width: 0; overscroll-behavior: contain; }
+
+.jt-line {
+  display: grid;
+  grid-template-columns: 4.6em 10px minmax(0, 7.5em) minmax(0, 1fr);
+  grid-template-areas: 'time mark who text' '. . . why';
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+}
+.jt-time { grid-area: time; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-mark { grid-area: mark; width: 8px; height: 8px; border-radius: 50%; align-self: center; background: var(--muted); }
+.jt-who { grid-area: who; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.jt-text { grid-area: text; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.jt-why { grid-area: why; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-style: italic; }
+.jt-earlier .jt-text { color: var(--muted); }
+
+/* One mark per kind of event: the theme's own colours (Dark, Light and Sticker each define them). */
+.jt-start .jt-mark { background: var(--accent); }
+.jt-plan .jt-mark { background: transparent; border: 2px solid var(--accent); width: 6px; height: 6px; }
+.jt-plan .jt-text { font-weight: 600; }
+.jt-step .jt-mark { background: var(--muted); }
+.jt-wait .jt-mark { background: var(--amber); }
+.jt-decision .jt-mark { background: transparent; border: 2px solid var(--amber); width: 6px; height: 6px; }
+.jt-resume .jt-mark { background: var(--green); }
+.jt-pause .jt-mark { background: transparent; border: 2px solid var(--muted); width: 6px; height: 6px; }
+.jt-end .jt-mark { background: var(--green); box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3px var(--green); width: 6px; height: 6px; }
+.jt-outward .jt-mark { background: var(--red); border-radius: 2px; }
+.jt-note .jt-mark { background: transparent; border: 1px solid var(--muted); width: 6px; height: 6px; }
+
+/* A narrow row: who goes above the sentence, the time column shrinks. */
+@container (max-width: 480px) {
+  .jt-line { grid-template-columns: 3.8em 10px minmax(0, 1fr); grid-template-areas: 'time mark who' '. . text' '. . why'; column-gap: 6px; }
+  .jt-who { font-size: 11px; }
+}

@@ -1,0 +1,74 @@
+[package]
+name = "evani-shell"
+description = "Evani.App in a Tauri 2 shell: the same screens, the main-process code as a Node sidecar"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "evani-shell"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.5", features = [] }
+serde_json = "1"
+
+[dependencies]
+# "unstable" turns on multi-webview (Window::add_child), still gated in 2.12.
+# "custom-protocol" is the production asset mode (no dev server).
+# "tray-icon" and "image-png": the tray and its icons (native.rs).
+tauri = { version = "2.12", features = ["unstable", "custom-protocol", "tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+sys-locale = "0.3"
+procown = { path = "../procown" }
+# Signed tab bundle updates (tab_sign.rs): the same minisign-verify tauri-plugin-updater already uses (MIT,
+# https://github.com/jedisct1/rust-minisign-verify), so Cargo.lock gains no new crate.
+minisign-verify = "=0.3.0"
+# Stage 2's modules (DECISIONS.md S8), added up front so the workers' worktrees
+# don't fight over Cargo.lock. Each module registers its own plugin.
+tauri-plugin-notification = "2.6.0"
+tauri-plugin-dialog = "2.8.2"
+tauri-plugin-clipboard-manager = "2.4.2"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-updater = "2.13.3"
+tauri-plugin-process = "2.4.0"
+tauri-plugin-single-instance = "2.5.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Storage_Xps", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Accessibility", "Win32_System_LibraryLoader", "Win32_System_Power", "Win32_System_RemoteDesktop", "Win32_System_SystemInformation", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+# Raw WebView2 (wv2.rs) and Win32 (secrets.rs DPAPI, native.rs power/session
+# notifications and the shell, appsys.rs WM_COPYDATA and the registry): the
+# versions wry itself uses (Cargo.lock), so there's one copy of each.
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom",
+  "Foundation_Collections",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Globalization", # native/page_menu.rs: the Windows spell checker
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Kernel",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Threading",
+  "Win32_System_WinRT",
+  "Win32_UI_Input_KeyboardAndMouse", # wv2.rs: SetFocus for guests
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+  "Wdk_System_Threading",
+] }

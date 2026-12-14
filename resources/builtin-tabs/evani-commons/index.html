@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evani.commons</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sharp.css">
+<link rel="stylesheet" href="mine.css">
+<link rel="stylesheet" href="blocks.css">
+<link rel="stylesheet" href="tree.css">
+<link rel="stylesheet" href="wk16-materials.css">
+<link rel="stylesheet" href="restore.css">
+<link rel="stylesheet" href="radar.css">
+<link rel="stylesheet" href="colview.css">
+<link rel="stylesheet" href="workshop.css">
+<link rel="stylesheet" href="whereused.css">
+<link rel="stylesheet" href="register.css">
+<link rel="stylesheet" href="treerun.css">
+<link rel="stylesheet" href="failcause.css">
+<link rel="stylesheet" href="pinchat.css">
+<link rel="stylesheet" href="overlimit.css">
+<link rel="stylesheet" href="mechanics.css">
+</head>
+<body>
+<!-- v1.5.53: the Workshop header (workshop.js, workshop.css). Every control the tab had keeps its id and its handler. -->
+<header class="wsh">
+  <div class="wsrow wsbrand">
+    <span class="wslogo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M5.6 18.4l2.9-2.9M15.5 8.5l2.9-2.9"/></svg></span>
+    <b class="wsname" role="heading" aria-level="1">Evani.commons</b>
+    <h1 class="wstabname" hidden>Evani.commons</h1>
+    <span class="wsver" id="wsVer"></span>
+    <nav class="wsviews" aria-label="Views"><button type="button" class="on" aria-current="page" data-ws-view="workshop">Workshop</button><button type="button" data-ws-view="tree" title="The building-block tree: what every asset is built from">Tree</button></nav>
+    <span class="sp"></span>
+    <!-- v1.5.58 (sendhold.js): shown only while automatic sends wait: "Sending paused" (the server isn't ready yet); a state, never a prompt.
+         v1.5.108: no "Ask before sending" switch and no "Test send first": a qualifying round is always sent (the owner, 2026-11-21) -->
+    <span class="wshold" id="sendHold" role="status" hidden></span>
+    <span class="badge" id="modeBadge"></span>
+    <span class="budget" id="budget" hidden aria-label="Helper budget"><span data-btxt></span><span class="meter"><i data-bar></i></span></span>
+  </div>
+  <div class="wsrow wssubrow">
+    <p class="wssub">Designers create and improve assets. Independent reviewers evaluate each round and return feedback.</p>
+    <span class="wscount" id="wsCount" aria-live="polite"></span>
+  </div>
+  <div class="wsrow wstool">
+    <label class="wssearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="wsQ" type="search" placeholder="Search columns, assets or styles" aria-label="Search the columns by asset, category, style or number" autocomplete="off"></label>
+    <div class="wschips" id="wsStyles" role="group" aria-label="Show columns in this style"></div>
+    <span class="sp"></span>
+    <button id="treeBtn" class="pri" title="Open the building-block tree in a big window: top-down, pick any item on the left, right-click a block to work on it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg>Open tree</button>
+    <button id="addBtn" class="pri" title="Adds a designer column (the same as before: pick its asset, style, goal and model in the column, then press Go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add column</button>
+    <button id="mineBtn" hidden title="An item of your own: a name, an art style and your own reference picture. My items show in every project, stay on this computer and aren't shared.">+ Add your own item</button>
+    <button type="button" class="wsrvbtn" id="wsRvBtn" aria-controls="wsRev" aria-expanded="false" title="Show the Reviewer panel">Reviewer <span class="wsrvn" id="wsRvBtnN"></span></button>
+  </div>
+  <div class="wsrow wsset" role="group" aria-label="Run settings for every column">
+    <span class="wsslab">Run</span>
+    <label>Default worker <select id="defAgent"></select></label>
+    <label>Worker account <select id="wAcc" aria-label="Worker account"></select></label>
+    <label id="capLab" hidden title="Only asked for because an Evani credit model is in use. Subscription helpers have no money limit.">Money cap (credit model) $ <input id="cap" type="number" min="1" max="500" step="1" value="20" style="width:64px" aria-label="Money cap in dollars for Evani credit models"></label>
+    <label>Goal <span class="stars" id="goalStars"></span> <b id="goalTxt" style="color:var(--tx)">90/100</b>
+      <input id="goal" type="range" min="3" max="5" step="0.5" value="4.5" style="width:90px;padding:0" aria-label="Goal total out of 100"></label>
+    <label>Max rounds <input id="maxR" type="number" min="1" max="12" value="6" style="width:56px"></label>
+    <label id="atOnceLab" title="How many helpers (authors and reviewers together) may work at the same time. Raising it starts waiting columns at once; lowering it never stops a helper that is working.">At once <input id="atOnce" type="number" min="1" max="12" step="1" value="3" style="width:56px" aria-label="Helpers working at once"></label>
+    <span class="small atnote" id="atNote" aria-live="polite">Pictures still take turns on the graphics card</span>
+    <label id="holdLab" hidden title="Seconds you get to add your own note before a review goes back to the worker">Note time <input id="hold" type="number" min="0" max="600" value="60" style="width:62px" aria-label="Seconds to add a note before a review is sent"> s</label>
+    <span class="sp"></span>
+    <button id="setBtn" title="Where Evani.commons works: worktree folder, project folder, main branch" aria-label="Settings">⚙</button>
+    <button id="startAll">Go all</button>
+    <button id="holdAll" title="Stop starting anything new (authors, reviewers, packers, sends, retries). Helpers already working finish their turn; nothing is lost.">Hold all</button>
+    <button id="finishAll" title="Every column finishes the round it is on (posted and reviewed), then stops. Nothing is lost; press again to undo.">Stop all after this round</button>
+    <a href="#" id="bringIn" class="lk quiet" hidden>Bring in newer Evani.commons work</a>
+  </div>
+</header>
+<div class="setpanel" id="setPanel" hidden></div>
+<div class="minepanel" id="minePanel" hidden></div>
+<div class="blockpanel" id="blockPanel" aria-label="Building blocks" hidden></div>
+<div class="runsum" id="runSum" aria-label="What the unattended run did" hidden></div>
+<div class="holdline" id="holdLine" role="status" hidden></div>
+<div class="stopban" id="stopBan" role="alert" hidden></div>
+<div class="notice" id="notice" hidden></div>
+<div class="removedbar" id="removedBar" aria-label="Removed columns" hidden></div>
+<main id="wsMain">
+  <section class="lane" aria-label="Designer columns">
+    <h2><span class="wsh2t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="16" rx="1.5"/><rect x="17" y="4" width="4" height="16" rx="1.5"/></svg>Designer columns <small id="wsColN"></small></span><span class="wstabs" id="wsTabs" role="group" aria-label="Show columns with this status"></span><small id="laneSub" hidden>one author agent per library asset, aiming to match its reference image</small><span class="sp"></span><span class="cvbar" id="cvBar" aria-label="Sort and filter the worker columns"></span></h2>
+    <div class="topscroll" id="topScroll" aria-label="Scroll the columns sideways" title="Scroll the columns sideways (the bar at the bottom of the columns moves with it)" hidden><div id="topScrollIn"></div></div>
+    <div class="cols" id="cols"><div class="wsskel" aria-label="Loading the columns"><div>Loading the columns…</div><div></div><div></div><div></div></div></div>
+    <div class="wsnomatch" id="wsNoMatch" role="status" hidden></div>
+    <div class="empty cvempty" id="cvEmpty" role="status" hidden>No columns have a ticked status. <button type="button">Show all columns</button></div>
+  </section>
+  <aside class="lane rev" id="wsRev" aria-label="Reviewer panel">
+    <div class="wsrvgrip" id="wsRvGrip" role="separator" aria-orientation="vertical" aria-label="Drag to make the Reviewer panel wider or narrower" tabindex="0"></div>
+    <h2><svg class="wsrvico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="m16 11 2 2 4-4"/></svg>Reviewer <small>one per column, a child of that column in Threads</small><button type="button" class="wsrvx" id="wsRvX" aria-label="Hide the Reviewer panel" title="Hide the Reviewer panel (the reviewers keep working)">✕</button></h2>
+    <div class="wsrvrail"><button type="button" id="wsRvOpen" aria-label="Show the Reviewer panel">Reviewer <span id="wsRvRailN"></span></button></div>
+    <div class="body">
+      <div class="wsrv" id="wsRv" aria-live="polite"><div class="wsrvskel">Loading the review queue…</div></div>
+      <details class="wsrvmore" id="wsRvMore"><summary>Reviewer settings and every review sent back</summary><div class="in">
+      <div class="persona"><div class="avatar">R</div><div><div class="t">Professional material and 3D artist</div><div class="small">Scores each round against the reference and sends it back with notes.</div></div></div>
+      <div class="row"><select id="revAcc" aria-label="Reviewer account"></select><select id="revAgent" aria-label="Reviewer agent"></select></div>
+      <div class="revloop" id="revLoop" hidden></div>
+      <div class="row" id="revAskRow"><button id="revAsk">Add reviewer to Next steps</button><span class="small" id="revAskNote"></span></div>
+      <div><h3>Incoming queue <span id="qCount">0</span></h3><div class="q" id="queue"></div></div>
+      <div><h3>Reviews sent back <span id="fCount">0</span></h3><div class="feed" id="feed"></div></div>
+      </div></details>
+    </div>
+  </aside>
+</main>
+<div class="wsscrim" id="wsScrim" aria-hidden="true"></div>
+<footer class="small" id="foot"></footer>
+<script src="score100.js"></script>
+<script src="local.js"></script>
+<script src="data.js"></script>
+<script src="evani-styles.js"></script>
+<script src="refs.js"></script>
+<script src="img/ico_0.js"></script>
+<script src="img/ico_1.js"></script>
+<script src="img/ico_2.js"></script>
+<script src="img/ico_3.js"></script>
+<script src="img/cube_0.js"></script>
+<script src="img/cube_1.js"></script>
+<script src="img/cube_2.js"></script>
+<script src="img/cube_3.js"></script>
+<script src="img/cube_4.js"></script>
+<script src="img/cube_5.js"></script>
+<script src="img/cube_6.js"></script>
+<script src="img/cube_7.js"></script>
+<script src="img/uv_0.js"></script>
+<script src="img/uv_1.js"></script>
+<script src="img/uv_2.js"></script>
+<script src="img/uv_3.js"></script>
+<script src="img/uv_4.js"></script>
+<script src="img/uv_5.js"></script>
+<script src="img/uv_6.js"></script>
+<script src="img/uv_7.js"></script>
+<script src="img/uv_8.js"></script>
+<script src="img/uv_9.js"></script>
+<script src="img/uv_10.js"></script>
+<script src="img/uv_11.js"></script>
+<script src="img/uv_12.js"></script>
+<script src="img/uv_13.js"></script>
+<script src="img/uv_14.js"></script>
+<script src="img/uv_15.js"></script>
+<script src="img/uv_16.js"></script>
+<script src="img/uv_17.js"></script>
+<script src="img/uv_18.js"></script>
+<script src="img/uv_19.js"></script>
+<script src="hd.js"></script>
+<script src="models.js"></script>
+<script src="authormodel.js"></script>
+<script src="trusted-models.js"></script>
+<script src="certify.js"></script>
+<script src="certprompt.js"></script>
+<script src="as1.js"></script>
+<script src="sendkind.js"></script>
+<script src="as2.js"></script>
+<script src="as3.js"></script>
+<script src="stops.js"></script>
+<script src="auto.js"></script>
+<script src="sup.js"></script>
+<script src="heal.js"></script>
+<script src="robust.js"></script>
+<script src="metrics.js"></script>
+<script src="plateau.js"></script>
+<script src="preflight.js"></script>
+<script src="commons.js"></script>
+<script src="autosend.js"></script>
+<script src="sendrule.js"></script>
+<script src="radar.js"></script>
+<script src="categories.js"></script>
+<script src="stylefid.js"></script>
+<script src="global.js"></script>
+<script src="classes.js"></script>
+<script src="refclass.js"></script>
+<script src="blockdata.js"></script>
+<script src="blocks.js"></script>
+<script src="tree.js"></script>
+<script src="finish.js"></script>
+<script src="hold.js"></script>
+<script src="restore.js"></script>
+<script src="host.js"></script>
+<script src="mine.js"></script>
+<script src="colview.js"></script>
+<script src="lockref.js"></script>
+<script src="packsend.js"></script>
+<script src="sendstate.js"></script>
+<script src="lockaudit.js"></script>
+<script src="autogo.js"></script>
+<script src="sendhold.js"></script>
+<script src="onesend.js"></script>
+<script src="authorsend.js"></script>
+<script src="trustsend.js"></script>
+<script src="overlimit.js"></script>
+<script src="runnote.js"></script>
+<script src="view/boot.js"></script>
+<script src="as4.js"></script>
+<script src="lockframe.js"></script>
+<script src="setup.js"></script>
+<script src="siteframe.js"></script>
+<script src="promptlock.js"></script>
+<script src="firstsend.js"></script>
+<script src="roundsend.js"></script>
+<script src="importcheck.js"></script>
+<script src="workshop.js"></script>
+<script src="usedata.js"></script>
+<script src="whereused.js"></script>
+<script src="treerun.js"></script>
+<script src="loadindev.js"></script>
+<script src="failcause.js"></script>
+<script src="fixreq.js"></script>
+<script src="pinchat.js"></script>
+<script src="recipepin.js"></script>
+<script src="autopack.js"></script>
+<script src="mechdata.js"></script>
+<script src="mechanics.js"></script>
+<script src="sharedtree.js"></script>
+<script src="wk16-swatch.js"></script>
+<script src="wk16-materials.js"></script>
+<script src="accountblocks.js"></script>
+<script src="reviewseen.js"></script>
+<script src="restartcol.js"></script>
+<script src="reshoot.js"></script>
+<script src="flowbridge.js"></script>
+<script src="sendtarget.js"></script>
+<script src="register.js"></script>
+<script src="setupcheck.js"></script>
+<script src="takeover.js"></script>
+<script src="home.js"></script>
+</body></html>

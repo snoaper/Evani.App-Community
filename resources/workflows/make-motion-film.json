@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "id": "make-motion-film",
+  "title": "Make a film with Evani.Motion",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Make a short explainer, what’s-new or promo film with Evani.Motion, checked frame by frame before it is exported.",
+  "needs": [
+    {
+      "name": "brief",
+      "required": true,
+      "kind": "text",
+      "about": "What the film shows and who it is for."
+    },
+    {
+      "name": "length_shape",
+      "required": true,
+      "kind": "text",
+      "about": "How long and what shape (wide, tall, square)."
+    },
+    {
+      "name": "assets",
+      "required": false,
+      "kind": "file",
+      "about": "Pictures, clips, voice or music to use."
+    },
+    {
+      "name": "save_to",
+      "required": false,
+      "kind": "file",
+      "about": "Where to save the finished film."
+    }
+  ],
+  "output": "The finished video and a few frames to check.",
+  "start": "job",
+  "nodes": [
+    {
+      "id": "job",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Start the film",
+        "says": "Start an Evani.Motion job with the brief, audience, tone and length."
+      },
+      "payload": {
+        "instructions": "Call motion_create_job with the brief (audience, tone) and length_shape, then motion_open to see the job. List the assets it should use. Note anything missing from the brief.",
+        "refs": [
+          "TOOL-17"
+        ],
+        "constraints": [
+          "You MUST use the inputs this run was started with, because a certified workflow names no site, account or project of its own."
+        ]
+      }
+    },
+    {
+      "id": "write",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Write the scenes",
+        "says": "Write the film’s scenes with its pictures, words and timing."
+      },
+      "payload": {
+        "instructions": "Write the scenes with motion_write: what each shows, the words on screen, the timing, and the assets in it. Keep the words short enough to read at a glance.",
+        "refs": [
+          "TOOL-17"
+        ],
+        "constraints": [
+          "You SHOULD keep each scene to one idea, so the film is easy to follow."
+        ]
+      }
+    },
+    {
+      "id": "check",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Do the frames look right?",
+        "says": "Do the key frames look right and read clearly?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, change it"
+        }
+      ],
+      "payload": {
+        "instructions": "Render key frames with motion_frame and follow motion_status. Yes when every frame reads clearly and nothing is cut off; no lists what to change."
+      }
+    },
+    {
+      "id": "fix",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Change the scenes",
+        "says": "Change the scenes the frames showed wrong, then look again."
+      },
+      "payload": {
+        "instructions": "Change only what the frames showed wrong with motion_write, then render those frames again. After the third round, report what still looks off. Keep the rest.",
+        "refs": [
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ]
+      }
+    },
+    {
+      "id": "export",
+      "kind": "step",
+      "type": "release",
+      "front": {
+        "title": "Export the film",
+        "says": "Export the film and save it."
+      },
+      "payload": {
+        "instructions": "Call motion_export and follow it with motion_export_status until it is done; save it to save_to. Take three frames from the finished file to check it.",
+        "refs": [
+          "TOOL-17",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If the export stops, read motion_export_status for why, fix that and export again."
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Film ready",
+        "says": "The film is made."
+      },
+      "payload": {
+        "instructions": "Report the film’s place, its length and three frames from it."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "job",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "check"
+    },
+    {
+      "from": "check",
+      "to": "export",
+      "outcome": "yes"
+    },
+    {
+      "from": "check",
+      "to": "fix",
+      "outcome": "no"
+    },
+    {
+      "from": "fix",
+      "to": "check"
+    },
+    {
+      "from": "export",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

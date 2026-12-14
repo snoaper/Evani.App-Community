@@ -1,0 +1,42 @@
+/* v1.5.36: category scoring with a radar chart (radar.js draws it; categories.js places it). Theme colours for the chart. */
+:root{--radar-cur:var(--acc);--radar-best:var(--vio);--radar-grid:#3a3a44;--radar-text:var(--tx);--radar-mut:var(--mut);--radar-worse:#ff6b6b}
+:root.light{--radar-grid:#c4c4ce;--radar-worse:#b3261e}
+/* a round's overall number: total /100; classic rounds marked legacy */
+.sc100{display:inline-flex;align-items:baseline;gap:2px;white-space:nowrap}
+.sc100 .small{font-size:11px;color:var(--mut)}
+.sc100 .lgtag{font-size:10px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:0 5px;margin-left:4px;font-weight:400}
+.rh .sc100 b{font-size:14px}
+.rvscore .sc100 b{font-size:24px}
+/* the chart is a button: click (or Enter) opens the larger view */
+.radarbtn{display:block;background:none;border:1px solid transparent;border-radius:8px;padding:2px;margin:0;cursor:zoom-in;color:inherit;font:inherit;min-width:0;max-width:100%;line-height:0}
+.radarbtn:hover{border-color:var(--line)}
+.radarbtn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.radarbtn svg{width:100%;height:auto}
+.rvscore.rvradar{flex-direction:column;align-items:center;gap:2px}
+.rvscore.rvradar .radarbtn{width:min(272px,100%)}
+/* the round card: chart and bar list side by side when there is room, stacked when not */
+.cats{display:grid;gap:4px;margin-top:6px;min-width:0}
+.catgrid{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
+.catgrid>.radarbtn{flex:0 1 272px;width:272px}
+.catgrid>.evrbars{flex:1 1 150px;min-width:0}
+@container (max-width:300px){.catgrid>.radarbtn{flex-basis:100%;width:100%}}
+/* the larger view */
+.rdov{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px;overflow:auto}
+.rdbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(1100px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-rows:auto 1fr;min-width:0}
+.rdhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;border-bottom:1px solid var(--line);min-width:0}
+.rdhead #rdTitle{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.rdhead .rdtot{color:var(--mut);white-space:nowrap}.rdhead .rdtot b{color:var(--tx);font-size:20px}
+.rdhead .x{margin-left:auto}
+.rdbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;padding:14px;min-width:0;align-items:start}
+.rdchart{display:grid;gap:8px;justify-items:center;min-width:0}
+.rdchart svg{width:100%;max-width:584px}
+.rdlegend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;color:var(--mut)}
+.rdlegend>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.rdside{display:grid;gap:12px;min-width:0}
+.rdreasons{display:grid;gap:8px;min-width:0}
+.rdwhy{border-left:3px solid var(--line);padding:2px 0 2px 8px;font-size:13px;overflow-wrap:anywhere;min-width:0}
+.rdwhy>div{color:var(--mut);margin-top:2px}
+@media (max-width:760px){.rdbody{grid-template-columns:minmax(0,1fr)}.rdchart svg{max-width:440px}}
+@media (min-width:2000px){.rdbox{width:min(1500px,100%)}.rdwhy{font-size:15px}}
+.stybadge{display:inline-block;padding:0 6px;border-radius:9px;border:1px solid var(--line,#8884);font-size:.92em;white-space:nowrap}
+.stybadge.drift{border-color:#d9534f;color:#d9534f}

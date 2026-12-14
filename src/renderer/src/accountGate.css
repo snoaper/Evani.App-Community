@@ -1,0 +1,270 @@
+/* ---- The account gate (components/AccountGate.tsx) ----
+   One full-window screen over the app while this computer isn't signed in to an
+   Evani account. It sits outside .app (main.tsx), so the app's button styles don't
+   reach it: everything it needs is here, in the page's own colours for dark and
+   light, and the Sticker Shop rules at the end. Below the window's own top bar
+   (titlebar.css, 32px), so the window can still be dragged and closed. */
+
+.account-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background:
+    radial-gradient(60% 50% at 50% 38%, rgba(var(--accent-rgb), 0.06), transparent 70%),
+    var(--bg);
+  color: var(--text);
+}
+/* Below the window's top bar: titlebar.css (every full-window layer). */
+
+.ag-card {
+  width: min(440px, 100%);
+  padding: 36px 32px 28px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg-raised);
+  box-shadow: 0 24px 60px var(--c-0-0-0-350);
+  text-align: center;
+  animation: ag-in var(--t-slow, 320ms) var(--ease, ease-out) both;
+}
+:root[data-theme='light'] .ag-card {
+  box-shadow: 0 18px 48px rgba(13, 13, 13, 0.1);
+}
+@keyframes ag-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.ag-mark {
+  margin: 0 0 22px;
+  min-width: 0;
+}
+
+/* The "Update ready" bar and its Restart dialog sit outside the inert app (App.tsx,
+   .gate-pass), so while the gate shows they are lifted above it: top aligned below the
+   window's top bar, fully visible and clickable. */
+.gate-pass .update-notice,
+.gate-pass .modal-backdrop {
+  z-index: 2147483001;
+}
+:root[data-titlebar='custom'] .gate-pass .update-notice {
+  top: 44px;
+}
+/* The website's "Open in Evani.App" card (EvaniLinkAsk.tsx): over the app and the gate. */
+.account-gate.evani-link-ask {
+  z-index: 2147483002;
+  background: var(--c-0-0-0-350);
+}
+.ag-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ag-lead {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ag-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ag-btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast, 120ms) var(--ease, ease-out),
+    border-color var(--t-fast, 120ms) var(--ease, ease-out),
+    transform var(--t-fast, 120ms) var(--ease, ease-out);
+}
+.ag-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.ag-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.ag-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.ag-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ag-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ag-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ag-waiting {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-panel);
+  text-align: left;
+  font-size: 14px;
+}
+.ag-waiting b {
+  display: block;
+  font-weight: 600;
+}
+.ag-small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ag-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--text);
+  animation: ag-spin 0.9s linear infinite;
+}
+@keyframes ag-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ag-note {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ag-note.bad {
+  color: var(--red, var(--c-e5484d));
+  background: var(--c-229-72-77-080);
+}
+.ag-foot {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-card {
+    animation: none;
+  }
+  .ag-spinner {
+    animation-duration: 3s;
+  }
+  .ag-btn {
+    transition: none;
+  }
+}
+
+/* ---- Sticker Shop: a sticker card on dotted paper, pill buttons with hard shadows ---- */
+:root[data-skin='sticker'] .account-gate {
+  background-color: var(--stk-paper);
+  background-image: radial-gradient(var(--stk-dots) 1.2px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+:root[data-skin='sticker'] .ag-card {
+  background: var(--stk-card);
+  border: 3px solid var(--stk-ink);
+  border-radius: 22px;
+  box-shadow: var(--stk-shadow-lg);
+}
+:root[data-skin='sticker'] .ag-title {
+  font-family: var(--stk-display);
+  font-weight: 900;
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .ag-lead,
+:root[data-skin='sticker'] .ag-small,
+:root[data-skin='sticker'] .ag-foot {
+  color: var(--muted);
+}
+:root[data-skin='sticker'] .ag-btn {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+  font-weight: 800;
+  transition:
+    background-color var(--t-fast, 120ms) var(--ease, ease-out),
+    transform 220ms var(--stk-spring),
+    box-shadow 220ms var(--stk-spring);
+}
+:root[data-skin='sticker'] .ag-btn:not(:disabled) {
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .ag-btn:hover:not(:disabled) {
+  background: var(--stk-yellow);
+  transform: translate(var(--stk-lift), var(--stk-lift));
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .ag-btn:active:not(:disabled) {
+  transform: translate(var(--stk-press), var(--stk-press));
+  box-shadow: 0 0 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .ag-btn.primary {
+  background: var(--stk-violet-ink);
+  color: var(--stk-white);
+}
+:root[data-skin='sticker'] .ag-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+:root[data-skin='sticker'] .ag-btn:focus-visible {
+  outline: 3px solid var(--stk-blue);
+}
+:root[data-skin='sticker'] .ag-waiting {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-needs);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .ag-spinner {
+  border-color: var(--stk-ink);
+  border-top-color: var(--stk-pink);
+}
+:root[data-skin='sticker'] .ag-note {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .ag-note.bad {
+  background: var(--stk-white);
+  border-color: var(--red);
+  color: var(--red);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin='sticker'] .ag-btn {
+    transition: none;
+  }
+  :root[data-skin='sticker'] .ag-btn:hover:not(:disabled),
+  :root[data-skin='sticker'] .ag-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

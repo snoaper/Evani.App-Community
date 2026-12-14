@@ -1,0 +1,575 @@
+/* Files tab: what Claude is doing to the files, live (FilesPanel.tsx).
+   Colours come from the theme only: reading is the lavender, editing a mix of
+   the theme's amber and red (orange), not committed the amber, committed the
+   green. Every colour cue also has a shape or a word: an eye and "Reading", a
+   pencil and "Editing", a check and "Committed", "N changed", "+3 −1". The
+   shimmer is CSS only (a band sliding across, on the compositor); with reduced
+   motion it's a still highlight. */
+
+.fa-panel {
+  --fa-read: var(--c-8a7fb8);
+  --fa-edit: color-mix(in srgb, var(--amber) 55%, var(--red));
+  --fa-pending: var(--amber);
+  --fa-pending-dot: var(--fa-pending);
+  --fa-done: var(--green);
+}
+/* Light: the amber and orange sit close, so editing leans red and the
+   "not committed" dot is the brighter gold (its text stays the darker amber). */
+:root[data-theme='light'] .fa-panel {
+  --fa-edit: color-mix(in srgb, var(--red) 72%, var(--amber));
+  --fa-pending-dot: var(--c-fab219);
+}
+.app button.fa-now {
+  display: block;
+  width: calc(100% - 20px);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.app button.fa-now:hover:not(:disabled) {
+  background: var(--bg-raised);
+  border-color: var(--border-strong);
+}
+.app button.fa-now:active:not(:disabled) {
+  transform: none;
+}
+
+.fa-icon {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+}
+
+/* ---- Right now ---- */
+
+.app .fa-now {
+  --fa-kind: var(--muted);
+  margin: 10px 10px 6px;
+  padding: 10px 12px 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  flex-shrink: 0;
+  white-space: normal;
+}
+.app .fa-now.fa-now-read {
+  --fa-kind: var(--fa-read);
+}
+.app .fa-now.fa-now-edit {
+  --fa-kind: var(--fa-edit);
+}
+.fa-now-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.fa-now-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--fa-kind);
+  background: color-mix(in srgb, var(--fa-kind) 16%, transparent);
+  flex-shrink: 0;
+}
+.fa-now-icon .fa-icon {
+  width: 17px;
+  height: 17px;
+}
+.fa-now-text,
+.fa-now-label,
+.fa-now-title,
+.fa-now-sub {
+  display: block;
+}
+.fa-now-text {
+  min-width: 0;
+  flex: 1;
+}
+.fa-now-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fa-kind);
+}
+.fa-now-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.fa-now-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fa-branch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  min-width: 0;
+}
+.fa-branch strong {
+  min-width: 0;
+}
+.fa-branch-state {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fa-branch-state.pending {
+  color: var(--fa-pending);
+}
+.fa-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.fa-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ---- Find and buttons ---- */
+
+.fa-tools {
+  padding: 0 10px 6px;
+  flex-shrink: 0;
+}
+.fa-find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.fa-find:focus-within {
+  border-color: var(--border-strong);
+}
+.app .fa-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 6px 0;
+  color: var(--text);
+}
+.fa-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.app .fa-buttons button {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.app .fa-buttons button.fa-toggle.on {
+  background: var(--bg-selected);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.app .fa-buttons button.fa-toggle::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  vertical-align: 1px;
+}
+.app .fa-buttons button.fa-toggle.on::before {
+  background: currentColor;
+}
+
+/* ---- Sections ---- */
+
+.fa-tree {
+  padding-top: 0;
+}
+.fa-section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app button.fa-section-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.app button.fa-section-head:hover:not(:disabled) {
+  color: var(--text);
+  background: transparent;
+}
+.fa-touched {
+  margin: 0 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding-bottom: 4px;
+}
+.app .fa-more {
+  margin: 2px 10px 2px;
+  font-size: 12px;
+}
+.fa-where {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.fa-all {
+  padding-top: 6px;
+}
+
+/* ---- Tree rows ---- */
+
+.fa-row {
+  position: relative;
+  gap: 6px;
+  min-height: 24px;
+  border-radius: 6px;
+  margin: 0 4px;
+  isolation: isolate;
+}
+.fa-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fa-folder {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.fa-badge {
+  flex-shrink: 0;
+  min-width: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.fa-badge.none {
+  background: transparent;
+}
+.fa-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.fa-meta {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fa-counts {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.fa-plus {
+  color: var(--fa-done);
+}
+.fa-minus {
+  color: var(--red);
+}
+.fa-changed-count {
+  color: var(--fa-pending);
+}
+
+/* Dots: Claude read, Claude edited, not committed, committed. */
+.fa-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.fa-dot.read {
+  background: var(--fa-read);
+}
+.fa-dot.edit {
+  background: var(--fa-edit);
+}
+.fa-dot.pending {
+  background: var(--fa-pending-dot);
+}
+.fa-dot.done {
+  background: var(--fa-done);
+}
+
+/* Pills: Reading, Editing, Committed (and the quieter Read / Edited). */
+.fa-pill {
+  --fa-kind: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fa-kind);
+  background: color-mix(in srgb, var(--fa-kind) 16%, transparent);
+  white-space: nowrap;
+}
+.fa-pill .fa-icon {
+  width: 12px;
+  height: 12px;
+}
+.fa-pill.read {
+  --fa-kind: var(--fa-read);
+}
+.fa-pill.edit {
+  --fa-kind: var(--fa-edit);
+}
+.fa-pill.done {
+  --fa-kind: var(--fa-done);
+}
+.fa-pill.quiet {
+  background: transparent;
+  font-weight: 500;
+}
+
+/* Not committed: the name in amber. */
+.fa-row.fa-pending > .fa-name {
+  color: var(--fa-pending);
+}
+
+/* Claude is on it: tinted, outlined, shimmering. */
+.fa-row.fa-active {
+  --fa-kind: var(--fa-read);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fa-kind) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fa-kind) 55%, transparent);
+}
+.fa-row.fa-active.fa-edit {
+  --fa-kind: var(--fa-edit);
+}
+.fa-row.fa-active > .fa-name {
+  color: var(--fa-kind);
+  font-weight: 600;
+}
+.fa-row.fa-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fa-kind) 30%, transparent), transparent);
+  transform: translateX(-110%);
+  animation: fa-shimmer 1.7s var(--ease) infinite;
+  will-change: transform;
+}
+@keyframes fa-shimmer {
+  to {
+    transform: translateX(330%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fa-row.fa-active::after {
+    animation: none;
+    display: none;
+  }
+  .fa-row.fa-active {
+    background: color-mix(in srgb, var(--fa-kind) 20%, transparent);
+  }
+}
+
+/* The way to it: every folder on its route is tinted and underlined. */
+.fa-row.fa-route {
+  --fa-kind: var(--fa-read);
+}
+.fa-row.fa-route-edit {
+  --fa-kind: var(--fa-edit);
+}
+.fa-row.fa-route > .fa-name,
+.fa-row.fa-route > .fa-folder {
+  color: var(--fa-kind);
+}
+.fa-row.fa-route > .fa-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--fa-kind) 80%, transparent);
+}
+
+/* Committed: green for five minutes, then it fades back. */
+.fa-row.fa-committed {
+  background: color-mix(in srgb, var(--fa-done) 14%, transparent);
+}
+.fa-row.fa-committed > .fa-name {
+  color: var(--fa-done);
+  font-weight: 600;
+}
+.fa-row.fa-committed-route > .fa-name,
+.fa-row.fa-committed-route > .fa-folder {
+  color: var(--fa-done);
+}
+/* The last moments of the five minutes: the green fades out (the only
+   transition on these rows, so nothing animates while files keep changing). */
+.fa-row.fa-committed.fa-fading {
+  background: transparent;
+  transition: background-color 1.2s var(--ease);
+}
+.fa-row.fa-committed.fa-fading > .fa-name {
+  color: var(--text);
+  font-weight: 400;
+  transition: color 1.2s var(--ease);
+}
+.fa-row.fa-committed.fa-fading .fa-pill.done {
+  opacity: 0;
+  transition: opacity 1.2s var(--ease);
+}
+
+/* ---- Stage 5b C6: who has each file (switch files.view on) ----
+   A lock in the theme's accent for a reservation (dashed for a hold kept for a task whose helper stopped), the
+   editing orange and a pencil for a change in progress; who (J9·T1) and the revision (r9b) in words. Shrinks before
+   the file's name does: the who ends in "…" (the tooltip has it all), and the revision goes first on a narrow tree. */
+.fa-tree {
+  container-type: inline-size;
+  container-name: fa-tree;
+}
+.fa-desk {
+  --fa-kind: var(--accent);
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 46%;
+  flex: 0 1 auto;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--fa-kind) 55%, transparent);
+  background: color-mix(in srgb, var(--fa-kind) 12%, transparent);
+  color: var(--fa-kind);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.fa-desk + .fa-right,
+.fa-desk-count + .fa-right {
+  margin-left: 0;
+}
+.fa-desk .fa-icon {
+  width: 11px;
+  height: 11px;
+}
+.fa-desk-who {
+  min-width: 2.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fa-desk-rev {
+  flex-shrink: 0;
+  font-weight: 500;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.fa-desk.fa-desk-kept {
+  border-style: dashed;
+  background: transparent;
+}
+.fa-desk.fa-desk-changing {
+  --fa-kind: var(--fa-edit);
+}
+.fa-right > .fa-desk {
+  margin-left: 0;
+  max-width: none;
+}
+.fa-desk-count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.fa-desk-count .fa-icon {
+  width: 11px;
+  height: 11px;
+}
+.fa-legend-lock {
+  width: 11px;
+  height: 11px;
+  color: var(--accent);
+}
+/* In the list the file's name and folder give way first; the mark keeps its words (up to 60 % of the row). */
+.fa-desk-list .fa-touched-row .fa-right {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 60%;
+}
+.fa-desk-list .fa-touched-row .fa-right > .fa-desk {
+  max-width: 100%;
+}
+.fa-desk-sub {
+  padding: 6px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app .fa-desk-note {
+  margin: 2px 10px;
+  font-size: 12px;
+}
+.fa-copy-row {
+  cursor: default;
+}
+.fa-copy-row > .fa-name {
+  flex-shrink: 0;
+}
+/* "All files" never wraps beside a long project name (the name ends in …). */
+.fa-all > span:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@container fa-tree (max-width: 360px) {
+  .fa-desk-rev {
+    display: none;
+  }
+  .fa-desk {
+    max-width: 40%;
+  }
+}

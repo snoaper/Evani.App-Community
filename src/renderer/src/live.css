@@ -1,0 +1,2984 @@
+/* The Evani.Live Stream tab (components/LiveStreamPanel.tsx). The AI chat lines reuse the
+   Evani.dev tab's classes (evaniDev.css); this file is the rest. Widths follow the tab's own
+   width (@container), never the window's. */
+
+.live-panel {
+  container: live-panel / inline-size;
+  /* the text boxes' mic buttons (Dictate.tsx, placed absolutely) belong to this scroll area, not the
+     tab's holder around it: otherwise they stick out of the holder far below the window */
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0 0 16px;
+  /* Keyboard focus and scrollIntoView clear the sticky bar below, whatever height it has (LiveStreamPanel.tsx measures it). */
+  scroll-padding-top: calc(var(--live-head-h, 44px) + 8px);
+}
+.live-panel :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- The bar at the top: how it stands, and the one button ---- */
+.live-head {
+  position: sticky;
+  top: 0;
+  /* Above the text boxes' mic buttons (dictation.css .dictate-field-mic, z-index 3), which sit in this scroll area: a box
+     scrolled under the bar must not draw its mic over the bar's buttons. */
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.live-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.live-dot.live {
+  background: var(--red);
+  box-shadow: 0 0 0 3px var(--c-224-46-42-250);
+}
+.live-dot.starting,
+.live-dot.stopping {
+  background: var(--amber);
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+.live-dot.error {
+  background: var(--red);
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot.starting,
+  .live-dot.stopping {
+    animation: none;
+  }
+}
+.live-phase {
+  font-size: 14px;
+}
+.live-panel[data-phase='live'] .live-phase {
+  color: var(--red);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.live-uptime {
+  font-variant-numeric: tabular-nums;
+}
+.live-watch {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.live-watch-link {
+  min-width: 0;
+  max-width: 34ch;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, var(--text));
+  font: inherit;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.live-watch-copy {
+  flex: none;
+  white-space: nowrap;
+}
+@container live-panel (max-width: 700px) {
+  .live-watch-link {
+    max-width: 16ch;
+  }
+}
+.live-protect {
+  padding: 1px 8px;
+  border: 1px solid var(--c-0-162-64-600);
+  border-radius: 999px;
+  background: var(--c-0-162-64-140);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.live-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 4px 12px 0;
+}
+.live-stats {
+  font-variant-numeric: tabular-nums;
+}
+.live-held {
+  margin: 2px 12px 0;
+}
+.live-msg {
+  margin: 8px 12px 0;
+}
+
+/* ---- The owner's yes-or-no card ---- */
+.live-confirm {
+  display: flex;
+  gap: 12px;
+  margin: 10px 12px 0;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.08);
+}
+.live-confirm-img {
+  flex: none;
+  align-self: flex-start; /* keep 16:9, not stretched to the card's height */
+  width: 192px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+.live-confirm-body {
+  min-width: 0;
+  flex: 1;
+}
+.live-confirm h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.live-confirm ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.live-confirm li {
+  margin: 2px 0;
+}
+@container live-panel (max-width: 520px) {
+  .live-confirm {
+    flex-direction: column;
+  }
+  .live-confirm-img {
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+/* ---- Two columns when there's room: what to share (and More) | the AI and the live chat ---- */
+.live-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 0;
+}
+.live-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* Narrow: the AI (the main control) first. */
+.live-side {
+  order: -1;
+}
+@container live-panel (min-width: 860px) {
+  .live-cols {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .live-main {
+    flex: 1.4 1 0;
+  }
+  .live-side {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 320px;
+  }
+}
+
+.live-section {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel, var(--bg));
+}
+.live-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.live-section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.live-section > p {
+  margin: 6px 0 0;
+}
+
+/* ---- What to share: a grid of live thumbnails ---- */
+.live-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+.live-source {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px;
+  text-align: left;
+  white-space: normal;
+  border-radius: 8px;
+}
+.live-source.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.live-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--c-000000);
+}
+.live-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.live-source-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.live-source-kind {
+  font-size: 11px;
+}
+.live-sound {
+  gap: 4px 16px;
+  margin-top: 10px;
+}
+.live-sound label {
+  gap: 5px;
+  cursor: pointer;
+}
+/* Sound and zoom (LiveSoundMixer.tsx): rows that wrap at a half window, a slider that keeps a usable width */
+.live-mixer {
+  container-type: inline-size;
+}
+.live-mix-row,
+.live-mix-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.live-mix-row + .live-mix-row {
+  margin-top: 6px;
+}
+.live-mix-block {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.live-mix-block > .live-mix-line + .live-mix-line {
+  margin-top: 6px;
+}
+.live-mix-name {
+  min-width: 7.5em;
+}
+.live-mix-mute {
+  min-width: 5.2em;
+}
+.live-mix-mute.on {
+  border-color: var(--red);
+  color: var(--red);
+}
+.live-mix-slider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 420px;
+}
+.live-mix-slider input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  width: auto;
+}
+.live-mix-label {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.live-mix-value {
+  min-width: 4.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.live-mix-check {
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.live-mix-folder {
+  flex: 1 1 120px;
+  min-width: 0;
+  display: flex;
+  white-space: nowrap;
+}
+.live-mix-folder-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-mix-folder-count {
+  flex: none;
+}
+.live-mix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+.live-mix-grid .live-mix-slider {
+  max-width: none;
+}
+.live-mix-status {
+  margin: 6px 0 0;
+}
+.live-mix-error {
+  margin: 4px 0 0;
+  color: var(--red);
+}
+@container (max-width: 420px) {
+  .live-mix-name {
+    min-width: 0;
+    flex: 1 0 100%;
+  }
+}
+.live-todo {
+  margin-top: 8px;
+}
+
+/* ---- Receive from Evani.Link (LiveLinkSources.tsx) ---- */
+.live-link {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+  scroll-margin-top: 64px; /* clear of the tab's top bar when scrolled to */
+}
+/* above this PC's screens and windows while another PC shares (LiveStreamPanel) */
+.live-link.first {
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-link-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.live-link-head h4 {
+  margin: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.live-link-sub {
+  min-width: 0;
+}
+@container (max-width: 420px) {
+  .live-link-sub {
+    display: none;
+  }
+}
+.live-link-thumb {
+  background: linear-gradient(135deg, var(--c-000000), rgba(var(--accent-rgb), 0.35));
+}
+.live-link-mark {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+.live-link-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+.live-link-setup p {
+  margin: 0;
+}
+.live-link-setup-buttons {
+  gap: 8px;
+  margin-top: 4px;
+  align-items: center;
+}
+.live-link-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.live-link-link {
+  gap: 4px 10px;
+  align-items: center;
+  min-width: 0;
+}
+.live-link-link > .ellipsis {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+/* "Look at it": the shared screen inside this window (LinkLookViewer.tsx); a long PC name shortens with "…" */
+.live-link-look {
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+.live-link-look > button {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+}
+.live-link-look-failed {
+  color: var(--red);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* the Evani.Link built into Evani.App: one state line, its title shortened with "…" (the full words in its tooltip) */
+.live-link-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.live-link-state-title {
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  font-weight: 600;
+}
+.live-link-state-title > .ellipsis {
+  min-width: 0;
+}
+.live-link-state-lines {
+  margin: 0;
+}
+.live-link-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--border);
+}
+.live-link-dot.connected,
+.live-link-dot.reconnected {
+  background: var(--c-2fbf71);
+}
+.live-link-dot.connecting {
+  background: var(--c-e0a526);
+}
+.live-link-dot.lost {
+  background: var(--c-e05252);
+}
+/* the link's health: three short values that wrap when the section is narrow */
+.live-link-health {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  min-width: 0;
+}
+.live-link-health > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.live-link-health dt {
+  margin: 0;
+}
+.live-link-health dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.live-link-sharp {
+  gap: 6px;
+  min-width: 0;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.live-link-sharp > .ellipsis {
+  min-width: 0;
+}
+.live-link-help {
+  margin: 0;
+}
+
+.live-link-none {
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.live-link-none > p {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ---- The studio AI ---- */
+.live-lines {
+  max-height: 340px;
+  min-height: 72px;
+  padding: 2px 2px 6px;
+}
+.live-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.live-input > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.live-input textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 40px;
+  max-height: 200px;
+}
+.live-input-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ---- YouTube's live chat ---- */
+.live-chatlist {
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 13px;
+  user-select: text;
+}
+.live-chatline {
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+}
+.live-chatline b {
+  color: var(--muted);
+  font-weight: 600;
+}
+.live-chatline.mine b {
+  color: var(--accent);
+}
+
+/* ---- More (closed until opened) ---- */
+.live-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+.live-more[open] > summary {
+  margin-bottom: 8px;
+}
+.live-more-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@container live-panel (min-width: 620px) {
+  .live-more-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The settings' long choices (the delay's) need the whole width. */
+  .live-more-body > .live-block.live-settings {
+    grid-column: 1 / -1;
+  }
+}
+.live-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.live-block > button {
+  align-self: flex-start;
+}
+.live-block h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.live-block p {
+  margin: 0;
+}
+.live-block > label:not(.row) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.live-block input:not([type='checkbox']),
+.live-block select,
+.live-block textarea {
+  width: 100%;
+  min-width: 0;
+}
+.live-block textarea {
+  resize: vertical;
+}
+.live-block label.row {
+  gap: 6px;
+  cursor: pointer;
+}
+.live-settings-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.live-settings-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.live-thumbrow {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.live-thumbbig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 256px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  text-align: center;
+}
+.live-thumbbig > span {
+  padding: 6px;
+}
+.live-thumbbig img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.live-steps {
+  margin: 0;
+  padding-left: 18px;
+}
+.live-steps li {
+  margin: 2px 0;
+}
+.live-progress {
+  width: 100%;
+}
+.live-notes {
+  margin: 0;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Cameras (LiveDevices.tsx, and on a Mac LiveMacCameras.tsx): the list's notes, a Mac camera's picture, a phone's controls ---- */
+.live-camera {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.live-camera .live-section-head {
+  margin-bottom: 0;
+}
+.live-cam-note {
+  margin: 0;
+}
+.live-cam-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.live-cam-field select,
+.live-cam-row select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.live-cam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--c-000000);
+}
+.live-cam-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.live-cam-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.live-mac-cam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.live-cam-view canvas.turned {
+  transform: rotate(180deg);
+}
+.live-cam-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  color: var(--c-cccccc);
+}
+/* The picked camera stopped: its plain words and Try again, over the last picture. */
+.live-cam-stopped {
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--c-000000) 75%, transparent);
+  color: var(--c-ffffff);
+}
+.live-cam-stopped > span {
+  max-width: 44ch;
+  overflow-wrap: anywhere;
+}
+.live-cam-stats {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-cam-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.live-cam-row > label:not(.row) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.live-cam-check {
+  flex: 0 0 auto;
+  padding-bottom: 4px;
+}
+.live-cam-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--bg-soft, var(--bg));
+}
+.live-cam-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.live-cam-slider input {
+  width: 100%;
+}
+.live-cam-focus {
+  gap: 4px;
+}
+.live-cam-test {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.live-cam-test p {
+  margin: 0;
+}
+.live-cam-clip {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 6px;
+  background: var(--c-000000);
+}
+.live-cam-keys > summary,
+.live-cam-phones > summary {
+  cursor: pointer;
+}
+.live-cam-keys p {
+  margin: 4px 0;
+}
+.live-cam-keylist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-cam-keylist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.live-cam-keylist kbd {
+  min-width: 64px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+.live-cam-phone {
+  margin-top: 6px;
+}
+.live-cam-phone p {
+  margin: 2px 0;
+}
+.live-cam-phone ul {
+  margin: 2px 0;
+  padding-left: 18px;
+}
+
+/* ---- The Layout panel (components/LiveLayoutPanel.tsx): the stream's picture in small ---- */
+.live-layout {
+  container: live-layout / inline-size;
+}
+.live-layout .live-section-head {
+  flex-wrap: wrap;
+}
+.live-layout-camtoggle {
+  margin: 0 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.live-layout-scene {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 220px;
+}
+.live-layout-scene select {
+  min-width: 0;
+  max-width: 160px;
+  text-overflow: ellipsis;
+}
+.live-layout-rename {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.live-layout-rename input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.live-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9; /* the stream's shape: the stage sets it from the picture's own size */
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  user-select: none;
+  touch-action: none;
+}
+.live-stage-picture {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: var(--c-000000);
+  pointer-events: none;
+}
+.live-stage-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+/* Dynamic screen streaming: the whole screen's thumbnail, cut to the part the stream shows (its
+   width and height are set from the crop, so only its top-left part is inside the box). */
+.live-stage-picture img.cropped {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+}
+/* The screen's live feed over its thumbnail, once its first picture is in. */
+.live-stage-feed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.live-stage-feed.on {
+  visibility: visible;
+}
+.live-stage-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed transparent;
+  cursor: move;
+}
+.live-stage-box:hover,
+.live-stage-screen.placed {
+  border-color: rgba(var(--accent-rgb), 0.7);
+}
+/* The camera's picture: its own video fitted with black bars, as the stream fits it (no frame, no
+   rounded corners: what you see is what goes out). Before the picture arrives: a placeholder. */
+.live-stage-camera {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--c-000000);
+  pointer-events: none;
+}
+.live-stage-camera canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--c-000000);
+}
+.live-stage-camera canvas.turned {
+  transform: rotate(180deg);
+}
+.live-stage-camera.waiting {
+  background: linear-gradient(135deg, var(--c-47-107-255-550), var(--c-138-77-255-550));
+  outline: 1px dashed var(--c-255-255-255-500);
+  outline-offset: -1px;
+}
+.live-stage-camera.waiting canvas {
+  visibility: hidden;
+}
+.live-stage-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 6px;
+  text-align: center;
+  color: var(--c-ffffff);
+}
+/* Why the shared screen has no picture (liveScreenFeed.ts notes): one plain line over the screen's place */
+.live-stage-feed-note {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  text-align: center;
+  color: var(--c-ffffff);
+  background: color-mix(in srgb, var(--c-000000) 62%, transparent);
+  pointer-events: none;
+  overflow: hidden;
+}
+.live-stage-feed-note > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* Over the stage while the bigger view shows it */
+.live-stage-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 30;
+  transform: translate(-50%, -50%);
+  max-width: 90%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--c-ffffff);
+  background: color-mix(in srgb, var(--c-000000) 70%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* "Open bigger": the stage over the whole window, the stream's shape kept inside the space it has */
+.live-big {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 14px 18px 18px;
+  background: color-mix(in srgb, var(--c-000000) 96%, transparent);
+}
+.live-big-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--c-ffffff);
+}
+.live-big-head b {
+  flex: none;
+}
+.live-big-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  opacity: 0.8;
+}
+.live-big-head button {
+  flex: none;
+}
+.live-big-fit {
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.live-big-fit .live-stage {
+  width: min(100cqw, calc(100cqh * var(--stage-aspect, 1.7778)));
+  flex: none;
+}
+.live-stage-banner {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.live-stage-banner iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.live-stage-banner-grip {
+  inset: 0;
+}
+.live-stage-size {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  /* a corner grip: three short diagonal lines (light, with a dark edge so it shows on any picture),
+     faint until the pointer is over its box */
+  background:
+    linear-gradient(135deg, transparent 0 52%, var(--c-255-255-255-950) 52% 60%, transparent 60% 68%, var(--c-255-255-255-950) 68% 76%, transparent 76% 84%, var(--c-255-255-255-950) 84% 92%, transparent 92%);
+  filter: drop-shadow(0 0 1px var(--c-0-0-0-900));
+  opacity: 0.6;
+  transition: opacity 0.12s;
+}
+.live-stage-box:hover > .live-stage-size,
+.live-stage-size:hover {
+  opacity: 1;
+}
+.live-layout-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.live-layout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.live-layout-row > select {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 340px;
+  text-overflow: ellipsis;
+}
+.live-layout-row label.row {
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.live-layout-slider {
+  flex: 1 1 120px;
+  min-width: 80px;
+  max-width: 260px;
+}
+.live-layout-num {
+  min-width: 3ch;
+}
+/* The layer order (LiveLayoutPanel.tsx LayerList): the front layer on top, drag a row or Alt+Up/Down */
+.live-layers {
+  align-items: flex-start;
+}
+.live-layers-label {
+  padding-top: 6px;
+  min-width: 3.5em;
+}
+.live-layer-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 220px;
+  gap: 3px;
+  min-width: 0;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  touch-action: none;
+  user-select: none;
+}
+.live-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  cursor: grab;
+}
+.live-layer-row:hover {
+  border-color: rgba(var(--accent-rgb), 0.7);
+}
+.live-layer-row.dragging {
+  cursor: grabbing;
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.live-layer-row.off .live-layer-name {
+  opacity: 0.6;
+}
+.live-layer-grip {
+  flex: none;
+  color: var(--muted);
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.live-layer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.live-layer-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  text-align: right;
+}
+.live-layer-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.live-layout-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 10px;
+}
+.live-layout-options label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.live-layout-options input[type='text'],
+.live-layout-options input[type='number'] {
+  min-width: 0;
+}
+.live-layout-data {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-layout-data li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, auto) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+/* "Make a banner with AI" (LiveBannerAi.tsx): sized by the Layout panel's own width */
+.live-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.live-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border, var(--c-127-127-127-350));
+  border-radius: 8px;
+}
+.live-ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.live-ai-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  resize: vertical;
+  max-height: 220px;
+}
+.live-ai-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.live-ai-idea {
+  display: flex;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.live-ai-idea .ellipsis {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-ai-hint,
+.live-ai-summary,
+.live-ai-sources,
+.live-ai-note,
+.live-ai-msg {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-ai-working {
+  gap: 8px;
+  min-width: 0;
+}
+.live-ai-working .ellipsis {
+  min-width: 0;
+}
+.live-ai-spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.7;
+  animation: live-ai-spin 0.9s linear infinite;
+}
+@keyframes live-ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-ai-spin {
+    animation-duration: 3s;
+  }
+}
+.live-ai-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.live-ai-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.live-ai-title b {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.live-ai-title .muted {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* the picture is see-through where the banner is: a checker shows that */
+.live-ai-shot {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: repeating-conic-gradient(var(--c-127-127-127-280) 0% 25%, var(--c-127-127-127-100) 0% 50%) 0 0 / 16px 16px;
+}
+.live-ai-shot img {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.live-ai-warn {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+@container live-layout (max-width: 460px) {
+  .live-ai-card {
+    padding: 8px;
+  }
+  .live-ai-shot img {
+    max-height: 220px;
+  }
+}
+@container live-layout (max-width: 460px) {
+  .live-layout-data li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .live-layout-data li > span:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Dynamic screen streaming, once "Panels beside the stream" (LiveStreamPanel.tsx StripRow) ---- */
+.live-strip {
+  margin-top: 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-width: 0;
+}
+.live-strip-on {
+  gap: 5px;
+  cursor: pointer;
+}
+.live-strip-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 180px;
+  max-width: 320px;
+}
+.live-strip-name input {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.live-strip p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-strip-warn {
+  color: var(--warn, var(--c-ffb86b));
+}
+.live-strip .row {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+/* ---- Screen size while live (LiveStreamPanel.tsx ScreenSizeRow) ---- */
+.live-screensize {
+  margin-top: 10px;
+  min-width: 0;
+}
+.live-screensize-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 16px;
+  min-width: 0;
+}
+.live-screensize-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.live-screensize-pick select {
+  min-width: 0;
+  max-width: 100%;
+}
+.live-screensize-on {
+  gap: 5px;
+  cursor: pointer;
+  padding-bottom: 4px;
+}
+.live-screensize p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* The YouTube card's quick connect (LiveStreamPanel.tsx YouTubeKey): the paste box grows, the
+   buttons keep their words and wrap under it when the card is narrow; the masked key shortens with "…". */
+.live-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.live-yt-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.live-block .live-key-row input.live-key-input {
+  flex: 1 1 14em;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.live-key-row > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.live-key-hint {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+.live-key-enable {
+  margin-left: 4px;
+}
+
+/* ---- How to set up (the tour), Who can watch, and scenes with their keys ---- */
+
+.live-help {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 10px 2px 3px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.live-help > span[aria-hidden] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+.live-help-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-privacy {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.live-privacy select {
+  min-width: 0;
+  max-width: 130px;
+  text-overflow: ellipsis;
+}
+.live-privacy-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-privacy-note {
+  min-width: 0;
+  max-width: 100%;
+}
+.live-privacy-note b {
+  color: var(--text);
+}
+.live-privacy-note.public b {
+  color: var(--red);
+}
+/* The top right's "Save as default" and "Reset to defaults" (LiveStreamPanel.tsx DefaultsButtons): kept
+   together; on a narrow bar they wrap as one pair onto the next line. */
+.live-defaults {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.live-defaults button {
+  white-space: nowrap;
+}
+/* A narrow panel: the round "?" alone, and the picker without its label (its own aria-label stays). */
+@container live-panel (max-width: 560px) {
+  .live-help {
+    padding: 2px;
+  }
+  .live-help-words,
+  .live-privacy-label {
+    display: none;
+  }
+}
+
+.live-scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.live-scene-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.live-scene-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(220px, 100%);
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.live-scene-chip > .ellipsis {
+  min-width: 0;
+}
+.live-scene-chip.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.14);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.live-scene-key {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.live-scene-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.live-scene-tools > button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-scene-tools .live-keying {
+  color: var(--accent);
+  font-weight: 600;
+}
+.live-scene-tools .danger-text {
+  color: var(--red);
+}
+.live-scene-note {
+  margin: 0;
+}
+/* Whole-pixel rows, so the stage below sits on whole pixels (its preview matches the stream's frame). */
+.live-scene-chip {
+  box-sizing: border-box;
+  height: 26px;
+}
+.live-scene-tools > button,
+.live-scene-tools .live-dev-set {
+  height: 26px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 24px;
+}
+.live-scene-note {
+  line-height: 18px;
+}
+
+/* Another project is live (or recording a test video): this project's Live tab is switched off and
+   blank but for where the stream is and a button to go there (LiveStreamPanel.tsx LiveLockedNote). */
+.live-locked {
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+}
+.live-locked-card {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+.live-locked-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.live-locked-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+}
+.live-locked-words {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.45;
+}
+.live-locked-go {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+}
+@container (max-width: 420px) {
+  .live-locked-card {
+    padding: 14px;
+  }
+  .live-locked-go {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
+
+/* The stream's camera layer got no new picture for about 2 s (src/main/camFeedCore.ts). */
+.live-cam-stale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--amber);
+  color: var(--text);
+  font-size: 12px;
+}
+.live-cam-stale > span[aria-hidden] {
+  color: var(--amber);
+  flex: none;
+}
+
+/* ---- The one page's main column (LiveStreamPanel.tsx; its lower parts: LiveSteps.tsx) ---- */
+.live-main {
+  container: live-main / inline-size;
+}
+/* ---- Cameras | Mics (LiveDevices.tsx): side by side when the main column has room, else Mics under
+   Cameras. Sized by the main column's own width (live-main), never the window's. ---- */
+.live-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.live-devices-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@container live-main (min-width: 700px) {
+  .live-devices-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.live-devices-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.live-devices-col .live-section-head {
+  margin-bottom: 0;
+}
+.live-dev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One device (LiveDevices.tsx): a grid with fixed columns for the shortcut chip (its × inside),
+   Set and Use, so they line up on every row. Narrow lists (a 13-inch laptop, Cameras and Mics side by
+   side): the name (and its group, which gives way first) has the whole top line and the tools sit
+   under it; wide lists: one line. Sized by the list's own width (live-dev), never the window's. */
+.live-dev-list {
+  container: live-dev / inline-size;
+}
+.live-dev {
+  --dev-key-w: 132px;
+  --dev-set-w: 64px;
+  --dev-use-w: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--dev-key-w) var(--dev-set-w) var(--dev-use-w);
+  grid-template-areas:
+    'title title title title'
+    '. key set use';
+  align-items: center;
+  gap: 3px 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--bg-panel, var(--bg));
+}
+@container live-dev (min-width: 560px) {
+  .live-dev {
+    grid-template-areas: 'title key set use';
+  }
+}
+/* Cameras: a "Hide" column between Set and Use. The shortcut chip gives way first (down to 84px) when
+   the list is narrow, so the tools still fit under the name; the wide one-line form needs more room. */
+.live-dev.has-hide {
+  --dev-hide-w: 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(84px, var(--dev-key-w)) var(--dev-set-w) var(--dev-hide-w) var(--dev-use-w);
+  grid-template-areas:
+    'title title title title title'
+    '. key set hide use';
+}
+@container live-dev (min-width: 640px) {
+  .live-dev.has-hide {
+    grid-template-areas: 'title key set hide use';
+  }
+}
+.live-dev-hideslot {
+  display: flex;
+  grid-area: hide;
+  min-width: 0;
+}
+.live-dev-hideslot > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.live-cam-hidden {
+  margin: 2px 0 0;
+}
+.live-cam-hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.live-cam-hidden-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+.live-cam-hidden-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.live-cam-hidden-name > .ellipsis {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.live-cam-hidden-name > .live-dev-missing {
+  flex: none;
+}
+.live-cam-hidden-row > button {
+  flex: none;
+}
+.live-dev.on {
+  border-color: var(--text);
+  background: var(--bg-selected);
+}
+.live-dev.missing {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.live-dev-name {
+  display: contents;
+}
+/* one line: a group with no room for a few letters wraps onto a hidden second line (the row's
+   tooltip still names it), never a sliver; "missing" keeps its room beside a long name */
+.live-dev-title {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: title;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+  height: 22px;
+  overflow: hidden;
+}
+.live-dev-title > .live-dev-side {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+.live-dev-title > .live-dev-side:disabled {
+  cursor: default;
+}
+.live-cam-side-note {
+  margin: 4px 0 0;
+}
+.live-dev-title > .ellipsis {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+/* a long camera name beside its side-panel tick shortens with "…" instead of wrapping out of sight */
+.live-dev-title > .live-dev-side + .ellipsis {
+  max-width: calc(100% - 23px);
+}
+.live-dev.missing .live-dev-title > .ellipsis:first-child {
+  max-width: calc(100% - 84px);
+}
+.live-dev-title > .live-dev-group {
+  flex: 0 1 auto;
+  min-width: 4.5em;
+}
+/* one row's tag can't show whole: every row in that list tucks its tag away (the tooltip keeps it);
+   kept in the flow at no width, so the words can still be measured */
+.live-dev-list.tags-off .live-dev-title > .live-dev-group {
+  flex: 0 0 0;
+  min-width: 0;
+  margin-left: -8px;
+  visibility: hidden;
+}
+/* the same shortcut control outside a device row (a scene's key): chip and Set at the rows' widths */
+.live-shortcut {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.live-shortcut > .live-dev-keychip {
+  width: 132px;
+}
+.live-shortcut > .live-dev-set {
+  width: 64px;
+}
+.live-dev.on .live-dev-title > .ellipsis {
+  font-weight: 700;
+}
+.live-dev-group {
+  display: block;
+  min-width: 0;
+}
+.live-dev-missing {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--c-5a4316);
+  border-radius: 99px;
+  color: var(--c-ffd38a);
+}
+/* the shortcut chip: the keys, and the × that removes only the shortcut, inside one outline */
+.live-dev-keychip {
+  display: flex;
+  grid-area: key;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.live-dev-keychip.empty {
+  border-style: dashed;
+  background: transparent;
+}
+.live-dev-keychip.waiting {
+  border-color: var(--text);
+}
+.live-dev-key {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-dev-clear {
+  flex: none;
+  min-width: 20px;
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 1;
+}
+.live-dev-set {
+  grid-area: set;
+  width: 100%;
+  min-width: 0;
+}
+.live-dev-useslot {
+  display: flex;
+  grid-area: use;
+  justify-content: stretch;
+  min-width: 0;
+}
+.live-dev-useslot > * {
+  flex: 1 1 auto;
+}
+.live-dev-inuse {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--c-14361f);
+  color: var(--c-6fe09b);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.live-dev-note,
+.live-dev-other {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-dev-other-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 10px;
+}
+.live-cam-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.live-cam-problem > span {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.live-cam-settings > summary {
+  cursor: pointer;
+}
+.live-cam-settings[open] > summary {
+  margin-bottom: 6px;
+}
+/* Scrolled to (the tour, Fix, Go live…): clear of the sticky top bar. */
+.live-main > * {
+  scroll-margin-top: calc(var(--live-head-h, 44px) + 20px);
+}
+/* The Go live part: its card, then Details. */
+.live-golive {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.live-health-chip {
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--bg-raised);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.live-health-chip[data-tone="good"] {
+  border-color: var(--c-1f4d31);
+  color: var(--c-7fe3a5);
+}
+.live-health-chip[data-tone="ok"] {
+  color: var(--c-b9e88f);
+}
+.live-health-chip[data-tone="warn"] {
+  border-color: var(--c-5a4316);
+  color: var(--c-ffd38a);
+}
+.live-health-chip[data-tone="bad"] {
+  border-color: var(--c-5a2626);
+  color: var(--c-ff9a96);
+}
+.live-privacy-chip {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--bg-raised);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-privacy-chip.public {
+  border-color: var(--c-5a4316);
+  color: var(--c-ffd89a);
+}
+
+/* ---- Get ready ---- */
+.live-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-checks li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-checks li:last-child {
+  border-bottom: 0;
+}
+.live-checks li > button {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container live-main (max-width: 420px) {
+  .live-checks li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .live-checks li > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.live-tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.live-tick.ok {
+  background: var(--c-14361f);
+  color: var(--c-6fe09b);
+}
+.live-tick.bad {
+  background: var(--c-3a1414);
+  color: var(--c-ff8f8a);
+}
+.live-tick.info {
+  font-style: italic;
+}
+.live-tick.run {
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--text);
+  background: transparent;
+  animation: live-spin 0.8s linear infinite;
+}
+@keyframes live-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-tick.run {
+    animation: none;
+  }
+}
+.live-check-what {
+  min-width: 0;
+}
+.live-check-what b,
+.live-check-what span {
+  display: block;
+}
+.live-check-what span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.live-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 10px 0;
+}
+.live-seg {
+  display: inline-flex;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  justify-self: start;
+}
+.live-seg button {
+  min-width: 0;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+.live-seg.small button {
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+.live-seg button[aria-pressed="true"] {
+  background: var(--bg-selected);
+  box-shadow: inset 0 -2px 0 var(--text);
+  font-weight: 600;
+}
+/* a segmented choice whose picked one is filled like the Use button (Layout's Arrange) */
+.live-seg button.primary[aria-pressed="true"] {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--c-1a1a1a);
+}
+.live-arrange button + button {
+  border-left: 1px solid var(--border);
+}
+.live-who-say.public {
+  color: var(--c-ffd89a);
+}
+.live-bigbtn {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--c-e0262b);
+  border-radius: 12px;
+  background: var(--c-e0262b);
+  color: var(--c-ffffff);
+  font-size: 19px;
+  font-weight: 700;
+}
+.live-bigbtn:hover:not(:disabled) {
+  background: var(--c-f0383d);
+}
+.live-bigbtn:disabled {
+  opacity: 0.45;
+}
+.live-ready-note {
+  margin: 8px 0 0;
+}
+
+/* ---- While live: one word ---- */
+.live-health {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+.live-health-light {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.live-health-text {
+  min-width: 0;
+}
+.live-health-word {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.live-health-say {
+  color: var(--muted);
+}
+.live-health[data-tone="good"] .live-health-light {
+  background: var(--c-35c06a);
+  box-shadow: 0 0 14px var(--c-35c06a);
+}
+.live-health[data-tone="good"] .live-health-word {
+  color: var(--c-7fe3a5);
+}
+.live-health[data-tone="ok"] .live-health-light {
+  background: var(--c-8fd45a);
+}
+.live-health[data-tone="ok"] .live-health-word {
+  color: var(--c-b9e88f);
+}
+.live-health[data-tone="warn"] .live-health-light {
+  background: var(--c-f0b23a);
+}
+.live-health[data-tone="warn"] .live-health-word {
+  color: var(--c-ffd38a);
+}
+.live-health[data-h="Reconnecting"] .live-health-light {
+  animation: live-pulse 1s ease-in-out infinite;
+}
+.live-health[data-tone="bad"] .live-health-light {
+  background: var(--c-ef5350);
+}
+.live-health[data-tone="bad"] .live-health-word {
+  color: var(--c-ff9a96);
+}
+.live-notice {
+  margin: 10px 0 0;
+}
+.live-lost {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-5a4316);
+  border-radius: 12px;
+  background: var(--c-1f1708);
+}
+.live-lost b {
+  color: var(--c-ffd89a);
+}
+.live-lost p {
+  margin: 4px 0 8px;
+}
+.live-now-numbers {
+  margin-top: 12px;
+}
+.live-now-numbers .row {
+  padding: 2px 0;
+}
+.live-now-details summary {
+  cursor: pointer;
+  margin-top: 6px;
+}
+.live-details-line {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.live-ended h3 {
+  margin: 0 0 6px;
+}
+
+/* The saved chat log on the Offline card: its words shorten with "…" (the path in the tooltip); the
+   button drops under them when the card is narrow. */
+.live-chatlog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.live-chatlog-words {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.live-chatlog-words .ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-chatlog button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---- Chips ---- */
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--bg-raised);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.live-chip.ok {
+  border-color: var(--c-1f4d31);
+  background: var(--c-0f2418);
+  color: var(--c-9be3b6);
+}
+.live-chip.warn {
+  border-color: var(--c-5a4316);
+  background: var(--c-261c08);
+  color: var(--c-ffd89a);
+}
+.live-chip.bad {
+  border-color: var(--c-5a2626);
+  background: var(--c-2a1010);
+  color: var(--c-ffb4b0);
+}
+.live-chip.off {
+  color: var(--muted);
+}
+.live-chip.draft {
+  border-color: var(--c-3d3470);
+  background: var(--c-2a2145);
+  color: var(--c-d8cfff);
+}
+/* a banner that reads live chat (LiveBannerGame.tsx, LiveBannerAi.tsx) */
+.live-chip.chat {
+  border-color: var(--c-3d3470);
+  background: var(--c-2a2145);
+  color: var(--c-d8cfff);
+  font-weight: 600;
+}
+
+/* ---- A banner that plays with live chat (LiveBannerGame.tsx) ---- */
+.live-game {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.live-game-state,
+.live-game-post-why,
+.live-ai-how {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.live-game-how {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-ai-chat {
+  margin: 2px 0;
+}
+.live-dot-s {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---- Details: Graphics cards ---- */
+.live-gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.live-gcard {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.live-gcard.busy {
+  border-color: var(--c-1f4d31);
+}
+.live-gcard.fail {
+  border-color: var(--c-5a2626);
+  box-shadow: 0 0 0 1px var(--c-5a2626);
+}
+.live-gcard-roles {
+  gap: 4px;
+  margin-top: 2px;
+}
+.live-gpu-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@container live-main (min-width: 640px) {
+  .live-gpu-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.live-pick {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.live-pick legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.live-pick p {
+  margin: 0 0 6px;
+}
+.live-pick-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.live-pick-row:hover {
+  background: var(--bg-hover);
+}
+.live-pick-row.fail {
+  border-color: var(--c-5a2626);
+}
+.live-pick-row input {
+  margin: 3px 0 0;
+}
+.live-pick-text {
+  display: grid;
+  min-width: 0;
+}
+.live-rec {
+  margin-left: 6px;
+  color: var(--c-9be3b6);
+  font-size: 12px;
+  font-weight: 600;
+}
+.live-gpu-test,
+.live-gpu-chain {
+  margin-top: 10px;
+}
+.live-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.live-chain li {
+  padding: 3px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  font-size: 12.5px;
+}
+.live-chain li.now {
+  border-color: var(--c-35c06a);
+  background: var(--c-0f2418);
+  color: var(--c-9be3b6);
+}
+.live-chain li.failed {
+  border-color: var(--c-5a2626);
+  color: var(--c-ff9a96);
+  text-decoration: line-through;
+}
+
+/* ---- The Banner step: parts and locks ---- */
+.live-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 6px 0;
+}
+.live-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.live-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.live-legend-locked i {
+  background: var(--c-ef5350);
+}
+.live-legend-position i {
+  background: var(--c-f0b23a);
+}
+.live-legend-free i {
+  background: var(--c-35c06a);
+}
+.live-partlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-partlist li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-partlist li:last-child {
+  border-bottom: 0;
+}
+@container live-main (max-width: 480px) {
+  .live-partlist li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .live-partlist .live-seg {
+    grid-column: 1 / -1;
+  }
+}
+.live-part-ic {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.live-part-ic.locked {
+  background: var(--c-ef5350);
+}
+.live-part-ic.position {
+  background: var(--c-f0b23a);
+}
+.live-part-ic.free {
+  background: var(--c-35c06a);
+}
+.live-part-name {
+  display: grid;
+  min-width: 0;
+}
+.live-seg button.l-locked[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--c-ef5350);
+}
+.live-seg button.l-position[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--c-f0b23a);
+}
+.live-seg button.l-free[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--c-35c06a);
+}
+.live-ai-refused {
+  margin: 4px 0 8px;
+  padding-left: 0;
+  list-style: none;
+}
+.live-ai-refused span {
+  color: var(--c-ff8f8a);
+  font-weight: 800;
+}
+
+/* ---- The Live numbers step ---- */
+.live-slots {
+  display: grid;
+  gap: 8px;
+}
+.live-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel, var(--bg));
+  text-align: left;
+}
+.live-slot[aria-selected="true"] {
+  border-color: var(--text);
+}
+.live-slot-name {
+  font-weight: 600;
+}
+.live-slot-val {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.live-slot-from {
+  grid-column: 1;
+  min-width: 0;
+}
+.live-slot .live-chip {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.live-numpick {
+  margin-top: 12px;
+}
+.live-numpick h4 {
+  margin: 0 0 4px;
+}
+.live-src-group h5 {
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.live-src {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.live-src:hover {
+  background: var(--bg-hover);
+}
+.live-src.off {
+  cursor: default;
+  opacity: 0.7;
+}
+.live-src input {
+  margin: 0;
+}
+.live-src-extra {
+  margin: 2px 0 8px 26px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--border-strong);
+}
+.live-src-extra p {
+  margin: 0 0 6px;
+}
+.live-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.live-own label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.live-own input[type="number"] {
+  width: 96px;
+}
+.live-own input[type="text"] {
+  width: 170px;
+  max-width: 100%;
+}
+.live-num-look {
+  margin-top: 10px;
+}
+
+/* ---- The preview while live: the LIVE tag, the Be right back card, the last picture greyed ---- */
+.live-stage-livetag {
+  position: absolute;
+  top: 1.6%;
+  right: 1.2%;
+  z-index: 40;
+  padding: 0.2em 0.7em;
+  border-radius: 4px;
+  background: var(--c-e0262b);
+  color: var(--c-ffffff);
+  font-size: clamp(9px, 1.6cqw, 22px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+.live-stage-brb {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, var(--c-1d1638), var(--c-07050e) 70%);
+  text-align: center;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.live-stage-brb p {
+  margin: 0.4em 0 0;
+  color: var(--c-ffffff);
+  font-size: max(10px, 7cqw);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.live-stage-brb small {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--c-b9b3d6);
+  font-size: max(8px, 3.4cqw);
+}
+.live-wordmark {
+  font-family: "Arial Black", "Segoe UI Black", Arial, sans-serif;
+  font-size: max(12px, 11cqw);
+  font-weight: 900;
+  line-height: 1;
+  -webkit-text-stroke: 0.05em var(--c-111111);
+  paint-order: stroke fill;
+}
+.live-wordmark .e {
+  color: var(--c-ff4fa3);
+}
+.live-wordmark .v {
+  color: var(--c-2f6bff);
+}
+.live-wordmark .a {
+  color: var(--c-b6f23a);
+}
+.live-wordmark .n {
+  color: var(--c-ff7a1a);
+}
+.live-wordmark .i {
+  color: var(--c-8a4dff);
+}
+.live-stage-picture.greyed {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+/* The page comes first when narrow (the side panels follow). */
+.live-panel .live-side {
+  order: 1;
+}
+.live-now-numbers .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.live-numbers > p,
+.live-parts > p {
+  margin: 0 0 10px;
+}
+
+/* ---- Phone stream deck (LiveDeckCard.tsx): sized by its own column (container), never the window ---- */
+.live-deck {
+  container-type: inline-size;
+}
+.live-deck .live-section-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.live-deck-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 0;
+}
+.live-deck-size select {
+  min-width: 0;
+  max-width: 8.5em;
+}
+.live-deck-grid {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0;
+}
+.live-deck-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+}
+.live-deck-cell.empty {
+  border-style: dashed;
+  background: transparent;
+}
+.live-deck-cell svg {
+  width: 40%;
+  height: 40%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.live-deck-cell img {
+  width: 50%;
+  height: 50%;
+  object-fit: contain;
+}
+.live-deck-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 300px) {
+  .live-deck-label {
+    display: none;
+  }
+}
+.live-deck-error {
+  color: var(--amber, var(--c-c77700));
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+
+/* ---- The stream's size picker and rewind tick (LiveStreamPanel.tsx QualityRow) and YouTube's health lines (LiveSteps.tsx) ---- */
+.live-quality {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 4px;
+}
+.live-quality-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-width: 0;
+}
+.live-quality-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.live-quality-size select {
+  min-width: 0;
+  max-width: 100%;
+}
+.live-quality-dvr {
+  gap: 5px;
+  cursor: pointer;
+}
+.live-quality-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--c-5a4316);
+  border-radius: 8px;
+  color: var(--c-ffd38a);
+}
+.live-issues ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.live-issues li {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.live-issues li[data-severity="error"] {
+  color: var(--c-ff9a96);
+}

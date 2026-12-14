@@ -1,0 +1,1599 @@
+/* "While you were away" review window (components/AwayReview.tsx): a wide window with a list on the left and the
+   chosen decision on the right, each a light card on a quiet ground. The app's own tokens, so Dark, Light and
+   Sticker each look like themselves. Sizes follow its own width: the window (awr-win), the list (awr-list) and
+   the detail (awr-detail) are containers, and a ResizeObserver sets .narrow for one column. */
+
+.away-review-backdrop {
+  padding: 0;
+}
+.away-summary.away-review {
+  /* The ground behind the cards, the cards, their lines, and the accent wash (icon tiles, the chosen row). */
+  --awr-ground: var(--bg);
+  --awr-card: var(--bg-raised);
+  --awr-line: var(--border-strong, var(--border));
+  --awr-soft: rgba(var(--accent-rgb), 0.09);
+  --awr-soft-line: rgba(var(--accent-rgb), 0.42);
+  --awr-on-mark: var(--bg);
+  box-sizing: border-box;
+  width: min(calc(100vw - 48px), 1800px);
+  /* As tall as what it shows, between a steady least height and the room there is. */
+  height: auto;
+  min-height: min(600px, calc(100vh - 32px));
+  max-height: min(calc(100vh - 32px), 1140px);
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  background: var(--awr-ground);
+  color: var(--text);
+  border: 1px solid var(--awr-line);
+  border-radius: 18px;
+  box-shadow: 0 18px 60px var(--c-0-0-0-350);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  container: awr-win / inline-size;
+}
+:root[data-theme='light'] .away-summary.away-review {
+  --awr-ground: var(--bg-raised);
+  --awr-card: var(--bg);
+  --awr-soft: rgba(var(--accent-rgb), 0.055);
+  --awr-soft-line: rgba(var(--accent-rgb), 0.36);
+}
+:root[data-skin='sticker'] .away-summary.away-review {
+  /* A warm near-white shell, white cards, quiet grey-lilac lines; violet stays for what is chosen and the main action. */
+  --awr-ground: var(--stk-card);
+  --awr-card: var(--stk-white);
+  --awr-line: color-mix(in srgb, var(--stk-violet) 10%, color-mix(in srgb, var(--stk-ink) 15%, var(--stk-white)));
+  --awr-on-mark: var(--stk-white);
+  --awr-soft: rgba(var(--accent-rgb), 0.09);
+  --awr-soft-line: rgba(var(--accent-rgb), 0.42);
+  border: 1px solid color-mix(in srgb, var(--stk-ink) 50%, var(--stk-white));
+  box-shadow: 0 18px 60px var(--c-0-0-0-350);
+}
+.away-review .awr-icon {
+  flex: 0 0 auto;
+}
+.away-review .muted {
+  color: var(--muted);
+}
+.away-review .small {
+  font-size: 12.5px;
+}
+.away-review p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.awr-n {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---- Header ---- */
+.awr-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding: 16px 28px 12px;
+}
+.awr-head-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  color: var(--accent);
+  background: var(--awr-soft);
+  border: 1px solid var(--awr-soft-line);
+  flex: 0 0 auto;
+}
+.awr-head-icon .awr-icon {
+  width: 30px;
+  height: 30px;
+}
+.awr-head-text {
+  flex: 1 1 320px;
+  max-width: 560px;
+  min-width: 0;
+}
+.away-review h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.awr-headline {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.awr-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.awr-tile {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  justify-content: start;
+  text-align: left;
+  min-width: 0;
+  padding: 8px 16px 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+  color: var(--text);
+  cursor: pointer;
+  white-space: normal;
+}
+.awr-tile-icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+}
+.awr-tile-icon .awr-icon {
+  width: 26px;
+  height: 26px;
+}
+.awr-tile.tone-all .awr-tile-icon {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--awr-on-mark);
+}
+.awr-tile.tone-all .awr-tile-icon .awr-icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.2;
+}
+.awr-tile-n {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.awr-tile-label {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.awr-tile-note {
+  font-size: 11.5px;
+}
+.away-review .awr-tile:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--awr-card) 88%, var(--text));
+}
+/* A tile that narrows the list is marked; "Decisions made" (everything) is the resting state, so it isn't. */
+.awr-tile.on:not([data-filter='all']) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.awr-tile.tone-medium {
+  background: color-mix(in srgb, var(--amber) 11%, var(--awr-card));
+  border-color: color-mix(in srgb, var(--amber) 38%, var(--awr-card));
+}
+.awr-tile.tone-medium .awr-tile-icon {
+  color: var(--amber);
+}
+.awr-tile.tone-high {
+  background: color-mix(in srgb, var(--red) 9%, var(--awr-card));
+  border-color: color-mix(in srgb, var(--red) 38%, var(--awr-card));
+}
+.awr-tile.tone-high .awr-tile-icon {
+  color: var(--red);
+}
+.awr-tile.tone-unclear .awr-tile-icon,
+.awr-tile.tone-wait .awr-tile-icon {
+  color: var(--muted);
+}
+.awr-art {
+  flex: 0 0 auto;
+  margin-left: auto;
+  height: 64px;
+  width: auto;
+}
+.awr-art-line {
+  stroke: var(--accent);
+}
+.awr-art-shadow {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.awr-art-glare {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.awr-art-tick {
+  stroke: var(--accent);
+}
+.awr-art-rule {
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--awr-card));
+}
+.awr-art-shine {
+  stroke: color-mix(in srgb, var(--awr-card) 50%, transparent);
+}
+.awr-art-handle {
+  stroke: color-mix(in srgb, var(--accent) 75%, black);
+}
+/* The picture only where it fits on the header's one line: with the four usual tiles on a wide window, never
+   beside the extra ones (Unclear, Still waiting). Less room still: the tiles become one line each. */
+@container awr-win (max-width: 1540px) {
+  .awr-art {
+    display: none;
+  }
+}
+@container awr-win (max-width: 1400px) {
+  .awr-head {
+    padding: 14px 20px 12px;
+  }
+  .awr-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+  }
+  .awr-head-icon .awr-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .away-review h2 {
+    font-size: 24px;
+  }
+  .awr-headline {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .awr-head-text {
+    flex-basis: 60%;
+    max-width: none;
+  }
+  .awr-tiles {
+    gap: 8px;
+    width: 100%;
+  }
+  .awr-tile {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 9px;
+    border-radius: 10px;
+  }
+  .awr-tile-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .awr-tile-icon .awr-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .awr-tile.tone-all .awr-tile-icon .awr-icon {
+    width: 13px;
+    height: 13px;
+  }
+  .awr-tile-n {
+    font-size: 16px;
+  }
+}
+
+/* ---- Body: list | detail ---- */
+.awr-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(320px, 30%, 520px) minmax(0, 1fr);
+}
+.away-review.narrow .awr-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The list sits on the window's own ground; the detail is a lighter panel beside it, one line between them. */
+.awr-left,
+.awr-right {
+  min-width: 0;
+  min-height: 0;
+}
+.awr-left {
+  padding-left: 12px;
+}
+.awr-right {
+  background: var(--awr-card);
+  border: 1px solid var(--awr-line);
+  border-right: none;
+  border-bottom: none;
+  border-radius: 16px 0 0 0;
+}
+.away-review.narrow .awr-left {
+  padding-left: 0;
+}
+.away-review.narrow .awr-right {
+  border: 1px solid var(--awr-line);
+  border-radius: 14px;
+}
+.awr-left {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container: awr-list / inline-size;
+}
+.awr-left-head {
+  padding: 16px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.awr-left-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.awr-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.awr-search {
+  flex: 1 1 110px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--awr-line);
+  border-radius: 10px;
+  background: var(--awr-card);
+  color: var(--muted);
+}
+.away-review .awr-search input,
+.away-review .awr-search input[type='search'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 0;
+  font: inherit;
+  outline: none;
+}
+.awr-search:focus-within {
+  border-color: var(--accent);
+}
+.awr-filter {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+.awr-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.awr-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 9px 8px 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+  cursor: pointer;
+  min-width: 0;
+}
+.awr-row:hover {
+  background: color-mix(in srgb, var(--awr-card) 92%, var(--text));
+}
+.awr-row.on,
+.awr-row.on:hover {
+  background: var(--awr-soft);
+  border-color: var(--awr-soft-line);
+  box-shadow: 0 0 0 1px var(--awr-soft-line) inset;
+}
+.awr-row:focus-visible,
+.away-review button:focus-visible,
+.away-review select:focus-visible,
+.awr-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.awr-row-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1.3;
+  /* The whole question, however long: the row grows. */
+  overflow-wrap: anywhere;
+}
+.awr-row-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+.awr-row-meta .awr-badges {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.awr-row-time {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.awr-row-go {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.awr-empty {
+  padding: 24px 16px;
+}
+/* A slim list: the badge and the time go under the question. */
+@container awr-list (max-width: 430px) {
+  .awr-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .awr-row .awr-thumb,
+  .awr-row-go {
+    grid-row: 1 / span 2;
+  }
+  .awr-row-meta {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .awr-row-go {
+    grid-column: 3;
+  }
+  .awr-left-head h3 {
+    font-size: 17px;
+  }
+}
+/* Slimmer still: the search box gets the whole line, so its hint isn't cut short. */
+@container awr-list (max-width: 380px) {
+  .awr-search {
+    flex-basis: 100%;
+  }
+  .awr-filter {
+    flex: 1 1 auto;
+  }
+}
+
+/* Thumbnails: the real picture, else an icon on the accent wash. */
+.awr-thumb {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--awr-card);
+  border: 1px solid var(--awr-line);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.awr-thumb.icon {
+  background: var(--awr-soft);
+  border-color: var(--awr-soft-line);
+  color: var(--accent);
+}
+.awr-thumb.icon .awr-icon {
+  width: 24px;
+  height: 24px;
+}
+.awr-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.awr-thumb.big {
+  width: 104px;
+  height: 70px;
+}
+.awr-thumb.icon.big {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+/* Badges: risk (low green, medium amber, high red), Unclear (not a risk: neutral, dashed), waiting, lesson. */
+.awr-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.awr-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--awr-line);
+  white-space: nowrap;
+  line-height: 1.5;
+}
+.awr-badge.risk-low {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, var(--awr-card));
+  background: color-mix(in srgb, var(--green) 12%, var(--awr-card));
+}
+.awr-badge.risk-medium {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 50%, var(--awr-card));
+  background: color-mix(in srgb, var(--amber) 16%, var(--awr-card));
+}
+.awr-badge.risk-high {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 50%, var(--awr-card));
+  background: color-mix(in srgb, var(--red) 12%, var(--awr-card));
+}
+.awr-badge.unclear {
+  color: var(--muted);
+  border-style: dashed;
+  border-color: var(--muted);
+  background: var(--awr-card);
+}
+.awr-badge.wait {
+  color: var(--text);
+  background: var(--awr-ground);
+}
+.awr-badge.mini {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  width: 22px;
+  height: 22px;
+}
+.awr-badge.mini .awr-icon {
+  width: 13px;
+  height: 13px;
+}
+.awr-badge.lesson,
+.awr-badge.tess {
+  color: var(--accent);
+  border-color: var(--awr-soft-line);
+  background: var(--awr-soft);
+}
+
+/* ---- Detail ---- */
+/* The stepper on top, the decision's cards scrolling in the middle, its options and actions always in view below. */
+.awr-right {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 14px 22px 16px;
+  container: awr-detail / inline-size;
+}
+.awr-right > * {
+  flex: 0 0 auto;
+}
+/* The decision takes the height it needs and no more: its options and actions follow its cards, and reach the
+   pane's bottom edge (the cards scrolling above them) only when there is more than fits. */
+.awr-right > .awr-detail {
+  flex: 0 1 auto;
+}
+.away-review .awr-back {
+  margin-bottom: 8px;
+}
+.awr-stepper {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.away-review .awr-step {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  padding: 0;
+  font-size: 16px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+}
+.awr-step-text {
+  font-weight: 650;
+  font-size: 15px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+  white-space: nowrap;
+}
+.awr-stepper-badges {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.awr-stepper-badges .awr-badge {
+  font-size: 14px;
+  padding: 3px 14px;
+}
+.away-review .awr-stepper-badges .text-button {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.awr-why-level {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  cursor: help;
+}
+.awr-why-level .awr-icon {
+  width: 20px;
+  height: 20px;
+}
+.awr-detail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.awr-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.awr-scroll > * {
+  flex: 0 0 auto;
+}
+.awr-d-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.awr-d-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--awr-soft);
+  border: 1px solid var(--awr-soft-line);
+}
+.awr-d-icon .awr-icon {
+  width: 20px;
+  height: 20px;
+}
+.awr-d-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.away-review h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.away-review h4 .awr-icon {
+  color: var(--accent);
+  width: 20px;
+  height: 20px;
+}
+.away-review h5 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+/* Context | What changed | Related item: one card, a line between its parts. */
+.awr-facts {
+  display: flex;
+  padding: 12px 0;
+  border: 1px solid var(--awr-line);
+  border-radius: 12px;
+  background: var(--awr-card);
+}
+.awr-fact {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 16px;
+}
+.awr-fact + .awr-fact {
+  border-left: 1px solid var(--awr-line);
+}
+/* Context (which job, the situation, what each option meant) gets the most of the row; the related item a little more
+   than What changed. */
+.awr-fact.awr-fact-context {
+  flex-grow: 1.35;
+}
+.awr-fact-related {
+  flex-grow: 1.1;
+}
+.awr-fact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  /* A long word or name wraps inside its box, never under the line beside it. */
+  overflow-wrap: anywhere;
+}
+/* The job's plain title on its own line: one line, shortened with "…" (the whole title is its tooltip). */
+.awr-job {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.awr-context-line {
+  margin: 0;
+}
+/* "Your original question": each choice with what it does, the recommended one tagged, the chosen one marked. */
+.awr-asked-options {
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.awr-asked-options li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 9px;
+  border-left: 3px solid var(--awr-line);
+  overflow-wrap: anywhere;
+}
+.awr-asked-options li.chosen {
+  border-left-color: var(--accent);
+}
+.awr-asked-label {
+  font-weight: 650;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.awr-asked-effect {
+  font-size: 13px;
+}
+.awr-out {
+  padding-left: 9px;
+  border-left: 3px solid var(--awr-line);
+}
+.awr-out.ok {
+  border-left-color: var(--green);
+}
+.awr-out.wait {
+  border-left-color: var(--amber);
+}
+.awr-related {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.awr-related-text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* As the mock-up: what it is (bold), then Round and File, each on its own line; the open button at the top right. */
+.awr-related {
+  border: 1px solid var(--awr-line);
+  border-radius: 12px;
+  background: var(--awr-card);
+  padding: 8px;
+}
+.awr-related-text {
+  gap: 3px;
+}
+.awr-related-title {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.awr-related-line {
+  overflow-wrap: anywhere;
+}
+.awr-related-open {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--accent);
+  border-radius: 8px;
+}
+.awr-related-open:hover {
+  background: var(--awr-soft);
+}
+.awr-related-open .awr-icon {
+  width: 16px;
+  height: 16px;
+}
+/* A small drawn tab (its bar and two buttons): a question about an Evani.App tab. */
+.awr-tab-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  background: var(--awr-card);
+  border-color: var(--awr-line);
+}
+.awr-tabp-bar {
+  display: flex;
+  gap: 3px;
+  padding: 4px 5px;
+  background: var(--awr-soft);
+  border-bottom: 1px solid var(--awr-soft-line);
+}
+.awr-tabp-bar span {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--awr-soft-line);
+}
+.awr-tabp-bar span:first-child {
+  background: var(--accent);
+}
+.awr-tabp-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px;
+}
+.awr-tabp-btn {
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--awr-line);
+  color: var(--muted);
+}
+.awr-tabp-btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--c-ffffff);
+}
+/* The shared file list (components/CardFiles.tsx), flat inside this card: the name in full, its buttons under it. */
+.awr-related .card-files {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.awr-related .card-files-head {
+  display: none;
+}
+.awr-related .card-file-row {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.awr-related .card-file-text {
+  flex: 1 1 calc(100% - 34px);
+}
+.awr-related .card-file-name {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Your original question | What I decided. */
+.awr-qd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.awr-card {
+  min-width: 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--awr-line);
+  background: var(--awr-card);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.awr-card h4 {
+  margin-bottom: 2px;
+}
+.awr-asked {
+  background: var(--awr-soft);
+  border-color: var(--awr-soft-line);
+}
+.awr-question {
+  font-size: 15px;
+}
+.awr-sub {
+  margin-top: 6px;
+}
+.awr-decision {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--awr-card));
+  background: color-mix(in srgb, var(--green) 9%, var(--awr-card));
+}
+.awr-done-mark {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.away-review h4 .awr-done-mark .awr-icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3.4;
+  color: var(--awr-card);
+}
+.awr-decision.safe {
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--awr-card));
+  background: color-mix(in srgb, var(--amber) 9%, var(--awr-card));
+}
+.awr-decision.safe .awr-done-mark {
+  background: var(--amber);
+}
+.awr-decision-text {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.awr-card h4 {
+  flex-wrap: wrap;
+}
+.awr-origin {
+  margin-left: auto;
+  display: inline-flex;
+  min-width: 0;
+}
+.awr-origin-label {
+  font-weight: 650;
+  font-size: 12.5px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--awr-card);
+  border: 1px solid var(--awr-line);
+}
+.awr-origin[data-origin='lesson'] .awr-origin-label,
+.awr-origin[data-origin='assistant'] .awr-origin-label {
+  color: var(--accent);
+  border-color: var(--awr-soft-line);
+}
+.awr-lesson {
+  margin-top: 4px;
+}
+
+/* Your options (at the time) | What you can do now: under the scrolling cards, always in view. With a form open
+   (your own answer, what you would have done) it may take most of the pane, and scrolls on its own past that. */
+.awr-actions {
+  flex: 0 0 auto;
+  gap: 10px;
+}
+.awr-act-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px 18px;
+}
+.awr-act-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.awr-act-then {
+  flex: 1 1 0;
+}
+.awr-act-now {
+  flex: 0 1 auto;
+}
+.awr-act-then + .awr-act-now {
+  padding-left: 18px;
+  border-left: 1px solid var(--awr-line);
+}
+.awr-act-group h4 {
+  margin: 0;
+}
+.awr-act-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.awr-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.awr-options li {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--awr-line);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.awr-options li.chosen {
+  padding-left: 8px;
+  border: 1px solid var(--awr-soft-line);
+  box-shadow: 0 0 0 1px var(--awr-soft-line) inset;
+  background: var(--awr-soft);
+  color: var(--text);
+  font-weight: 650;
+}
+.awr-opt-mark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--awr-on-mark);
+}
+.awr-opt-mark .awr-icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3.4;
+}
+.awr-opt-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.awr-opt-tag.rec {
+  color: var(--accent);
+}
+.awr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.away-review .awr-buttons button:not(.text-button) {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-weight: 650;
+}
+.awr-reasons {
+  margin: 0;
+  padding-left: 18px;
+}
+.awr-answer textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Recall & apply new answer (OWN-14): the original choices as radio rows, then your own instruction. Scoped under
+   .away-review so a dialog's own label rules (stacked, small, grey) don't win. */
+.away-review .awr-recall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.awr-recall-title {
+  font-weight: 700;
+}
+.away-review .awr-recall-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.away-review .awr-recall-choice {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: normal;
+  line-height: 1.35;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.away-review .awr-recall-choice:hover {
+  background: color-mix(in srgb, var(--awr-card) 92%, var(--text));
+}
+.away-review .awr-recall-choice.on {
+  background: var(--awr-soft);
+  font-weight: 650;
+}
+.away-review .awr-recall-choice.was,
+.away-review .awr-recall-choice.was:hover {
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+.away-review .awr-recall-choice input[type='radio'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+.awr-recall-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.away-review .awr-recall-note {
+  margin: 0;
+}
+
+/* A changed decision: "Changed by you", and how the new answer reached the job. */
+.awr-row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.awr-changed-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.awr-badge.changed {
+  color: var(--accent);
+  border-color: var(--awr-soft-line);
+  background: var(--awr-soft);
+}
+.awr-badge.how {
+  color: var(--text);
+  background: var(--awr-ground);
+}
+.awr-badge.how.waiting {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 50%, var(--awr-card));
+  background: color-mix(in srgb, var(--amber) 16%, var(--awr-card));
+}
+.awr-row .awr-changed-tags .awr-badge {
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+.awr-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}
+.awr-changed-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The detail when it is slimmer: the related item goes under the other two; slimmer still, its cards stack. */
+@container awr-detail (max-width: 900px) {
+  .awr-thumb.big {
+    width: 84px;
+    height: 58px;
+  }
+}
+@container awr-detail (max-width: 700px) {
+  .awr-facts {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .awr-fact,
+  .awr-fact:first-child {
+    flex: 1 1 40%;
+  }
+  .awr-fact.awr-fact-related {
+    flex-basis: 100%;
+    border-left: none;
+    border-top: 1px solid var(--awr-line);
+    padding-top: 12px;
+  }
+}
+@container awr-detail (max-width: 560px) {
+  .awr-facts {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .awr-fact + .awr-fact {
+    border-left: none;
+    border-top: 1px solid var(--awr-line);
+    padding-top: 12px;
+  }
+  .awr-qd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .awr-act-row {
+    flex-direction: column;
+  }
+  .awr-act-then + .awr-act-now {
+    padding-left: 0;
+    border-left: none;
+    padding-top: 12px;
+    border-top: 1px solid var(--awr-line);
+  }
+  .awr-d-title {
+    font-size: 21px;
+  }
+}
+@container awr-detail (max-width: 460px) {
+  .awr-related {
+    flex-direction: column;
+  }
+  .awr-thumb.big {
+    width: 100%;
+    height: 150px;
+  }
+}
+
+/* ---- Footer ---- */
+.awr-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 28px 12px;
+}
+.awr-foot > .muted {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+.awr-foot .spacer {
+  display: none;
+}
+.away-review .awr-foot button {
+  min-width: 96px;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+@container awr-win (max-width: 1400px) {
+  .awr-foot {
+    padding: 10px 20px 12px;
+  }
+  .awr-foot > .muted {
+    font-size: 13px;
+  }
+}
+
+/* ---- Narrow (one column) ---- */
+.away-review.narrow .awr-head {
+  padding: 12px 14px 10px;
+  gap: 8px 10px;
+}
+.away-review.narrow .awr-head-icon {
+  display: none;
+}
+.away-review.narrow h2 {
+  font-size: 20px;
+}
+.away-review.narrow .awr-head-text {
+  flex-basis: 100%;
+}
+.away-review.narrow .awr-tiles {
+  gap: 6px;
+}
+.away-review.narrow .awr-tile {
+  flex: 1 1 calc(33% - 6px);
+  padding: 5px 8px;
+}
+.away-review.narrow .awr-tile-label {
+  white-space: normal;
+  min-width: 0;
+}
+.away-review.narrow .awr-tile-note {
+  display: none;
+}
+.away-review.narrow .awr-body {
+  padding: 0 14px;
+}
+.away-review.narrow .awr-right {
+  padding: 12px 14px 18px;
+}
+.away-review.narrow .awr-foot {
+  padding: 10px 14px 12px;
+}
+
+/* ---- Sticker: white fields and buttons with an ink edge, as everywhere in that look. ---- */
+:root[data-skin='sticker'] .away-review .awr-search {
+  background: var(--stk-white);
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .away-review .awr-badge.risk-medium {
+  background: var(--stk-needs);
+  border-color: var(--stk-yellow);
+}
+:root[data-skin='sticker'] .away-review .awr-tile.tone-medium {
+  background: var(--stk-needs);
+  border-color: var(--stk-yellow);
+}
+
+/* Quiet edges: the accent line is kept for the chosen row, the chosen option and the main button. */
+.awr-asked,
+.awr-thumb.icon,
+.awr-head-icon,
+.awr-d-icon {
+  border-color: var(--awr-line);
+}
+.awr-foot {
+  border-top: 1px solid var(--awr-line);
+}
+
+/* ---- A form open (your own answer, what you would have done): the whole decision is one scrolling page ---- */
+.awr-detail:has(.awr-actions[data-form='open']) {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.awr-detail:has(.awr-actions[data-form='open']) > * {
+  flex: 0 0 auto;
+}
+.awr-detail:has(.awr-actions[data-form='open']) .awr-scroll {
+  overflow: visible;
+}
+
+/* ---- Compact (a short window, or one column): what was asked and decided first, the options with the cards,
+   and the actions as one slim bar that stays in view ---- */
+.awr-opts-compact {
+  display: none;
+}
+.away-review.compact .awr-opts-compact {
+  display: flex;
+  order: 2;
+}
+.away-review.compact .awr-qd {
+  order: 1;
+}
+.away-review.compact .awr-facts {
+  order: 3;
+}
+.away-review.compact .awr-actions {
+  padding: 9px 14px;
+  gap: 6px;
+}
+.away-review.compact .awr-act-group h4,
+.away-review.compact .awr-act-then .awr-options {
+  display: none;
+}
+.away-review.compact .awr-act-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.away-review.compact .awr-act-then {
+  flex: 0 1 auto;
+}
+.away-review.compact .awr-act-then + .awr-act-now,
+.away-review.compact .awr-act-now {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+}
+.away-review.compact .awr-d-title {
+  font-size: 21px;
+}
+
+/* The two extra counts (Unclear, Still waiting): one quiet line each, stacked beside the four main tiles. */
+.awr-tiles-minor {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.awr-tiles-minor .awr-tile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 8px;
+  border-radius: 9px;
+}
+.awr-tiles-minor .awr-tile-icon {
+  width: 18px;
+  height: 18px;
+}
+.awr-tiles-minor .awr-tile-icon .awr-icon {
+  width: 16px;
+  height: 16px;
+}
+.awr-tiles-minor .awr-tile-n {
+  font-size: 14px;
+}
+@container awr-win (max-width: 1400px) {
+  .awr-tiles-minor {
+    display: contents;
+  }
+}
+.away-review.narrow .awr-tiles-minor {
+  display: contents;
+}
+
+/* Compact: what is further down the decision, and a way there. */
+.awr-more {
+  display: none;
+}
+.away-review.compact .awr-more {
+  display: block;
+  align-self: flex-start;
+  text-align: left;
+  white-space: normal;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 12.5px;
+}
+
+/* ---- Sticker: softly shaded surfaces and a quiet edge on the main buttons ---- */
+:root[data-skin='sticker'] .away-review .awr-right {
+  background: color-mix(in srgb, var(--stk-card) 50%, var(--stk-white));
+}
+:root[data-skin='sticker'] .away-review .awr-tile:not(.tone-medium):not(.tone-high) {
+  background: linear-gradient(180deg, var(--stk-white), color-mix(in srgb, var(--stk-lavender) 30%, var(--stk-white)));
+}
+:root[data-skin='sticker'] .away-review .awr-row.on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stk-lavender) 32%, var(--stk-white)), color-mix(in srgb, var(--stk-lavender) 58%, var(--stk-white)));
+}
+:root[data-skin='sticker'] .app .away-review button.primary,
+:root[data-skin='sticker'] .app .away-review button.primary:hover:not(:disabled) {
+  border: 1px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.28);
+}
+
+/* ---- Compact (a short window, or one column): only the question and its cards scroll, and the scrolling area ends
+   above the action row, so no line or option ever sits behind the buttons or is sliced by them: each one scrolls fully
+   into view above them. The stepper stays at the top, the action row below, both outside the scroll. A form open (your
+   own answer) keeps its own rule above: there the decision is one scrolling page. ---- */
+.away-review.compact .awr-right:not(:has(.awr-actions[data-form='open'])) > .awr-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.away-review.compact .awr-right:not(:has(.awr-actions[data-form='open'])) .awr-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+.away-review.compact .awr-right:not(:has(.awr-actions[data-form='open'])) .awr-actions {
+  border-top: 1px solid var(--awr-line);
+}
+
+/* ---- A little depth (wide and roomy sizes, as in the mock-up): soft shadows and a faint top-to-bottom wash ---- */
+.awr-facts,
+.awr-card,
+.awr-row {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--c-0-0-0-350) 45%, transparent),
+    0 10px 22px -10px color-mix(in srgb, var(--c-0-0-0-350) 75%, transparent);
+}
+/* The Related item's inner card sits a little above its row, as the mock-up's does. */
+.awr-related {
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--c-0-0-0-350) 60%, transparent);
+}
+.awr-facts {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--awr-card) 94%, var(--text)), var(--awr-card));
+}
+.awr-asked {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--awr-soft) 100%, transparent), var(--awr-soft));
+}
+@container awr-win (min-width: 1541px) {
+  /* As big as the mock-up's: it overlaps the header's padding instead of making the header taller. */
+  .awr-art {
+    height: 108px;
+    margin: -12px -10px -14px auto;
+  }
+  /* The headline may take a third line, so the bigger picture stays on the header's one line. */
+  .awr-head-text {
+    flex-basis: 270px;
+  }
+  .awr-head {
+    padding-top: 18px;
+  }
+}
+
+/* ---- Sticker, as the mock-up: a soft finish inside this window. Thin grey-lilac edges instead of ink outlines,
+   soft blurred shadows instead of hard offset ones, pale tints on the risk tiles; violet stays for what is chosen
+   and the main action. ---- */
+:root[data-skin='sticker'] .away-summary.away-review {
+  --awr-edge: color-mix(in srgb, var(--stk-violet) 14%, color-mix(in srgb, var(--stk-ink) 26%, var(--stk-white)));
+  --awr-soft-shadow: 0 1px 2px color-mix(in srgb, var(--stk-violet-deep) 10%, transparent), 0 6px 16px -8px color-mix(in srgb, var(--stk-violet-deep) 30%, transparent);
+  border-color: color-mix(in srgb, var(--stk-ink) 18%, var(--stk-white));
+  box-shadow: 0 24px 70px -12px color-mix(in srgb, var(--stk-violet-deep) 40%, transparent);
+}
+/* (:not(#awr-soft) matches every element: it only lifts these rules over the app-wide Sticker outlines and
+   offset shadows, which are more specific, inside this window alone.) */
+:root[data-skin='sticker'] .away-review button:not(.primary):not(.text-button):not(.awr-tile):not(.awr-row):not(#awr-soft),
+:root[data-skin='sticker'] .away-review .awr-search:not(#awr-soft),
+:root[data-skin='sticker'] .away-review select:not(#awr-soft) {
+  border: 1px solid var(--awr-edge);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--stk-violet-deep) 8%, transparent);
+}
+:root[data-skin='sticker'] .away-review .awr-search input:not(#awr-soft) {
+  border: none;
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .away-review button.primary:not(#awr-soft),
+:root[data-skin='sticker'] .away-review button.primary:not(#awr-soft):hover:not(:disabled),
+:root[data-skin='sticker'] .away-review button.primary:not(#awr-soft):active:not(:disabled) {
+  border: 1px solid color-mix(in srgb, var(--accent) 80%, var(--stk-violet-deep));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, var(--stk-white)), var(--accent));
+  box-shadow: 0 4px 12px -2px rgba(var(--accent-rgb), 0.38);
+  transform: none;
+}
+:root[data-skin='sticker'] .away-review .awr-tile,
+:root[data-skin='sticker'] .away-review .awr-row,
+:root[data-skin='sticker'] .away-review .awr-card,
+:root[data-skin='sticker'] .away-review .awr-facts {
+  box-shadow: var(--awr-soft-shadow);
+}
+:root[data-skin='sticker'] .away-review .awr-tile.tone-medium {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stk-orange) 6%, var(--stk-white)), color-mix(in srgb, var(--stk-orange) 13%, var(--stk-white)));
+  border-color: color-mix(in srgb, var(--stk-orange) 26%, var(--stk-white));
+}
+:root[data-skin='sticker'] .away-review .awr-tile.tone-high {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stk-pink) 5%, var(--stk-white)), color-mix(in srgb, var(--stk-pink) 11%, var(--stk-white)));
+  border-color: color-mix(in srgb, var(--stk-pink) 26%, var(--stk-white));
+}
+:root[data-skin='sticker'] .away-review .awr-badge.risk-medium {
+  background: color-mix(in srgb, var(--stk-yellow) 32%, var(--stk-white));
+  border-color: color-mix(in srgb, var(--stk-yellow) 70%, var(--stk-white));
+}

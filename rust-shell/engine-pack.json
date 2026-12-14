@@ -1,0 +1,20 @@
+{
+  "_": "The Evani.Dev engine pack every Evani.App installer carries (docs/evani-engine-in-app.md). Any change here is a new engine for every install: change it on purpose, with the new pack's figures.",
+  "schema": "evani-app-engine-pin/1",
+  "pack_version": "0.4.0",
+  "platform": "windows-x64",
+  "engine_commit": "a273afc05f2d1f21ddbd2148795adb09c14524ae",
+  "contract_commit": "94ebcd00",
+  "live_protocol": "evani-live/1",
+  "manifest_sha256": "f13a533cb355469952f9c6eb44cdff88061364b2a0919e4e71eebcef1b0d5188",
+  "files": 19277,
+  "unpacked_bytes": 951103693,
+  "archive": {
+    "file": "evani-engine-0.4.0-windows-x64.tar.gz",
+    "sha256": null,
+    "bytes": null,
+    "_todo": "filled in at next week's release, from the signed pack's archive (docs/release.md, engine pin TODO)"
+  },
+  "signer": "Microsoft Trusted Signing (evanisigning / evani-public-trust, CN=Snoaper)",
+  "licence": "MIT"
+}

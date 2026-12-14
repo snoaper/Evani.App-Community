@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "id": "find-the-cause",
+  "title": "Find the cause of a problem",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Find why something goes wrong, with evidence, before changing anything, and name the smallest fix.",
+  "needs": [
+    {
+      "name": "symptom",
+      "required": true,
+      "kind": "text",
+      "about": "What goes wrong, in plain words."
+    },
+    {
+      "name": "where_seen",
+      "required": true,
+      "kind": "target",
+      "about": "Where it shows (a page, a screen, a program, a build)."
+    },
+    {
+      "name": "since_when",
+      "required": false,
+      "kind": "text",
+      "about": "When it started, if known."
+    }
+  ],
+  "output": "The cause, the evidence and the smallest fix.",
+  "start": "reproduce",
+  "nodes": [
+    {
+      "id": "reproduce",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "See it happen",
+        "says": "Make the problem happen and collect what shows it."
+      },
+      "payload": {
+        "instructions": "Make the symptom happen where_seen, with synthetic input only. Collect the evidence: browser_logs and browser_eval for a page, the program’s own log, and resource_check when it may be load. Look at what changed since_when.",
+        "refs": [
+          "SAFE-02",
+          "WORK-19"
+        ],
+        "constraints": [
+          "You MUST NOT change anything yet, because the cause comes first."
+        ],
+        "troubleshooting": "If it won’t happen again, write down exactly what was tried and ask for the steps that made it happen."
+      }
+    },
+    {
+      "id": "whys",
+      "kind": "step",
+      "type": "research",
+      "front": {
+        "title": "Ask why, step by step",
+        "says": "Write the chain of why questions from the symptom to its cause."
+      },
+      "payload": {
+        "instructions": "Post the chain with share_root_cause before any edit: each why answered from the evidence, as many as it takes (never padded to five). Mark which answers are proven and which are guesses.",
+        "refs": [
+          "WORK-19"
+        ],
+        "constraints": [
+          "You MUST post the chain before your first edit, because the owner reads it first."
+        ]
+      }
+    },
+    {
+      "id": "proven",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is the cause proven?",
+        "says": "Does the evidence prove the cause?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "Test more"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when a test shows it (taking the cause away stops the symptom); no while it is a guess."
+      }
+    },
+    {
+      "id": "test-more",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Test the guess",
+        "says": "Try the guess with a small experiment, then decide again."
+      },
+      "payload": {
+        "instructions": "Try one small experiment that would prove or disprove the guess, and update the chain with share_root_cause. After the third round, report the best-supported cause and what is still unsure.",
+        "refs": [
+          "WORK-19"
+        ],
+        "constraints": [
+          "You SHOULD test one guess at a time, so the result is clear."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Cause found",
+        "says": "The cause is found, with evidence."
+      },
+      "payload": {
+        "instructions": "Report the cause, the evidence and the smallest fix."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "reproduce",
+      "to": "whys"
+    },
+    {
+      "from": "whys",
+      "to": "proven"
+    },
+    {
+      "from": "proven",
+      "to": "done",
+      "outcome": "yes"
+    },
+    {
+      "from": "proven",
+      "to": "test-more",
+      "outcome": "no"
+    },
+    {
+      "from": "test-more",
+      "to": "proven"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

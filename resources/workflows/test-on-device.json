@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "id": "test-on-device",
+  "title": "Test on a phone, tablet or headset",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Borrow a test device, run the checks on it, and give it back.",
+  "needs": [
+    {
+      "name": "device",
+      "required": true,
+      "kind": "target",
+      "about": "Which device: its name, or phone, tablet or headset."
+    },
+    {
+      "name": "build",
+      "required": true,
+      "kind": "file",
+      "about": "The build or page to test."
+    },
+    {
+      "name": "checks",
+      "required": true,
+      "kind": "text",
+      "about": "What to check, one thing per line."
+    }
+  ],
+  "output": "Pictures and a pass or fail for each check, and the device given back.",
+  "start": "borrow",
+  "nodes": [
+    {
+      "id": "borrow",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Borrow the device",
+        "says": "Find the device and ask for it with a plan of the work."
+      },
+      "payload": {
+        "instructions": "Call list_devices, then request_device for the device with a plain plan (“install the build and run the checks”). Use it only once it is yours; wait for the notice if it is busy.",
+        "refs": [
+          "TOOL-12"
+        ],
+        "constraints": [
+          "You MUST NOT touch a device that isn’t yours yet, because someone else may be testing on it."
+        ]
+      }
+    },
+    {
+      "id": "awake",
+      "kind": "decision",
+      "type": "test",
+      "front": {
+        "title": "Is it awake and unlocked?",
+        "says": "Is the device awake and unlocked?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when a screenshot shows the home screen; no when it is dark or locked."
+      }
+    },
+    {
+      "id": "unlock",
+      "kind": "step",
+      "type": "step",
+      "front": {
+        "title": "Wake it",
+        "says": "Wake and unlock the device."
+      },
+      "payload": {
+        "instructions": "Call unlock_device for the device; a step refused as locked means it is asleep, not that the app failed. Take a screenshot to see the home screen. Then go on.",
+        "refs": [
+          "TOOL-12"
+        ],
+        "constraints": [
+          "You SHOULD check the screen before the first check, so a dark screen isn’t read as a failure."
+        ]
+      }
+    },
+    {
+      "id": "run",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Run the checks",
+        "says": "Install the build and run each check, with a picture of each."
+      },
+      "payload": {
+        "instructions": "Install the build and run each of the checks, taking a screenshot at each pass line; for a headset, look with headset_preview. Note pass or fail for each.",
+        "refs": [
+          "WORK-18",
+          "SAFE-02"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If the install fails, read why, fix the build’s signing or version, and try once more."
+      }
+    },
+    {
+      "id": "give-back",
+      "kind": "step",
+      "type": "step",
+      "front": {
+        "title": "Give it back",
+        "says": "Give the device back so others can use it."
+      },
+      "payload": {
+        "instructions": "Call release_device for the device as soon as the checks are done, even when some failed. Leave it as you found it: close the app you installed and remove the test build if the plan said so.",
+        "refs": [
+          "TOOL-12"
+        ],
+        "constraints": [
+          "You MUST give the device back, because others wait for it."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Tested",
+        "says": "The checks ran and the device is back."
+      },
+      "payload": {
+        "instructions": "Report each check with its picture and pass or fail."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "borrow",
+      "to": "awake"
+    },
+    {
+      "from": "awake",
+      "to": "run",
+      "outcome": "yes"
+    },
+    {
+      "from": "awake",
+      "to": "unlock",
+      "outcome": "no"
+    },
+    {
+      "from": "unlock",
+      "to": "run"
+    },
+    {
+      "from": "run",
+      "to": "give-back"
+    },
+    {
+      "from": "give-back",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

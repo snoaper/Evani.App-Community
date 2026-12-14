@@ -1,0 +1,22 @@
+/* The install-time command-tools note (components/CliPathNotice.tsx), placed by noticePlace.ts. */
+.update-notice.cli-path-notice {
+  align-items: flex-start;
+  /* Its own width up to max-width (noticePlace.ts), not just the room right of its centre point. */
+  width: max-content;
+  max-width: min(560px, calc(100% - 48px));
+}
+.cpn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cli-path-notice > button {
+  flex: none;
+}
+/* The same note inside first-time setup's tools step (components/FirstRun.tsx). */
+.fr-cli-path-note {
+  margin-top: 12px;
+}

@@ -1,0 +1,527 @@
+/* The Evani helper (HelperLayer.tsx, helperArt.tsx): a sticker "?" in every theme. The Evani sticker
+   look stays the same everywhere (hot-pink body, yellow dot, ink outline, white die-cut rim, hard
+   offset shadow); only the shadow, rim and bubble colours change for contrast on dark backgrounds.
+   Motion is transforms and opacity only. Nothing here runs while the helper is away: the layer is
+   only mounted while it is out. With prefers-reduced-motion it appears, points and leaves with no
+   walking, climbing or waving. */
+
+.eh-layer {
+  --eh-ink: #111111;
+  --eh-body: #ff4fa3;
+  --eh-dot: #ffd43b;
+  --eh-rim: #ffffff;
+  --eh-shadow: #111111;
+  --eh-hand: #ffffff;
+  --eh-shoe: #8a4dff;
+  --eh-shine: rgba(255, 255, 255, 0.75);
+  --eh-white: #ffffff;
+  --eh-zip-tape: #2f6bff;
+  --eh-zip-teeth: #e9e4d6;
+  --eh-zip-gap: #111111;
+  --eh-bubble: #ffd43b;
+  --eh-bubble-ink: #111111;
+  --eh-bubble-shadow: #111111;
+  --eh-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: fixed;
+  inset: 0;
+  /* Under the tours and tab cards (tours.css) and the sign-in screen; it leaves as soon as a dialog opens. */
+  z-index: 2147479000;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+/* Dark backgrounds: a cream die-cut rim and a deep shadow keep the sticker edge readable. */
+:root[data-theme='dark'] .eh-layer {
+  --eh-rim: #fffdf5;
+  --eh-shadow: rgba(0, 0, 0, 0.7);
+  --eh-bubble-shadow: rgba(0, 0, 0, 0.75);
+  --eh-zip-gap: #000000;
+}
+/* Sticker dark (Sticker Shop on a dark base): the website's violet shadow under the cream rim. */
+:root[data-theme='dark'][data-skin='sticker'] .eh-layer {
+  --eh-shadow: #4b1fb0;
+  --eh-bubble-shadow: #4b1fb0;
+}
+
+/* ---- Placement ---- */
+
+.eh-pos,
+.eh-zip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.eh-zip {
+  width: 86px;
+  height: 24px;
+  transform: var(--eh-zip-at);
+  animation: eh-zip-in 160ms ease-out both;
+}
+.eh-zip[data-zip='close'] {
+  animation: eh-zip-out 420ms ease-in 120ms both;
+}
+.eh-zipsvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.eh-hop,
+.eh-rise,
+.eh-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.eh-face[data-facing='left'] {
+  transform: scaleX(-1);
+}
+/* Climbing out: only what is above the zipper shows. */
+.eh-rise[data-clip='1'] {
+  clip-path: inset(-200px -200px 7px -200px);
+}
+
+.eh-btn {
+  all: unset;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.eh-btn:focus,
+.eh-btn:focus-visible {
+  outline: none;
+}
+.eh-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---- The drawing ---- */
+
+.eh-svg path,
+.eh-svg circle,
+.eh-svg ellipse {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.eh-svg * {
+  transform-box: view-box;
+}
+.eh-shadow {
+  transform: translate(5px, 6px);
+}
+.eh-shadow path {
+  fill: none;
+  stroke: var(--eh-shadow);
+}
+.eh-shadow circle {
+  fill: var(--eh-shadow);
+}
+.eh-rim path {
+  fill: none;
+  stroke: var(--eh-rim);
+}
+.eh-rim circle {
+  fill: var(--eh-rim);
+}
+.eh-ink {
+  fill: none;
+  stroke: var(--eh-ink);
+}
+.eh-fill {
+  fill: none;
+  stroke: var(--eh-body);
+}
+.eh-shine {
+  fill: none;
+  stroke: var(--eh-shine);
+  stroke-width: 4.5;
+}
+.eh-dot circle {
+  fill: var(--eh-dot);
+  stroke: var(--eh-ink);
+  stroke-width: 5;
+}
+.eh-dot-shine {
+  fill: none;
+  stroke: var(--eh-shine);
+  stroke-width: 3;
+}
+.eh-arm path,
+.eh-leg path {
+  fill: none;
+  stroke: var(--eh-ink);
+  stroke-width: 7;
+}
+.eh-arm circle {
+  fill: var(--eh-hand);
+  stroke: var(--eh-ink);
+  stroke-width: 3.4;
+}
+.eh-arm .eh-finger {
+  stroke-width: 6;
+  opacity: 0;
+}
+.eh-leg ellipse {
+  fill: var(--eh-shoe);
+  stroke: var(--eh-ink);
+  stroke-width: 3.4;
+}
+/* The die-cut rim under every limb (the same white edge the body has). */
+.eh-svg .eh-lrim {
+  stroke: var(--eh-rim);
+  fill: var(--eh-rim);
+  stroke-width: 7.4;
+}
+.eh-svg path.eh-lrim {
+  fill: none;
+  stroke-width: 13;
+}
+.eh-svg path.eh-lrim.eh-finger {
+  stroke-width: 11.5;
+}
+.eh-white {
+  fill: var(--eh-white);
+  stroke: var(--eh-ink);
+  stroke-width: 2.6;
+}
+.eh-pupil circle {
+  fill: var(--eh-ink);
+}
+.eh-pupil .eh-glint {
+  fill: #ffffff;
+}
+.eh-pupil {
+  transform: translate(var(--eh-look-x, 1px), var(--eh-look-y, 0px));
+  transition: transform 220ms ease-out;
+}
+.eh-happy path,
+.eh-mouth {
+  fill: none;
+  stroke: var(--eh-ink);
+  stroke-width: 3.2;
+}
+.eh-happy {
+  opacity: 0;
+}
+
+/* The zipper. */
+.eh-zip-rim {
+  fill: var(--eh-rim);
+}
+.eh-zip-top,
+.eh-zip-bottom {
+  transition: transform 300ms ease-out;
+}
+.eh-zipsvg[data-zip='open'] .eh-zip-top {
+  animation: eh-zip-part-top 520ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.eh-zipsvg[data-zip='open'] .eh-zip-bottom {
+  animation: eh-zip-part-bottom 520ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+@keyframes eh-zip-part-top {
+  to { transform: translateY(-2px); }
+}
+@keyframes eh-zip-part-bottom {
+  to { transform: translateY(2px); }
+}
+.eh-zip-tape {
+  fill: var(--eh-zip-tape);
+  stroke: var(--eh-ink);
+  stroke-width: 2.4;
+}
+.eh-zip-teeth rect {
+  fill: var(--eh-zip-teeth);
+  stroke: var(--eh-ink);
+  stroke-width: 1.2;
+}
+.eh-zip-gap ellipse {
+  fill: var(--eh-zip-gap);
+}
+.eh-zip-gap {
+  transform-origin: 8px 15px;
+  transform: scaleX(0);
+}
+.eh-zip-tab rect,
+.eh-zip-tab .eh-zip-pull {
+  fill: var(--eh-dot);
+  stroke: var(--eh-ink);
+  stroke-width: 2.2;
+}
+.eh-zip-hole {
+  fill: var(--eh-ink);
+}
+.eh-zip-tab {
+  transform: translateX(4px);
+}
+.eh-zipsvg[data-zip='open'] .eh-zip-tab {
+  animation: eh-zip-tab 520ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.eh-zipsvg[data-zip='open'] .eh-zip-gap {
+  animation: eh-zip-gap 520ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.eh-zipsvg[data-zip='close'] .eh-zip-tab {
+  transform: translateX(92px);
+  animation: eh-zip-tab 380ms cubic-bezier(0.45, 0, 0.3, 1) reverse both;
+}
+.eh-zipsvg[data-zip='close'] .eh-zip-gap {
+  animation: eh-zip-gap 380ms cubic-bezier(0.45, 0, 0.3, 1) reverse both;
+}
+@keyframes eh-zip-tab {
+  from { transform: translateX(4px); }
+  to { transform: translateX(92px); }
+}
+@keyframes eh-zip-gap {
+  from { transform: scaleX(0) scaleY(0.4); }
+  to { transform: scaleX(1) scaleY(1); }
+}
+@keyframes eh-zip-in {
+  from { opacity: 0; transform: var(--eh-zip-at) scale(0.4); }
+  to { opacity: 1; transform: var(--eh-zip-at) scale(1); }
+}
+@keyframes eh-zip-out {
+  from { opacity: 1; transform: var(--eh-zip-at) scale(1); }
+  to { opacity: 0; transform: var(--eh-zip-at) scale(0.3); }
+}
+
+/* ---- Joints ---- */
+
+.eh-arm-r { transform-origin: 73px 92px; transform: rotate(62deg); }
+.eh-arm-l { transform-origin: 47px 92px; transform: rotate(-62deg); }
+.eh-leg-l { transform-origin: 55px 146px; }
+.eh-leg-r { transform-origin: 65px 146px; }
+.eh-body,
+.eh-all { transform-origin: 60px 160px; }
+.eh-eyes { transform-origin: 60px 27px; }
+.eh-arm,
+.eh-leg,
+.eh-all,
+.eh-eyes {
+  transition: transform 200ms var(--eh-spring);
+}
+
+/* Always: a slow blink and a little breath. */
+.eh-eyes { animation: eh-blink 4.2s infinite; }
+.eh-body { animation: eh-breathe 1.6s ease-in-out infinite; }
+@keyframes eh-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.1); }
+}
+@keyframes eh-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 0.985); }
+}
+
+/* ---- Poses ---- */
+
+/* Zip open: still below the floor. Climb out: arms reach up and pull. */
+.eh-svg[data-state='zipOpen'] .eh-all { transform: translateY(105%); }
+.eh-svg[data-state='climbOut'] .eh-all { animation: eh-rise 640ms cubic-bezier(0.2, 0.9, 0.3, 1.05) both; }
+.eh-svg[data-state='climbOut'] .eh-arm-r { animation: eh-pull-r 320ms ease-in-out 2 alternate; }
+.eh-svg[data-state='climbOut'] .eh-arm-l { animation: eh-pull-l 320ms ease-in-out 2 alternate; }
+@keyframes eh-rise {
+  0% { transform: translateY(100%); }
+  55% { transform: translateY(30%); }
+  100% { transform: translateY(0); }
+}
+@keyframes eh-pull-r {
+  from { transform: rotate(-125deg); }
+  to { transform: rotate(-60deg); }
+}
+@keyframes eh-pull-l {
+  from { transform: rotate(60deg); }
+  to { transform: rotate(125deg); }
+}
+
+/* Jump: squash, up, stretch, land. */
+.eh-svg[data-state='jump'] .eh-all { animation: eh-jump 460ms ease-in-out both; }
+.eh-svg[data-state='jump'] .eh-arm-r { transform: rotate(-120deg); }
+.eh-svg[data-state='jump'] .eh-arm-l { transform: rotate(120deg); }
+.eh-svg[data-state='jump'] .eh-leg-l { transform: rotate(18deg); }
+.eh-svg[data-state='jump'] .eh-leg-r { transform: rotate(-18deg); }
+@keyframes eh-jump {
+  0% { transform: scale(1.1, 0.86); }
+  35% { transform: translateY(-24%) scale(0.92, 1.1); }
+  70% { transform: translateY(0) scale(1.12, 0.86); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Wave: happy eyes, one arm up and waving. */
+.eh-svg[data-state='wave'] .eh-arm-r { animation: eh-wave 200ms ease-in-out infinite alternate; }
+.eh-svg[data-state='wave'] .eh-arm-l { transform: rotate(-30deg); }
+.eh-svg[data-state='wave'] .eh-eyes,
+.eh-svg[data-state='exit'] .eh-eyes { opacity: 0; }
+.eh-svg[data-state='wave'] .eh-happy,
+.eh-svg[data-state='exit'] .eh-happy { opacity: 1; }
+@keyframes eh-wave {
+  from { transform: rotate(-138deg); }
+  to { transform: rotate(-92deg); }
+}
+
+/* Walk: legs and arms swing, a little bob. */
+.eh-svg[data-state='walk'] .eh-all { animation: eh-bob 170ms ease-in-out infinite alternate; }
+.eh-svg[data-state='walk'] .eh-leg-l { animation: eh-step 340ms ease-in-out infinite alternate; }
+.eh-svg[data-state='walk'] .eh-leg-r { animation: eh-step 340ms ease-in-out -340ms infinite alternate; }
+.eh-svg[data-state='walk'] .eh-arm-r { animation: eh-swing-r 340ms ease-in-out infinite alternate; }
+.eh-svg[data-state='walk'] .eh-arm-l { animation: eh-swing-l 340ms ease-in-out infinite alternate; }
+@keyframes eh-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.5%); }
+}
+@keyframes eh-step {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(24deg); }
+}
+@keyframes eh-swing-r {
+  from { transform: rotate(40deg); }
+  to { transform: rotate(80deg); }
+}
+@keyframes eh-swing-l {
+  from { transform: rotate(-40deg); }
+  to { transform: rotate(-80deg); }
+}
+
+/* Climb the edge: hands over hands, feet scrabbling. */
+.eh-svg[data-state='climbEdge'] .eh-arm-r { animation: eh-climb-r 300ms ease-in-out infinite alternate; }
+.eh-svg[data-state='climbEdge'] .eh-arm-l { animation: eh-climb-l 300ms ease-in-out infinite alternate; }
+.eh-svg[data-state='climbEdge'] .eh-leg-l { animation: eh-step 300ms ease-in-out -300ms infinite alternate; }
+.eh-svg[data-state='climbEdge'] .eh-leg-r { animation: eh-step 300ms ease-in-out infinite alternate; }
+.eh-svg[data-state='climbEdge'] .eh-pupil { transform: translate(0, -2px); }
+@keyframes eh-climb-r {
+  from { transform: rotate(-130deg); }
+  to { transform: rotate(-80deg); }
+}
+@keyframes eh-climb-l {
+  from { transform: rotate(80deg); }
+  to { transform: rotate(130deg); }
+}
+
+/* Hop across from an edge: tucked, arms up. */
+.eh-svg[data-state='hop'] .eh-arm-r { transform: rotate(-110deg); }
+.eh-svg[data-state='hop'] .eh-arm-l { transform: rotate(110deg); }
+.eh-svg[data-state='hop'] .eh-leg-l { transform: rotate(26deg); }
+.eh-svg[data-state='hop'] .eh-leg-r { transform: rotate(-26deg); }
+
+/* Point: the arm straight at the target, finger out, the other hand on the hip; a small eager bounce. */
+.eh-svg[data-state='point'] .eh-arm-r { transform: rotate(var(--eh-angle, 0deg)) scaleX(1.3); }
+.eh-svg[data-state='point'] .eh-finger { opacity: 1; }
+.eh-svg[data-state='point'] .eh-arm-l { transform: rotate(-112deg) scaleX(0.8); }
+.eh-svg[data-state='point'][data-edge='1'] .eh-arm-l { transform: rotate(100deg); }
+.eh-svg[data-state='point'] .eh-all { animation: eh-eager 1.1s ease-in-out infinite; }
+@keyframes eh-eager {
+  0%, 60%, 100% { transform: translateY(0); }
+  75% { transform: translateY(-4%); }
+}
+
+/* Exit: a little hop, then it pops away. */
+.eh-svg[data-state='exit'] .eh-all { animation: eh-pop 420ms ease-in both; }
+.eh-svg[data-state='exit'] .eh-arm-r { transform: rotate(-120deg); }
+@keyframes eh-pop {
+  0% { transform: scale(1); opacity: 1; }
+  35% { transform: translateY(-10%) scale(1.06); opacity: 1; }
+  100% { transform: translateY(-4%) scale(0); opacity: 0; }
+}
+
+/* ---- "Click me" ---- */
+
+.eh-bubble {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 5px 11px 6px;
+  border: 2.5px solid var(--eh-ink);
+  border-radius: 999px;
+  background: var(--eh-bubble);
+  color: var(--eh-bubble-ink);
+  box-shadow: 3px 3px 0 var(--eh-bubble-shadow);
+  font: 900 13px/1.1 'Arial Black', 'Segoe UI Black', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  user-select: none;
+  animation: eh-bubble-in 320ms var(--eh-spring) both;
+}
+:root[data-theme='dark'] .eh-bubble {
+  outline: 2px solid var(--eh-rim);
+  outline-offset: 0;
+}
+.eh-bubble::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--eh-bubble);
+  border: solid var(--eh-ink);
+  border-width: 0 2.5px 2.5px 0;
+}
+.eh-bubble[data-at='above'] { left: 50%; bottom: calc(100% + 6px); translate: -50% 0; transform-origin: 50% 120%; }
+.eh-bubble[data-at='above']::after { left: calc(50% - 6px); bottom: -7px; transform: rotate(45deg); }
+.eh-bubble[data-at='below'] { left: 50%; top: calc(100% + 8px); translate: -50% 0; transform-origin: 50% -20%; }
+.eh-bubble[data-at='below']::after { left: calc(50% - 6px); top: -7px; transform: rotate(-135deg); }
+.eh-bubble[data-at='right'] { left: calc(100% + 8px); top: 18%; transform-origin: -20% 50%; }
+.eh-bubble[data-at='right']::after { left: -7px; top: calc(50% - 6px); transform: rotate(135deg); }
+.eh-bubble[data-at='left'] { right: calc(100% + 8px); top: 18%; transform-origin: 120% 50%; }
+.eh-bubble[data-at='left']::after { right: -7px; top: calc(50% - 6px); transform: rotate(-45deg); }
+@keyframes eh-bubble-in {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+.eh-bubble[data-leaving='1'] {
+  animation: eh-bubble-out 200ms ease-in both;
+}
+@keyframes eh-bubble-out {
+  to { opacity: 0; transform: scale(0.4); }
+}
+/* The 5 seconds, as a thin bar under the words. */
+.eh-bubble-time {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left center;
+  animation: eh-time var(--eh-bubble-ms, 5000ms) linear both;
+}
+@keyframes eh-time {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ---- Reduced motion: no walking, climbing or waving; it fades in where it points. ---- */
+@media (prefers-reduced-motion: reduce) {
+  .eh-layer *,
+  .eh-layer *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .eh-pos {
+    transition: opacity 200ms linear !important;
+  }
+}
+
+/* Settings › Help: the helper's shortcut row (components/HelperSetting.tsx). */
+.helper-shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.helper-shortcut kbd {
+  min-width: 92px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font: 600 12px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  text-align: center;
+}

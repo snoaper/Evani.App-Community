@@ -1,0 +1,38 @@
+dialog.modal.workspace-question {
+  margin: auto;
+  width: min(540px, calc(100vw - 32px));
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--text);
+}
+.workspace-question::backdrop { background: var(--stk-scrim, var(--c-0-0-0-400)); }
+.workspace-question label { font-weight: 600; }
+.workspace-question .row { flex-wrap: wrap; }
+.workspace-context { margin-bottom: 10px; }
+.workspace-context summary { cursor: pointer; font-weight: 600; }
+.workspace-question .text-button { display: block; margin-bottom: 10px; }
+.workspace-question .row button { border-radius: 999px; padding: 6px 14px; }
+.workspace-question textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  resize: vertical;
+  box-sizing: border-box;
+  margin-top: 6px;
+  font-weight: 400;
+  border-radius: 12px;
+  padding: 12px;
+}
+.workspace-answer {
+  max-height: 36dvh;
+  overflow: auto;
+  padding: 12px 0;
+  margin: 8px 0;
+  border-block: 1px solid var(--border);
+  white-space: pre-wrap;
+  user-select: text;
+  line-height: 1.5;
+}

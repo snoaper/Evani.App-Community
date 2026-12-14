@@ -1,0 +1,279 @@
+/* The picture comparison viewer (components/PictureCompare.tsx). Sized by its own box (@container pc), not the window: below
+   560px the two pictures stack, above it they sit side by side. Colours are the app's own variables, so Dark, Light and Sticker
+   follow without a palette of their own. */
+
+.pc {
+  container-type: inline-size;
+  container-name: pc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* ---- Toolbar: the mode words on the left, zoom on the right; wraps instead of squeezing ---- */
+
+.pc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.pc-seg {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.pc-seg-btn {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--text);
+}
+.pc-seg-btn + .pc-seg-btn {
+  border-left: 1px solid var(--border-strong);
+}
+.pc-seg-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.pc-seg-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.pc-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.pc-btn {
+  min-width: 30px;
+  padding: 3px 8px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.pc-fit {
+  font-size: 12px;
+  line-height: 18px;
+}
+.pc-zoom-read {
+  min-width: 46px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pc button:focus-visible,
+.pc input:focus-visible,
+.pc-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- The pictures ---- */
+
+.pc-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+.pc-pair.pc-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pc-pane {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pc-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: var(--pc-aspect, 1.3333);
+  min-height: 140px;
+  max-height: clamp(220px, 46cqw, 760px);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pc-stage[data-zoomed='true'] {
+  cursor: grab;
+}
+.pc-stage[data-dragging='true'] {
+  cursor: grabbing;
+}
+.pc-stage-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  cursor: default;
+}
+.pc-layer {
+  position: absolute;
+  pointer-events: none;
+}
+.pc-layer img,
+.pc-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+.pc-layer[data-sharp='true'] :is(img, canvas) {
+  image-rendering: pixelated;
+}
+.pc-diff {
+  background: var(--bg);
+}
+
+/* Areas to look at: a clear red frame with a light ring, readable on a dark or a bright picture alike. */
+.pc-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--c-ff3b30);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px var(--c-255-255-255-900),
+    inset 0 0 0 1px var(--c-255-255-255-600);
+  min-width: 6px;
+  min-height: 6px;
+}
+
+/* ---- Captions and plain lines ---- */
+
+.pc-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+  min-width: 0;
+  font-size: 13px;
+}
+.pc-cap-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.pc-cap-extra {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pc-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pc-note,
+.pc-hint {
+  text-align: center;
+}
+.pc-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pc-none {
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+}
+.pc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Overlay ---- */
+
+.pc .pc-mix label {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  font-size: 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+.pc-mix input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--accent);
+}
+.pc-mix-end {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---- Narrow: stack the two pictures ---- */
+
+@container pc (max-width: 559px) {
+  .pc-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .pc-stage {
+    max-height: max(220px, 75cqw);
+  }
+  .pc-zoom {
+    margin-left: 0;
+  }
+  .pc .pc-mix label {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .pc-mix input[type='range'] {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
+
+/* ---- Sticker: ink outlines and a hard shadow, like the other cards ---- */
+
+:root[data-skin='sticker'] .pc-stage {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  box-shadow: 3px 3px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .pc-seg {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .pc-seg-btn + .pc-seg-btn {
+  border-left: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .pc-seg-btn[aria-pressed='true'] {
+  background: var(--stk-violet-ink);
+  color: var(--stk-white);
+}
+:root[data-skin='sticker'] .pc-none {
+  border: 2px dashed var(--stk-ink);
+  background: var(--stk-card);
+}

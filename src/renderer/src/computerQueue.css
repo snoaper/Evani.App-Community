@@ -1,0 +1,581 @@
+/* The computer queue's button, panel and row chip (components/ComputerQueuePanel.tsx). The app's own tokens and
+   button look only; sized by the panel's own width (@container), from about 320 px to ultrawide. */
+
+.cq-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: min(320px, 46%);
+  flex: 0 1 auto;
+}
+.cq-button.open {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+}
+.cq-button-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.cq-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: none;
+}
+.cq-button.paused .cq-dot {
+  background: var(--amber);
+}
+
+.cq-panel {
+  container-type: inline-size;
+  margin: 8px 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-sidebar);
+  min-width: 0;
+}
+.cq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.cq-head h3 {
+  margin: 0;
+  font-size: 14px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The description and controls on the left, the live totals (Computer / Evani × CPU, RAM, GPU) on the right; the
+   totals drop under the controls when the panel is narrow. */
+.cq-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.cq-top-main {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.cq-top .cq-controls {
+  border-bottom: none;
+}
+.cq-totals {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(42px, auto));
+  column-gap: 14px;
+  row-gap: 1px;
+  align-items: baseline;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.cq-tr {
+  display: contents;
+}
+.cq-th > span {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+.cq-trl {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cq-totals .cq-num {
+  text-align: right;
+  font-weight: 600;
+}
+.cq-num.none {
+  color: var(--red);
+  font-weight: 600;
+  cursor: help;
+}
+/* A running job's numbers: "CPU 12% · RAM 4% · GPU 0%", beside the minutes (or under its second line when narrow). */
+.cq-use {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+.cq-use .cq-num {
+  display: inline-block;
+  min-width: 3.2ch;
+  text-align: right;
+  color: var(--text);
+}
+.cq-use .cq-num.none {
+  color: var(--red);
+}
+.cq-use-dot {
+  margin: 0 5px;
+}
+/* Under the second line, a very narrow row breaks between the numbers (never inside one), so none is cut off. */
+.cq-use-part {
+  white-space: nowrap;
+}
+.cq-use-under {
+  display: none;
+}
+.cq-help {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 14px 0;
+  margin: 0;
+}
+.cq-paused {
+  margin: 8px 14px 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  font-size: 12px;
+}
+.cq-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.cq-lbl,
+.cq-default {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cq-default {
+  min-width: 0;
+}
+.cq-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-raised);
+  flex: none;
+}
+.cq-stepper button {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+}
+.cq-stepper output {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cq-lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 2px 8px 10px;
+}
+@container (min-width: 900px) {
+  .cq-lists {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.cq-list {
+  min-width: 0;
+}
+.cq-sec {
+  font-weight: 600;
+  padding: 10px 6px 4px;
+}
+.cq-sec .muted {
+  font-weight: normal;
+}
+.cq-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.cq-item:hover {
+  background: var(--bg-hover);
+}
+/* Waiting rows drag as a whole: a grip at the left edge on hover, a line where the row will land. */
+.cq-item.cq-drag {
+  position: relative;
+  cursor: grab;
+}
+.cq-item.cq-drag button {
+  cursor: pointer;
+}
+.cq-item.cq-drag.dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.cq-grip {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+}
+.cq-item.cq-drag:hover .cq-grip,
+.cq-item.cq-drag.dragging .cq-grip {
+  opacity: 0.8;
+}
+.cq-item.drop-before::before,
+.cq-item.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.cq-item.drop-before::before {
+  top: -1px;
+}
+.cq-item.drop-after::after {
+  bottom: -1px;
+}
+.cq-pos {
+  width: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.cq-main {
+  flex: 1;
+  min-width: 0;
+}
+.cq-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.cq-t {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-weight: 500;
+}
+/* The lightning on a job or project of a request with top priority (src/shared/requestBoost.ts). */
+.cq-boost {
+  flex: none;
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 1;
+}
+.cq-sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cq-item.over .cq-sub {
+  color: var(--amber);
+}
+/* A heavy program started outside the queue: counted, shown, never stopped from here (an amber edge, no number). */
+.cq-item.cq-outside {
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--amber) 70%, transparent);
+}
+.cq-pos.cq-pos-out {
+  color: var(--amber);
+}
+.cq-outside .cq-actions:empty {
+  min-width: 0;
+}
+/* By project: a project whose work steps aside for a higher one, or whose paused work waits its turn. */
+.cq-sub.cq-aside {
+  color: var(--amber);
+}
+.cq-time {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+.cq-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.cq-empty {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 4px 10px;
+}
+/* Why jobs are held on purpose while places are free (view.heldNote): one short line above the Waiting rows. It wraps
+   rather than clips, so a narrow panel still shows the whole reason. */
+.cq-held-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 2px 10px 6px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+/* Who is using this computer (SAFE-32): three short lists (processor, memory, graphics card) side by side when the panel
+   has room, one under the other when it is narrow; every name shortens with "…" (its row's tooltip has the full line). */
+.cq-who {
+  border-top: 1px solid var(--border);
+  padding: 0 8px 10px;
+  min-width: 0;
+}
+.cq-who-threads {
+  font-size: 12px;
+  color: var(--amber);
+  padding: 0 6px 6px;
+  overflow-wrap: anywhere;
+}
+.cq-who-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 16px;
+}
+@container (min-width: 760px) {
+  .cq-who-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cq-who-col {
+  min-width: 0;
+}
+.cq-who-h {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 6px 2px;
+}
+.cq-who-row {
+  padding: 3px 6px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.cq-who-row:hover {
+  background: var(--bg-hover);
+}
+.cq-who-line,
+.cq-who-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.cq-who-name,
+.cq-who-subt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cq-who-name {
+  font-size: 12.5px;
+}
+.cq-who-amt {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cq-who-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cq-who-only,
+.cq-who-ended {
+  flex: none;
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.cq-who-only {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.cq-who-short-lived .cq-who-name,
+.cq-who-leftover .cq-who-name {
+  font-style: italic;
+}
+@container (max-width: 480px) {
+  .cq-time {
+    display: none;
+  }
+}
+/* The owner's on/off switch in the header ("Hold heavy jobs in the queue"): a small switch and a short word. */
+.cq-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cq-hold input {
+  appearance: none;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+.cq-hold input::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s;
+}
+.cq-hold input:checked {
+  background: rgba(var(--accent-rgb), 0.35);
+  border-color: var(--accent);
+}
+.cq-hold input:checked::after {
+  transform: translateX(12px);
+  background: var(--accent);
+}
+.cq-hold input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Very narrow: the switch keeps its place, its word goes (its tooltip still says it). */
+@container (max-width: 320px) {
+  .cq-hold-text {
+    display: none;
+  }
+}
+/* Narrow, one list per row (under 620 px): a job's numbers move under its second line, so the name keeps its room. */
+@container (max-width: 620px) {
+  .cq-use-side {
+    display: none;
+  }
+  .cq-use-under {
+    display: block;
+    white-space: normal;
+  }
+}
+/* Two lists side by side (900 px and up): each is about half as wide, so the same rule applies under 1150 px. */
+@container (min-width: 900px) and (max-width: 1150px) {
+  .cq-use-side {
+    display: none;
+  }
+  .cq-use-under {
+    display: block;
+    white-space: normal;
+  }
+}
+
+/* A helper's Threads row */
+.cq-chip {
+  font-size: 11px;
+  padding: 0 8px;
+  line-height: 18px;
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  color: var(--accent);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cq-chip.wait {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.thread-sub.cq-wait {
+  color: var(--amber);
+}
+
+/* The header's two-way switch (By task / By project): right after the title, the rest of the header pushed to the right. */
+.cq-mode {
+  display: inline-flex;
+  flex: none;
+  margin-right: auto;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.cq-mode button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 1px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cq-mode button:hover {
+  color: var(--text);
+}
+.cq-mode button.on {
+  background: rgba(var(--accent-rgb), 0.22);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cq-mode button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* A narrow panel: the header's parts wrap onto a second line instead of squeezing the title to nothing. */
+@container (max-width: 560px) {
+  .cq-head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .cq-mode {
+    margin-right: 0;
+  }
+}
+/* By project: the ranked project list (same rows as the jobs, a count line instead of a command); the job lists are hidden. */
+.cq-projects {
+  padding: 2px 8px 6px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}

@@ -1,0 +1,56 @@
+.model-routes{display:grid;gap:10px;margin-top:10px}.model-route{display:flex;align-items:center;gap:12px;width:100%;padding:15px;text-align:left;border:1px solid var(--border,var(--c-d9dce3));border-radius:10px;background:var(--surface,var(--bg-panel,transparent));color:var(--text,var(--c-24262c));font:inherit;cursor:pointer}.model-route>span:nth-child(2){flex:1;min-width:0}.model-route strong,.model-route small{display:block}.model-route small{margin-top:4px;color:var(--muted,var(--c-6c7180));line-height:1.4;font-size:12px}.model-route[aria-expanded=true]{border-color:var(--accent,var(--c-7774dd));background:var(--accent-soft,var(--c-112-103-210-070))}.model-route:focus-visible{outline:2px solid var(--accent,var(--c-7774dd));outline-offset:3px}.model-route-icon{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:8px;background:var(--bg-panel,var(--c-128-128-128-100));font-size:17px;font-weight:700}.model-route-state{font-size:10px;color:var(--muted,var(--c-6c7180));white-space:nowrap}.model-connection{margin:12px 0;padding:20px;border:1px solid var(--border,var(--c-d9dce3));border-radius:12px;background:var(--bg-panel,transparent);text-align:left}
+.model-connection p{line-height:1.5;font-size:13px}.model-connection fieldset{border:0;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.model-connection label{display:flex;flex-direction:column;gap:6px;font-size:13px}.model-connection input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;padding:9px 11px;border-radius:6px;border:1px solid var(--border,var(--c-d9dce3));background:var(--bg,var(--c-ffffff));color:var(--text,var(--c-24262c));font:inherit}
+.model-connection .model-check{flex-direction:row;align-items:center}.model-connected{color:var(--green,var(--c-26794c))}.model-connection [role=alert],.model-connection [role=status]{white-space:pre-wrap;overflow-wrap:anywhere}.model-availability{padding:12px;border-radius:8px;background:var(--bg,var(--c-128-128-128-080))}.model-cloud>small{color:var(--muted,var(--c-6c7180))}
+@media(max-width:580px){.model-connection{padding:15px}.model-connection fieldset{grid-template-columns:1fr}.model-route{padding:12px;gap:9px}.model-route-state{white-space:normal;max-width:44px}}
+.model-cloud-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.model-wallet{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px 0;border-bottom:1px solid var(--border,var(--c-d9dce3));font-size:13px}.model-wallet small{grid-column:1/-1;color:var(--muted,var(--c-6c7180))}.model-catalog-group{margin:20px 0;font-size:13px}.model-catalog{padding:0;list-style:none}.model-catalog li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid var(--border,var(--c-d9dce3))}.model-catalog small{display:block;color:var(--muted,var(--c-6c7180));margin-top:4px}.model-catalog li>span{font-size:11px;color:var(--muted,var(--c-6c7180))}.model-catalog-reason{flex-basis:100%}
+.model-setup{margin-bottom:18px}
+.model-credit-packs{margin:18px 0;font-size:13px}.model-credit-pack{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;margin-top:8px;padding:12px;border:1px solid var(--border,var(--c-d9dce3));border-radius:8px;background:var(--bg-panel,transparent);color:var(--text,var(--c-24262c));font:inherit;text-align:left;cursor:pointer}.model-credit-pack small{display:block;margin-top:4px;color:var(--muted,var(--c-6c7180))}.model-credit-pack>span:last-child{color:var(--accent,var(--c-6b60c8))}.model-credit-pack:disabled{opacity:.6;cursor:wait}
+
+.cloud-credit-purchase{margin-top:18px}.cloud-credit-purchase h3{font-size:16px;margin:0}.cloud-credit-purchase .cloud-credit-amounts{display:flex;flex-wrap:wrap;gap:8px}.cloud-credit-amounts button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--bg)}.cloud-credit-purchase legend{font-size:13px;font-weight:600;margin-bottom:10px}.cloud-credit-purchase select{min-width:0;width:100%;padding:9px 11px;border-radius:6px;background:var(--bg);color:var(--text);border:1px solid var(--border)}.cloud-credit-quote{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}.cloud-credit-quote dl{margin:0}.cloud-credit-quote dl>div{display:flex;justify-content:space-between;gap:16px;margin:8px 0}.cloud-credit-quote dd{margin:0;font-variant-numeric:tabular-nums}.cloud-credit-quote .cloud-grand-total{font-weight:700;font-size:17px;padding-top:12px;border-top:1px solid var(--border)}.cloud-credit-receipt{margin-top:16px}.cloud-credit-receipt a{display:inline-block}.cloud-credit-purchase button,.cloud-credit-purchase a{max-width:100%;white-space:normal}.evani-wallet-area{margin:12px 16px}.evani-wallet-area .model-connection{margin:0}@media(max-width:580px){.cloud-billing-fields{grid-template-columns:1fr!important}.cloud-credit-purchase input,.cloud-credit-purchase select{font-size:16px!important}}
+
+.cloud-credit-launcher{margin-top:16px}
+.cloud-credit-popout{position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:48px 16px 16px;background:var(--c-0-0-0-400)}
+.cloud-credit-popout[hidden]{display:none}
+.cloud-credit-popout .cloud-credit-calculator{box-sizing:border-box;width:430px;max-width:100%;max-height:calc(100dvh - 80px);min-width:0;overflow:auto;margin:0;padding:22px;background:var(--bg,var(--c-ffffff));color:var(--text,var(--c-24262c));border:1px solid var(--border,var(--c-d9dce3));border-radius:18px;box-shadow:0 14px 48px var(--c-0-0-0-300);white-space:normal;overflow-wrap:anywhere}
+.cloud-credit-calculator>header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.cloud-credit-calculator>header strong{display:block;font-size:20px}
+.cloud-credit-calculator>header span{display:block;margin-top:3px}
+.cloud-credit-calculator .cloud-billing-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.cloud-credit-calculator .model-credit-packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;grid-column:1/-1}
+.cloud-credit-calculator .model-credit-packs button{padding:10px 4px;white-space:normal;min-width:0}
+.cloud-credit-calculator .cloud-billing-fields>label:first-of-type{grid-column:1/-1}
+.cloud-credit-calculator input[aria-label='Number of credits']{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.cloud-credit-calculator select{box-sizing:border-box;width:100%;min-width:0;padding:9px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.cloud-credit-calculator .cloud-billing-fields>p,.cloud-credit-calculator .cloud-billing-fields>.text-button{grid-column:1/-1;margin:0}
+.cloud-credit-calculator .model-credit-quote{padding-top:14px;margin-top:14px;border-top:1px solid var(--border)}
+.cloud-credit-calculator dl{margin:0}
+.cloud-credit-calculator dl>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:13px}
+.cloud-credit-calculator dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.cloud-credit-calculator dl>div:nth-child(3){border-top:1px solid var(--border);font-weight:700;margin-top:5px;padding-top:10px}
+.cloud-credit-calculator .cloud-credit-buy{width:100%;margin-top:12px;padding:8px 12px;min-height:36px}
+.cloud-credit-launcher>.primary,.cloud-credit-calculator .cloud-credit-buy{background:var(--accent,var(--c-6c27ff));color:var(--c-ffffff)}
+.cloud-credit-fee-details{font-size:12px;margin-top:12px}
+.cloud-credit-fee-details summary{cursor:pointer}
+.cloud-credit-calculator .cloud-billing-fields>span[role=status]{grid-column:1/-1}
+:root[data-skin='sticker'] .cloud-credit-calculator{border:3px solid var(--text,var(--c-151515));box-shadow:8px 8px 0 var(--text,var(--c-151515));border-radius:22px}
+@media(max-width:480px){.cloud-credit-popout{padding:44px 12px 12px}.cloud-credit-popout .cloud-credit-calculator{padding:16px;max-height:calc(100dvh - 64px)}.cloud-credit-calculator .cloud-billing-fields{grid-template-columns:1fr 1fr!important}.cloud-credit-calculator input,.cloud-credit-calculator select{font-size:16px}}
+@media(max-width:340px){.cloud-credit-calculator .cloud-billing-fields{grid-template-columns:1fr!important}}
+
+/* Remote uses the phone keyboard microphone, as its other forms do. */
+.evani-wallet-area .cloud-credit-purchase .dictate-field-mic{display:none}
+
+.model-catalog li.cloud-catalog-row{display:grid;grid-template-columns:minmax(190px,1fr) minmax(240px,1.2fr) 85px auto;align-items:center;gap:18px;padding:17px 0}
+.cloud-catalog-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 10px;min-width:0}
+.cloud-catalog-name small{margin:0;white-space:nowrap}
+.cloud-catalog-price{text-align:center;font-variant-numeric:tabular-nums;min-width:0}
+.cloud-catalog-price strong{font-size:12px;font-weight:600}
+.cloud-catalog-price .cloud-cost-label{font-weight:600;color:var(--text);margin:0 0 3px}
+.cloud-catalog-price small{font-size:10px;line-height:1.5}
+.cloud-catalog-availability{text-align:center}
+.cloud-catalog-row .model-mode-buttons{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;justify-self:end}
+.cloud-catalog-row .model-mode-buttons button{border:0;border-radius:0;padding:5px 9px;font-size:12px;white-space:nowrap}
+.cloud-catalog-row .model-mode-buttons button[aria-pressed=true]{background:var(--accent);color:var(--c-ffffff)}
+.cloud-catalog-row .model-catalog-reason{grid-column:1/-1}
+@media(max-width:1050px){.model-catalog li.cloud-catalog-row{grid-template-columns:minmax(160px,1fr) minmax(200px,1fr);gap:10px}.cloud-catalog-price{text-align:right}.cloud-catalog-availability{text-align:left}.cloud-catalog-row .model-mode-buttons{justify-self:end}}
+@media(max-width:520px){.model-catalog li.cloud-catalog-row{grid-template-columns:minmax(0,1fr) auto}.cloud-catalog-name,.cloud-catalog-price{grid-column:1/-1;text-align:left}.cloud-catalog-name{display:block}.cloud-catalog-price{overflow-wrap:anywhere}}

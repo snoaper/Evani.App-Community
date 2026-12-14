@@ -1,0 +1,54 @@
+/* Settings > AI & replies > Helpers > "Lessons in this project" (LessonMemorySettings.tsx). Sized by its own space (REPO-11). */
+.lm-list {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.lm-lesson {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  min-width: 0;
+}
+.lm-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lm-cue {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-body {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.lm-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-delete {
+  flex: 0 0 auto;
+}
+@container (max-width: 420px) {
+  .lm-lesson {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lm-delete {
+    align-self: flex-end;
+  }
+}

@@ -1,0 +1,118 @@
+/* The locked-down artifact viewer (components/ArtifactFrameViewer.tsx). */
+.afv {
+  z-index: 60;
+}
+.afv-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 100%);
+  max-height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 10px 40px var(--c-0-0-0-600);
+  overflow: hidden;
+  cursor: default;
+}
+.afv.full {
+  padding: 0;
+}
+.afv.full .afv-panel {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+}
+.afv-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel, var(--bg));
+  color: var(--text);
+  font-size: 13px;
+  min-width: 0;
+}
+.afv-head button {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 3px 10px;
+}
+.afv-kind {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+.afv-title {
+  min-width: 0;
+  font-weight: 600;
+}
+.afv-lock {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--green, var(--muted));
+}
+.afv-spacer {
+  flex: 1;
+}
+.afv-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.afv-problem {
+  color: var(--red, var(--text));
+}
+.afv-blocked {
+  color: var(--amber, var(--muted));
+}
+.afv-body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  background: var(--bg-sidebar, var(--bg));
+}
+.afv.full .afv-body {
+  flex: 1;
+}
+.afv-body iframe {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: white; /* always light: artifacts are written for a white page */
+  color-scheme: light;
+}
+.afv-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  padding: 48px 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.afv-failed {
+  color: var(--text);
+}
+.afv-detail {
+  max-width: 720px;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Open buttons under a reply (components/ReplyArtifacts.tsx): no step indent. */
+.artifact-bar.reply-artifacts {
+  margin: 2px 0 8px;
+}

@@ -1,0 +1,253 @@
+{
+  "_about": "Approve Windows admin prompts for jobs (src/shared/adminPrompts.ts, rust-shell/admin): the commands a job may never run through the admin helper. One list, read by Evani.App before a command reaches the helper and by the helper itself before it runs one. A command is matched lower-cased, with backticks and carets removed and spaces collapsed (normalizeCommand, the same in both). Every pattern is a plain regular expression both JavaScript and Rust's regex crate read (no look-around, no back-references), matched case-insensitively. refuse: never run as administrator. windows-prompt: never through the one session yes; it gets Windows' own admin prompt for that command alone, so the owner sees and decides it.",
+  "version": 1,
+  "rules": [
+    {
+      "id": "hidden-command",
+      "action": "refuse",
+      "why": "it hides what it runs (an encoded or built-up command can't be checked)",
+      "patterns": [
+        "(powershell|pwsh)(\\.exe)?[^|;&\\n]*\\s-(e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)(\\s|$)",
+        "frombase64string",
+        "\\binvoke-expression\\b",
+        "(^|[\\s;|&(=])iex(\\s|$|\\()",
+        "\\[scriptblock\\]\\s*::\\s*create",
+        "\\$executioncontext\\.invokecommand",
+        "\\[char\\[\\]\\]",
+        "\\[char\\]\\s*\\d+[^;\\n]*-join",
+        "-join\\s*[(@]?\\s*\\[char\\]"
+      ]
+    },
+    {
+      "id": "script-file",
+      "action": "refuse",
+      "why": "it runs a script file from a folder jobs can write to (only a command written out in full can be checked)",
+      "patterns": [
+        "(powershell|pwsh)(\\.exe)?((\\s+[^\\s\"';|&]+)*?)\\s+-(f|fi|fil|file)(\\s|:)"
+      ],
+      "scriptFiles": {
+        "extensions": ["ps1", "psm1", "psd1", "bat", "cmd", "vbs", "vbe", "js", "jse", "mjs", "cjs", "wsf", "wsh", "hta", "py", "pyw", "sh", "rb", "pl", "reg"],
+        "safeFolders": [
+          "c:\\windows\\system32\\",
+          "c:\\windows\\syswow64\\",
+          "c:\\program files\\",
+          "c:\\program files (x86)\\",
+          "$env:windir\\system32\\",
+          "%windir%\\system32\\",
+          "$env:systemroot\\system32\\",
+          "%systemroot%\\system32\\",
+          "$env:programfiles\\",
+          "%programfiles%\\",
+          "${env:programfiles(x86)}\\",
+          "%programfiles(x86)%\\",
+          "$pshome\\"
+        ]
+      }
+    },
+    {
+      "id": "uac-policy",
+      "action": "refuse",
+      "why": "it changes Windows' admin prompt (UAC) or Windows policy settings",
+      "patterns": [
+        "currentversion[\\\\/]policies\\b",
+        "[\\\\/]software[\\\\/](wow6432node[\\\\/])?policies\\b",
+        "\\b(enablelua|consentpromptbehavioradmin|consentpromptbehavioruser|promptonsecuredesktop|typeofadminapprovalmode|localaccounttokenfilterpolicy|filteradministratortoken|enableinstallerdetection|enablesecureuiapaths|validateadmincodesignatures|enablevirtualization)\\b",
+        "\\bsecedit(\\.exe)?\\b",
+        "\\blgpo(\\.exe)?\\b",
+        "\\buseraccountcontrolsettings(\\.exe)?\\b"
+      ]
+    },
+    {
+      "id": "defender",
+      "action": "refuse",
+      "why": "it changes or switches off Microsoft Defender (or adds an exclusion)",
+      "patterns": [
+        "\\b(set|add|remove)-mppreference\\b",
+        "windows defender",
+        "\\bwindefend\\b",
+        "\\b(wdfilter|wdboot|wdnissvc|wdnisdrv)\\b",
+        "\\bmpcmdrun(\\.exe)?\\b[^\\n;|&]*-(removedefinitions|disable)",
+        "\\bdisable(antispyware|antivirus|realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning|onaccessprotection|scanonrealtimeenable)\\b",
+        "\\btamperprotection\\b",
+        "\\bsecurityhealthservice\\b",
+        "\\bexclusionpath\\b",
+        "\\bexclusionprocess\\b",
+        "\\bexclusionextension\\b"
+      ]
+    },
+    {
+      "id": "firewall-off",
+      "action": "refuse",
+      "why": "it switches Windows' firewall off or resets it",
+      "patterns": [
+        "\\bnetsh(\\.exe)?\\s+(advfirewall\\s+)?set\\s+\\S+\\s+state\\s+off\\b",
+        "\\bnetsh(\\.exe)?\\s+advfirewall\\s+reset\\b",
+        "\\bnetsh(\\.exe)?\\s+firewall\\s+set\\s+opmode\\s+(mode=)?disable\\b",
+        "\\bset-netfirewallprofile\\b[^\\n;|]*-enabled\\s*:?\\s*\\$?(false|0|no)\\b",
+        "\\bmpssvc\\b",
+        "(service|sc(\\.exe)?)\\b[^\\n;|]*\\bbfe\\b",
+        "\\bfirewallpolicy\\b",
+        "\\bdisable-netfirewallrule\\b[^\\n;|]*\\*"
+      ]
+    },
+    {
+      "id": "evani-own",
+      "action": "refuse",
+      "why": "it touches Evani.App's own programs, data or admin log",
+      "patterns": [
+        "[\\\\/]evani\\.app( beta)?([\\\\/\"'\\s]|$)",
+        "[\\\\/]evani\\.link([\\\\/\"'\\s]|$)",
+        "\\bevani-(shell|admin|owner|launch|node|guard|strip|ptree|inference|link)(\\.exe)?\\b"
+      ]
+    },
+    {
+      "id": "admins-group",
+      "action": "windows-prompt",
+      "why": "it adds an administrator or a new account",
+      "patterns": [
+        "\\bnet1?(\\.exe)?\\s+localgroup\\s+\"?admin[^\\n;|&]*\\/add\\b",
+        "\\badd-localgroupmember\\b[^\\n;|]*(admin|s-1-5-32-544)",
+        "\\bnet1?(\\.exe)?\\s+user\\s+[^\\n;|&]*\\/(add|active)\\b",
+        "\\b(new|enable|set)-localuser\\b"
+      ]
+    },
+    {
+      "id": "boot",
+      "action": "windows-prompt",
+      "why": "it changes how Windows starts (boot settings)",
+      "patterns": [
+        "\\bbcdedit(\\.exe)?\\b",
+        "\\bbcdboot(\\.exe)?\\b",
+        "\\bbootrec(\\.exe)?\\b",
+        "\\bbootsect(\\.exe)?\\b",
+        "\\breagentc(\\.exe)?\\b"
+      ]
+    },
+    {
+      "id": "disks",
+      "action": "windows-prompt",
+      "why": "it formats, wipes or repartitions a disk",
+      "patterns": [
+        "\\bformat(\\.com)?\\s+[a-z]:",
+        "\\bformat-volume\\b",
+        "\\bclear-disk\\b",
+        "\\binitialize-disk\\b",
+        "\\b(new|remove|resize)-partition\\b",
+        "\\bset-disk\\b",
+        "\\bdiskpart(\\.exe)?\\b",
+        "\\bcipher(\\.exe)?\\s+\\/w",
+        "\\bvssadmin(\\.exe)?\\b[^\\n;|&]*\\b(delete|resize)\\b",
+        "\\bwbadmin(\\.exe)?\\b[^\\n;|&]*\\bdelete\\b",
+        "\\bmanage-bde(\\.exe)?\\b",
+        "\\b(enable|disable|suspend)-bitlocker\\b"
+      ]
+    },
+    {
+      "id": "persistent-tasks",
+      "action": "windows-prompt",
+      "why": "it creates a scheduled task that stays on this PC",
+      "patterns": [
+        "\\bschtasks(\\.exe)?\\b[^\\n;|&]*\\/(create|change)\\b",
+        "\\bregister-scheduledtask\\b",
+        "\\bset-scheduledtask\\b"
+      ]
+    },
+    {
+      "id": "services",
+      "action": "windows-prompt",
+      "why": "it creates or changes a Windows service that stays on this PC",
+      "patterns": [
+        "\\bsc(\\.exe)?\\s+(\\\\\\\\\\S+\\s+)?(create|config|delete|failure|sdset)\\b",
+        "\\bnew-service\\b",
+        "\\bremove-service\\b",
+        "\\bset-service\\b[^\\n;|]*-(startuptype|binarypathname|credential)",
+        "[\\\\/]currentcontrolset[\\\\/]services\\b"
+      ]
+    },
+    {
+      "id": "autostart",
+      "action": "windows-prompt",
+      "why": "it makes something start by itself with Windows",
+      "patterns": [
+        "[\\\\/]currentversion[\\\\/](run|runonce|runservices|runservicesonce)\\b",
+        "[\\\\/]winlogon\\b",
+        "image file execution options",
+        "\\bappinit_dlls\\b",
+        "\\bsilentprocessexit\\b"
+      ]
+    },
+    {
+      "id": "firewall-rules",
+      "action": "windows-prompt",
+      "why": "it adds or changes a firewall rule (Settings' one-time set-up adds the narrow ones jobs need)",
+      "patterns": [
+        "\\bnew-netfirewallrule\\b",
+        "\\bset-netfirewallrule\\b",
+        "\\bnetsh(\\.exe)?\\s+(advfirewall\\s+)?firewall\\s+(add|set)\\b"
+      ]
+    },
+    {
+      "id": "system-security",
+      "action": "windows-prompt",
+      "why": "it changes who may sign in or reach this PC, auditing, or system file ownership",
+      "patterns": [
+        "\\btakeown(\\.exe)?\\b",
+        "\\bicacls(\\.exe)?\\b[^\\n;|&]*([\\\\/]windows\\b|program files|programdata)[^\\n;|&]*\\/(grant|setowner|reset|deny|remove)",
+        "\\bauditpol(\\.exe)?\\b",
+        "\\bnet1?(\\.exe)?\\s+accounts\\b",
+        "\\benable-psremoting\\b",
+        "\\bwinrm(\\.cmd)?\\s+(quickconfig|qc|set)\\b",
+        "\\bfdenytsconnections\\b",
+        "\\bset-executionpolicy\\b"
+      ]
+    },
+    {
+      "id": "certificates",
+      "action": "windows-prompt",
+      "why": "it adds or removes a certificate this whole PC trusts",
+      "patterns": [
+        "\\bcertutil(\\.exe)?\\b[^\\n;|&]*\\s-(addstore|delstore|importpfx|installcert|setreg|dspublish)\\b",
+        "cert:[\\\\/]+localmachine\\b",
+        "\\bimport-(certificate|pfxcertificate)\\b",
+        "\\bcertmgr(\\.exe)?\\b",
+        "x509store\\b[^\\n;|]*localmachine"
+      ]
+    },
+    {
+      "id": "event-logs",
+      "action": "windows-prompt",
+      "why": "it clears or shrinks Windows' event logs",
+      "patterns": [
+        "\\bwevtutil(\\.exe)?\\s+(cl|clear-log|sl|set-log|um|uninstall-manifest)\\b",
+        "\\b(clear|remove|limit)-eventlog\\b",
+        "eventlog[^\\n;|]*\\.clear\\(\\)"
+      ]
+    },
+    {
+      "id": "credential-protection",
+      "action": "windows-prompt",
+      "why": "it changes how Windows protects passwords and sign-ins (LSA, Credential Guard)",
+      "patterns": [
+        "[\\\\/]control[\\\\/]lsa\\b",
+        "[\\\\/]control[\\\\/]securityproviders\\b",
+        "[\\\\/]control[\\\\/]deviceguard\\b",
+        "\\b(runasppl|lsacfgflags|uselogoncredential|disablerestrictedadmin|lmcompatibilitylevel|nolmhash|restrictanonymous|disabledomaincreds)\\b"
+      ]
+    },
+    {
+      "id": "network-traffic",
+      "action": "windows-prompt",
+      "why": "it changes where this PC's network traffic goes (the hosts file, a system-wide proxy or DNS servers)",
+      "patterns": [
+        "drivers[\\\\/]etc[\\\\/]hosts\\b",
+        "\\bnetsh(\\.exe)?\\s+winhttp\\s+(set|import|reset)\\b",
+        "\\bbitsadmin(\\.exe)?\\b[^\\n;|&]*\\/util\\s+\\/setieproxy\\b",
+        "\\b(proxyserver|proxyenable|autoconfigurl|proxyoverride)\\b",
+        "\\bset-dnsclientserveraddress\\b",
+        "\\bnetsh(\\.exe)?\\s+interface\\s+(ip|ipv4|ipv6)\\s+(set|add)\\s+dns",
+        "\\badd-dnsclientnrptrule\\b",
+        "\\bset-dnsclientglobalsetting\\b"
+      ]
+    }
+  ]
+}

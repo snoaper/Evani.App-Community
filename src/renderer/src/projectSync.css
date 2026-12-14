@@ -1,0 +1,461 @@
+/* "Sync with…" (docs/sync-with.md): the dialog from a project's right-click menu, a synced job's card in the chat and
+   the sync icon and "Run on" in the message box. Each part is sized by its own space (REPO-11): long PC names and paths
+   shorten or wrap, nothing pushes its box wider. */
+
+/* ---- The dialog (SyncWith.tsx) ---- */
+.modal.sync-with {
+  width: min(520px, 92vw);
+  max-height: min(92vh, 760px);
+  overflow-y: auto;
+  container-type: inline-size;
+}
+.sync-with-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sync-with-problem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sync-with-status {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sync-with-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.sync-with-list li {
+  padding: 8px 2px;
+}
+.sync-with-list li + li {
+  border-top: 1px solid var(--border);
+}
+.modal.sync-with .sync-with-list label {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sync-with-pc {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sync-with-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 600;
+}
+.sync-with-state {
+  flex: none;
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-with-state.on {
+  border-color: var(--c-2f5a3c);
+  color: var(--c-8fd19e);
+}
+.sync-with-state.asked {
+  border-color: var(--c-5a4a26);
+  color: var(--amber);
+}
+.sync-with-note {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.sync-with-box {
+  padding: 6px 10px;
+  border: 1px solid var(--c-5a4a26);
+  border-radius: 8px;
+}
+.sync-with-run {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.sync-with-run select {
+  width: 100%;
+  min-width: 0;
+}
+.sync-with-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sync-with-actions .danger {
+  margin-right: auto;
+}
+
+/* ---- A synced job in the chat (SyncJobCard.tsx): the normal message look, no box ----
+   Your message is a normal .bubble, the answer a normal .msg-assistant; a tiny PC badge (PcBadge.tsx) says which PC.
+   Dismiss is a small ✕ at the top left, shown when the message is hovered or focused. */
+.sync-msg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+}
+.sync-msg-user {
+  position: relative;
+  min-width: 0;
+}
+.sync-msg-user .bubble {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sync-msg-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.sync-reply {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+/* Each paragraph has a Reply button in the right-hand gutter, as a local answer's (reply.css). */
+.sync-reply:has(.reply-block) {
+  padding-right: 32px;
+}
+.sync-para + .sync-para {
+  margin-top: 1lh;
+}
+.sync-reply.earlier {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.sync-reply-wait {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sync-msg[data-tone='problem'] .sync-reply-wait,
+.sync-msg[data-tone='problem'] .sync-line {
+  color: var(--red);
+}
+.sync-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sync-more {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.sync-more > summary {
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+}
+.sync-more > summary:hover,
+.sync-more > summary:focus-visible {
+  color: var(--text, inherit);
+}
+
+/* The badge: a tiny PC glyph in the PC's own colour (the same PC always has the same colour); the dot on it is how far the
+   job is. It sits in the chat's side margin, which every chat row keeps (16 to 24 px): your messages' badge at the right of
+   the message, an answer's at the left, so the messages themselves are laid out exactly as any other message. */
+.pc-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  color: hsl(var(--pc-hue, 210) 55% 58%);
+  cursor: default;
+}
+.sync-msg-user > .pc-badge,
+.pc-local-user > .pc-badge {
+  left: calc(100% + 2px);
+  bottom: 9px;
+}
+.sync-reply > .pc-badge,
+.pc-local-ai > .pc-badge {
+  right: calc(100% + 4px);
+  top: 0.55em;
+}
+.pc-local-user,
+.pc-local-ai {
+  position: relative;
+}
+.pc-badge-mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.pc-badge-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.pc-badge[data-tone='working'] .pc-badge-dot {
+  background: var(--accent);
+  animation: pc-badge-pulse 1.4s ease-in-out infinite;
+}
+.pc-badge[data-tone='done'] .pc-badge-dot {
+  background: var(--c-8fd19e);
+}
+.pc-badge[data-tone='problem'] .pc-badge-dot {
+  background: var(--red);
+}
+.pc-badge[data-tone='waiting'] .pc-badge-dot {
+  background: var(--amber);
+}
+@keyframes pc-badge-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-badge[data-tone='working'] .pc-badge-dot {
+    animation: none;
+  }
+}
+
+/* Dismiss: a small ✕ (its words are the tooltip and the screen-reader label), shown when the message is hovered or focused;
+   always shown on a touch screen, which has no hover. It sits at the top left, clear of your right-aligned message. */
+.sync-msg > .card-dismiss-slot {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  z-index: 1;
+  margin: 0;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.sync-msg:hover > .card-dismiss-slot,
+.sync-msg:focus-within > .card-dismiss-slot,
+.sync-msg > .card-dismiss-slot:has(.card-dismiss-error) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .sync-msg > .card-dismiss-slot {
+    opacity: 1;
+  }
+}
+.sync-msg .card-dismiss {
+  font-size: 0; /* only the ✕ shows; "Dismiss" stays as its tooltip and label */
+  min-height: 22px;
+  min-width: 22px;
+  padding: 0;
+  justify-content: center;
+}
+.sync-msg .card-dismiss > span {
+  font-size: 12px;
+}
+
+.sync-job-detail,
+.sync-job-reply {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.sync-job-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong, var(--border));
+}
+.sync-job-actions button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sync-job-whats {
+  margin: 0;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+}
+.sync-job-reply {
+  max-height: 22em;
+  overflow-y: auto;
+}
+.sync-job-reply.earlier {
+  color: var(--muted);
+  margin-top: 4px;
+  max-height: 12em;
+}
+.sync-job-threads,
+.sync-job-held {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 12px;
+}
+.sync-job-threads li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 3px 0;
+}
+.sync-job-threads li + li,
+.sync-job-held li + li {
+  border-top: 1px solid var(--border);
+}
+.sync-job-thread-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sync-job-thread-state {
+  flex: none;
+  color: var(--muted);
+}
+.sync-job-thread-state.done {
+  color: var(--c-8fd19e);
+}
+.sync-job-thread-state.failed {
+  color: var(--red);
+}
+.sync-job-threads li .sync-job-reply {
+  flex-basis: 100%;
+}
+.sync-job-held li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.sync-job-path {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+}
+@container (max-width: 380px) {
+  .sync-job-actions button {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---- The sync icon and "Run on", in the message box's bottom row (SyncRunOn.tsx) ----
+   Next to "Bypass permissions", in the same quiet style (.bare-select). The icon's tooltip is what the bar above the box said.
+   In a narrow box the word "Run on" goes (the list keeps its name for a screen reader) and the PC's name shortens with "…". */
+.sync-run-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.sync-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--c-8fd19e);
+  cursor: default;
+}
+.sync-chip[data-state='trouble'] {
+  color: var(--amber);
+}
+.sync-chip:hover,
+.sync-chip:focus-visible {
+  background: var(--bg-hover, var(--border));
+}
+/* Whether both PCs' saved versions (git) are the same (SAFE-42): the word is in the icon's name and tooltip; "not in step"
+   turns the icon amber like a sync problem, and "bringing in…" / "catching up" dims it a little until it is done. */
+.sync-chip[data-step='off'] {
+  color: var(--amber);
+}
+.sync-chip[data-step='busy'] {
+  opacity: 0.75;
+}
+.sync-run-on-pick {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-run-on-pick select {
+  min-width: 0;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container composer (max-width: 460px) {
+  .sync-run-on-word {
+    display: none;
+  }
+  .sync-run-on-pick select {
+    max-width: 96px;
+  }
+}
+
+/* The longer, wrapping hover label of the PC badges and the sync icon (FloatTip.tsx with className "pc-tip"). It repeats the
+   base .ftip look (milestones.css), which the paired phone's page doesn't load; the themes still restyle .ftip. */
+.ftip.pc-tip {
+  position: fixed;
+  z-index: 100000;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong, var(--border));
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.ftip.pc-tip.on {
+  opacity: 1;
+}
+.pc-badge:focus-visible,
+.sync-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.app .composer-bar > .sync-run-on {
+  flex: 0 1 auto;
+  min-width: 0;
+}

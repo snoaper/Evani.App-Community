@@ -1,0 +1,372 @@
+/* Things the orchestrator shows inside its chat (components/ChatEmbedView.tsx): full chat width, capped height,
+   sized by the chat column's own space (container queries), never the window. */
+
+.chat-embed {
+  container-type: inline-size;
+  margin: 6px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-sidebar, transparent);
+  overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
+}
+/* A decision card's reading, opened under its Open button (CardReadingButton.tsx): the card's full width. */
+.ask-reading-inline {
+  align-self: stretch;
+  width: 100%;
+  margin: 2px 0 0;
+}
+.chat-embed-head,
+.embed-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+}
+.chat-embed.open .chat-embed-head {
+  border-bottom: 1px solid var(--border);
+}
+.chat-embed-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.chat-embed-title {
+  min-width: 0;
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+.chat-embed-kind {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.chat-embed-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.chat-embed-btn {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+/* Closed: one button the width of the chat. */
+.chat-embed-closed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-embed-closed-label {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.chat-embed-closed:hover .chat-embed-closed-label {
+  text-decoration: underline;
+}
+
+.chat-embed-body {
+  padding: 8px;
+  min-width: 0;
+}
+/* Side by side to compare: two or more columns when there's room, one under another in a narrow chat. */
+.chat-embed-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+@container (min-width: 620px) {
+  .chat-embed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1400px) {
+  .chat-embed-grid {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+}
+.embed-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-embed-grid .embed-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.embed-item-head {
+  padding: 2px 4px 2px 6px;
+}
+.embed-item-title {
+  min-width: 0;
+  font-size: 12px;
+}
+.embed-item-stage {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Capped heights: never taller than the chat can comfortably scroll past. */
+.embed-image {
+  display: block;
+  max-width: 100%;
+  max-height: min(480px, 60vh);
+  object-fit: contain;
+  border-radius: 6px;
+}
+/* A picture that opens full screen on a click: a plain button around it, no button chrome. */
+.embed-image-zoom {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+.embed-image-zoom:focus-visible {
+  outline: 2px solid var(--accent, var(--c-7aa2f7));
+  outline-offset: 2px;
+}
+.embed-video {
+  display: block;
+  width: 100%;
+  max-height: min(480px, 60vh);
+  background: var(--c-000000);
+  border-radius: 6px;
+}
+.embed-audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.embed-model {
+  position: relative;
+  width: 100%;
+  height: clamp(240px, 52cqw, 520px);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--c-1b1b1b);
+}
+.embed-model canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+.embed-model-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+}
+.embed-model-warn {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+}
+.embed-frame-wrap {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.embed-frame-wrap {
+  max-width: 100%;
+}
+.embed-frame-box {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 56cqw, 620px);
+  max-height: 100vh;
+  min-height: 160px;
+}
+.embed-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--c-ffffff);
+}
+/* On the phone: a page's own HTML has no resize box around it, so it keeps its own height. */
+.embed-frame.embed-html {
+  height: clamp(320px, 56cqw, 620px);
+}
+.embed-frame-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.embed-pdf {
+  width: 100%;
+  height: clamp(360px, 70cqw, 680px);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--c-ffffff);
+}
+.embed-doc {
+  width: 100%;
+  min-width: 0;
+  max-height: min(480px, 60vh);
+  overflow: auto;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.embed-text {
+  padding: 0;
+}
+.embed-text .rich-block {
+  margin: 0;
+}
+.embed-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 4px;
+}
+.embed-file-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.embed-file-name {
+  min-width: 0;
+}
+.embed-note {
+  padding: 10px 6px;
+  text-align: center;
+}
+.embed-gone {
+  color: var(--muted);
+}
+
+/* Resize handles for a web page: bottom edge and bottom-right corner. While dragging, the frame ignores the pointer. */
+.embed-resize-edge,
+.embed-resize-corner {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.embed-resize-edge {
+  left: 14px;
+  right: 14px;
+  bottom: -3px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.embed-resize-corner {
+  right: -2px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 58%, transparent 58%, transparent 72%, var(--muted) 72%, var(--muted) 80%, transparent 80%);
+  opacity: 0.7;
+  border-radius: 0 0 6px 0;
+}
+.embed-resize-edge:hover {
+  background-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.embed-frame-wrap.dragging {
+  user-select: none;
+}
+.embed-frame-wrap.dragging .embed-frame {
+  pointer-events: none;
+}
+
+/* Full screen: the whole item (header, page, foot) fills the screen; the page itself stays mounted. */
+.embed-item.embed-fs {
+  background: var(--bg, var(--c-1b1b1b));
+  padding: 8px;
+  gap: 6px;
+  box-sizing: border-box;
+}
+.embed-item.embed-fs-window {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+.embed-item.embed-fs .embed-item-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.embed-item.embed-fs .embed-frame-wrap {
+  width: 100% !important;
+  max-width: none;
+}
+.embed-item.embed-fs .embed-frame-box {
+  flex: 1 1 auto;
+  height: auto !important;
+  max-height: none;
+  min-height: 0;
+}
+.embed-item.embed-fs .embed-resize-edge,
+.embed-item.embed-fs .embed-resize-corner {
+  display: none;
+}
+/* The window fallback: the card's own clipping and containment must not trap the fixed box. */
+.chat-embed:has(.embed-fs-window) {
+  container-type: normal;
+  overflow: visible;
+}
+
+/* A finished Evani.commons model (FinishedModelCard.tsx): the chat's 3D view fills its resizable box. */
+.finished-model-box > .embed-model {
+  height: 100%;
+}
+.embed-item.embed-fs .finished-model-box > .embed-model {
+  height: 100%;
+}
+.finished-model-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  min-width: 0;
+}
+.finished-model-pick {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: min(100%, 320px);
+  min-width: 0;
+}
+.finished-model-pick .ellipsis {
+  min-width: 0;
+}
+
+/* Each item's own button row (Open folder, Copy path, ...): wraps below its title in a narrow viewer instead of squeezing
+   or clipping; the title shortens with "…" (its full words are the tooltip). */
+.embed-item-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  justify-content: flex-end;
+}
+.embed-item-head .embed-item-title {
+  flex: 1 1 120px;
+}
+.embed-item-head .chat-embed-spacer {
+  flex: 1 1 0;
+}

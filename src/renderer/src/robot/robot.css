@@ -1,0 +1,186 @@
+/* The comic robots (RobotFigure.tsx, robotArt.tsx, robotKit.tsx): their
+   colours, outlines and the parts that move on their own (the wig: antenna,
+   ears, tail, wings; and a beacon light). The figure's hop, bob, eyes and
+   states are in pet/pet.css. Same rules as there: every animation is a
+   transform or an opacity on a small layer, held poses on a shared 100 ms beat
+   (step-end, whole beats), nothing at all while asleep, all of it off for
+   reduced motion and paused while the window is hidden. */
+
+/* ---- Outlines (before the fills, so a filled part with an outline keeps its fill) ---- */
+.robot .ol,
+.robot .olt {
+  fill: none;
+  stroke: var(--rk);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.robot .olt {
+  stroke-width: 0.8;
+}
+.robot .olb {
+  fill: var(--rk);
+  stroke: var(--rk);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+
+/* ---- Colours: one set of variables per colour set (robotVars) ---- */
+.robot .fb { fill: var(--rb); }
+.robot .fs { fill: var(--rs); }
+.robot .fh { fill: var(--rh); }
+.robot .fa { fill: var(--ra); }
+.robot .fx { fill: var(--rx); }
+.robot .ft { fill: var(--rt); }
+.robot .fu { fill: var(--ru); }
+.robot .fv { fill: var(--rv); }
+.robot .fg { fill: var(--rg); }
+.robot .fk { fill: var(--rk); }
+.robot .sb { stroke: var(--rb); }
+.robot .ss { stroke: var(--rs); }
+.robot .sh { stroke: var(--rh); }
+.robot .sa { stroke: var(--ra); }
+.robot .sx { stroke: var(--rx); }
+.robot .st { stroke: var(--rt); }
+.robot .su { stroke: var(--ru); }
+.robot .sv { stroke: var(--rv); }
+.robot .sg { stroke: var(--rg); }
+.robot .sk { stroke: var(--rk); }
+
+.robot .glint { opacity: 0.85; }
+.robot .glare { opacity: 0.35; }
+.robot .cheek { opacity: 0.55; }
+.robot .eye-halo { opacity: 0.28; }
+.robot .beacon-halo { opacity: 0.35; }
+.robot .eye-dim { opacity: 0.6; }
+
+/* ---- Layers ---- */
+.robot-rig,
+.robot-wig,
+.robot-beacon {
+  position: absolute;
+  inset: 0;
+}
+.robot-rig {
+  transform-origin: 50% 90%;
+}
+.robot-wig {
+  transform-origin: var(--wig-o);
+}
+
+/* ---- The wig: sways (antennas, tails) or flaps (wings, ears) ----
+   Awake: a little sway every 4 s. Working: a quick one, twice a second.
+   Asleep: drooped and still. Something went wrong: drooped further. */
+.pet.is-idle .robot-wig.wig-sway,
+.pet.is-attention .robot-wig.wig-sway,
+.pet.is-done .robot-wig.wig-sway,
+.project:hover .pet.is-asleep .robot-wig.wig-sway {
+  animation: robot-sway 4s step-end var(--pet-phase) infinite;
+}
+.pet.is-idle .robot-wig.wig-flap,
+.pet.is-attention .robot-wig.wig-flap,
+.pet.is-done .robot-wig.wig-flap,
+.project:hover .pet.is-asleep .robot-wig.wig-flap {
+  animation: robot-flap 4s step-end var(--pet-phase) infinite;
+}
+.pet.is-working .robot-wig.wig-sway,
+.pet.is-attention.is-also-working .robot-wig.wig-sway {
+  animation: robot-sway-fast 0.8s step-end var(--pet-phase) infinite;
+}
+.pet.is-working .robot-wig.wig-flap,
+.pet.is-attention.is-also-working .robot-wig.wig-flap {
+  animation: robot-flap-fast 0.4s step-end var(--pet-phase) infinite;
+}
+.pet.is-asleep .robot-wig.wig-sway {
+  transform: rotate(9deg);
+}
+.pet.is-asleep .robot-wig.wig-flap {
+  transform: scaleY(0.88);
+}
+.pet.is-error .robot-wig.wig-sway {
+  transform: rotate(16deg);
+}
+.pet.is-error .robot-wig.wig-flap {
+  transform: scaleY(0.8);
+}
+
+/* ---- The beacon: blinks while awake, quickly while working, dim on standby
+   while asleep, off when something went wrong. ---- */
+.pet.is-idle .robot-beacon,
+.pet.is-done .robot-beacon,
+.project:hover .pet.is-asleep .robot-beacon {
+  animation: robot-beacon 2s step-end var(--pet-phase) infinite;
+}
+.pet.is-attention .robot-beacon {
+  animation: robot-beacon 1s step-end var(--pet-phase) infinite;
+}
+.pet.is-working .robot-beacon,
+.pet.is-attention.is-also-working .robot-beacon {
+  animation: robot-beacon-fast 0.4s step-end var(--pet-phase) infinite;
+}
+.pet.is-asleep .robot-beacon {
+  opacity: 0.35;
+}
+.project:hover .pet.is-asleep .robot-beacon {
+  opacity: 1;
+}
+.pet.is-error .robot-beacon {
+  opacity: 0;
+}
+
+/* Sway: still most of the time, then over and back (a pose every 100 ms). */
+@keyframes robot-sway {
+  0% { transform: none; }
+  60% { transform: rotate(-4deg); }
+  62.5% { transform: rotate(-8deg); }
+  65% { transform: rotate(-10deg); }
+  67.5% { transform: rotate(-8deg); }
+  70% { transform: rotate(-3deg); }
+  72.5% { transform: rotate(3deg); }
+  75% { transform: rotate(8deg); }
+  77.5% { transform: rotate(10deg); }
+  80% { transform: rotate(7deg); }
+  82.5% { transform: rotate(3deg); }
+  85% { transform: none; }
+  100% { transform: none; }
+}
+@keyframes robot-sway-fast {
+  0% { transform: rotate(-10deg); }
+  12.5% { transform: rotate(-5deg); }
+  25% { transform: rotate(3deg); }
+  37.5% { transform: rotate(9deg); }
+  50% { transform: rotate(10deg); }
+  62.5% { transform: rotate(5deg); }
+  75% { transform: rotate(-3deg); }
+  87.5% { transform: rotate(-9deg); }
+  100% { transform: rotate(-10deg); }
+}
+/* Flap: two quick beats now and then. */
+@keyframes robot-flap {
+  0% { transform: none; }
+  70% { transform: scaleY(0.78); }
+  72.5% { transform: scaleY(1.08); }
+  75% { transform: scaleY(0.82); }
+  77.5% { transform: scaleY(1.05); }
+  80% { transform: none; }
+  100% { transform: none; }
+}
+@keyframes robot-flap-fast {
+  0% { transform: scaleY(0.78); }
+  25% { transform: scaleY(0.95); }
+  50% { transform: scaleY(1.1); }
+  75% { transform: scaleY(0.95); }
+  100% { transform: scaleY(0.78); }
+}
+/* The beacon: on, then off for a moment. */
+@keyframes robot-beacon {
+  0% { opacity: 1; }
+  85% { opacity: 0.2; }
+  95% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes robot-beacon-fast {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+  100% { opacity: 1; }
+}

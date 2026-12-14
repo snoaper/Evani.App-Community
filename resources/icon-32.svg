@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 32 px picture of 21-sticker-e.svg on a 32 px grid: cream tile with a 1 px ink edge, the yellow circle peeking out top-right, a pink E with a 1 px black outline and a 2 px hard shadow down-right. -->
+  <defs>
+    <clipPath id="t"><rect x="0" y="0" width="32" height="32" rx="6.5"/></clipPath>
+    <path id="e" d="M8 5H21V9H13V13H19V17H13V21H21V25H8Z"/>
+  </defs>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="#fff4d6"/>
+  <circle cx="23" cy="10.5" r="7.5" fill="#ffd43b" stroke="#111111" stroke-width="1" clip-path="url(#t)"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="none" stroke="#111111" stroke-width="1"/>
+  <g shape-rendering="crispEdges" stroke="#111111" stroke-width="2" stroke-linejoin="miter">
+    <use href="#e" transform="translate(2 2)" fill="#111111"/>
+    <use href="#e" fill="#ff4fa3" paint-order="stroke"/>
+  </g>
+</svg>

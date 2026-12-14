@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "id": "review-work",
+  "title": "Review finished work independently",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Check someone else’s finished work against what was asked, as a fresh reviewer, with evidence for each finding.",
+  "needs": [
+    {
+      "name": "asked",
+      "required": true,
+      "kind": "text",
+      "about": "What was asked, in its own words."
+    },
+    {
+      "name": "change",
+      "required": true,
+      "kind": "target",
+      "about": "The change to review: its branch, commit, files or page."
+    },
+    {
+      "name": "checks",
+      "required": true,
+      "kind": "text",
+      "about": "The checks that prove it."
+    }
+  ],
+  "output": "A verdict, with each finding and its evidence.",
+  "start": "read",
+  "nodes": [
+    {
+      "id": "read",
+      "kind": "step",
+      "type": "research",
+      "front": {
+        "title": "Read it whole",
+        "says": "Read what was asked and the whole change."
+      },
+      "payload": {
+        "instructions": "Read asked, then the whole change, as a fresh reviewer who didn’t write it. Note anything asked but missing, anything added but not asked, and anything that looks wrong.",
+        "refs": [
+          "QQ-10",
+          "WORK-01"
+        ],
+        "constraints": [
+          "You MUST read the whole change, because a finding outside the part you read is still a finding."
+        ]
+      }
+    },
+    {
+      "id": "run",
+      "kind": "step",
+      "type": "test",
+      "front": {
+        "title": "Run the checks",
+        "says": "Run the checks yourself and look at what they show."
+      },
+      "payload": {
+        "instructions": "Run the checks yourself and look at changed screens at every width. The QQloop review (request_review) runs only when QQloop was ticked for the task. Note each check’s result.",
+        "refs": [
+          "QQ-01",
+          "OWN-06",
+          "TEST-03"
+        ],
+        "constraints": [
+          "You MUST NOT call request_review unless QQloop was ticked, because the owner chose when reviews run."
+        ],
+        "troubleshooting": "If a check fails for a reason outside the change (a flaky test, a busy computer), run that one file alone once and say so."
+      }
+    },
+    {
+      "id": "verdict",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Does it do what was asked?",
+        "says": "Does the change do what was asked, with nothing wrong?"
+      },
+      "outcomes": [
+        {
+          "key": "pass",
+          "label": "Passes"
+        },
+        {
+          "key": "findings",
+          "label": "Has findings"
+        }
+      ],
+      "payload": {
+        "instructions": "Passes when every check passed and nothing is missing or wrong; findings otherwise."
+      }
+    },
+    {
+      "id": "findings",
+      "kind": "step",
+      "type": "review",
+      "front": {
+        "title": "Write the findings",
+        "says": "Write each finding with its evidence and how bad it is."
+      },
+      "payload": {
+        "instructions": "For each finding: what is wrong, where, the evidence (a check, a picture, a line), how bad it is and the expected behaviour. Most serious first. Say what was fine too.",
+        "refs": [
+          "QQ-18"
+        ],
+        "constraints": [
+          "You SHOULD give evidence for each finding, so it can be checked."
+        ]
+      }
+    },
+    {
+      "id": "passed",
+      "kind": "end",
+      "front": {
+        "title": "Passes",
+        "says": "The work does what was asked."
+      },
+      "payload": {
+        "instructions": "Report the verdict and the checks that prove it."
+      }
+    },
+    {
+      "id": "found",
+      "kind": "end",
+      "front": {
+        "title": "Findings",
+        "says": "The work has findings."
+      },
+      "payload": {
+        "instructions": "Report the verdict and the findings in order."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "read",
+      "to": "run"
+    },
+    {
+      "from": "run",
+      "to": "verdict"
+    },
+    {
+      "from": "verdict",
+      "to": "passed",
+      "outcome": "pass"
+    },
+    {
+      "from": "verdict",
+      "to": "findings",
+      "outcome": "findings"
+    },
+    {
+      "from": "findings",
+      "to": "found"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

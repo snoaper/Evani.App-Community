@@ -1,0 +1,554 @@
+/* ---- Browser tab (components/BrowserPanel.tsx) ---- */
+
+.browser-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+.browser-panel > .banner,
+.browser-panel > .error-line,
+.browser-panel > .info-line {
+  margin: 4px 8px;
+}
+.browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.browser-toolbar .icon-button {
+  font-size: 15px;
+  line-height: 20px;
+  min-width: 28px;
+}
+/* The Browser tab's own tabs (one page each), styled like the project's tabs. Too many to
+   fit: they shrink to a minimum width, then the strip scrolls sideways; "+" stays in view. */
+.browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px 6px 0;
+  border-bottom: 1px solid var(--border);
+  container-type: inline-size;
+  container-name: browser-tabs;
+}
+.browser-tab-list {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* A slim bar under the strip, without Windows' arrow buttons (scrollbar-width would bring them back). */
+.browser-tab-list::-webkit-scrollbar {
+  height: 4px;
+}
+.browser-tab-list::-webkit-scrollbar-button {
+  display: none;
+}
+.browser-tab-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+.browser-tab-list::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+.browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 96px;
+  max-width: 220px;
+  padding: 4px 4px 5px 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: default;
+  user-select: none;
+}
+.browser-tab:hover {
+  color: var(--text);
+}
+.browser-tab.active {
+  color: var(--text);
+  background: var(--bg);
+  border-bottom-color: var(--accent);
+}
+.browser-tab:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.browser-tab-title {
+  flex: 1;
+  min-width: 0;
+}
+.browser-tab-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+.browser-tab-icon.letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--border);
+  color: var(--text);
+}
+.browser-tab-busy {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  border-right-color: transparent;
+  animation: browser-tab-busy 0.8s linear infinite;
+}
+@keyframes browser-tab-busy {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.browser-tab-close {
+  flex-shrink: 0;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0 5px;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.browser-tab-close:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(var(--accent-rgb), 0.15);
+}
+.browser-tabs .browser-tab-new {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+  font-size: 16px;
+  line-height: 20px;
+  min-width: 28px;
+}
+/* A narrow Browser tab: tabs get smaller, and only the active (or pointed-at) tab shows its ×. */
+@container browser-tabs (max-width: 460px) {
+  .browser-tab {
+    min-width: 72px;
+    gap: 4px;
+  }
+  .browser-tab:not(.active):not(:hover) .browser-tab-close {
+    display: none;
+  }
+}
+.browser-address {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 4px;
+  padding: 0 4px 0 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.browser-address:focus-within {
+  border-color: var(--accent);
+}
+.browser-address input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 12px;
+}
+.browser-address input:focus {
+  outline: none;
+}
+.browser-security {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.browser-security.insecure {
+  color: var(--amber);
+}
+.browser-security.local {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.browser-markbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  min-height: 34px;
+  container-type: inline-size;
+  container-name: browser-markbar;
+}
+/* A very narrow mark-up bar (the smallest window): Monitor shows only its dot and ▾ (its name stays in the
+   tooltip) and keeps that width, so its ▾ never slides under Mark up. */
+@container browser-markbar (max-width: 400px) {
+  .browser-markbar .browser-monitor {
+    flex-shrink: 0;
+  }
+  .browser-markbar .browser-monitor-label,
+  .browser-markbar .browser-monitor-live {
+    display: none;
+  }
+}
+.browser-title {
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 100; /* gives way before the picker, Monitor and Mark up */
+}
+.browser-markup-button {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+.browser-markup-button:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.browser-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.browser-tools .seg {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.browser-tools .seg:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.browser-tools .seg:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.browser-tools .seg.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--c-1a1a1a);
+  font-weight: 600;
+  position: relative;
+}
+.browser-markbar kbd {
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.browser-loading {
+  height: 2px;
+  flex-shrink: 0;
+  background: transparent;
+  overflow: hidden;
+  position: relative;
+}
+.browser-loading.on::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: var(--accent);
+  animation: browser-loading 1.1s ease-in-out infinite;
+}
+@keyframes browser-loading {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.browser-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.browser-body.below {
+  flex-direction: column;
+}
+.browser-slot {
+  flex: 1;
+  min-width: 0;
+  min-height: 120px;
+  position: relative;
+  background: var(--c-141414);
+}
+.browser-slot-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.browser-start .row {
+  justify-content: center;
+}
+.browser-marks {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+.browser-body.side .browser-marks {
+  width: 250px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+}
+.browser-body.below .browser-marks {
+  max-height: 40%;
+  border-top: 1px solid var(--border);
+}
+.browser-marks-head {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.browser-marks > p {
+  margin: 8px;
+}
+.browser-mark-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.browser-mark {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.browser-mark.editing {
+  background: var(--bg-selected);
+}
+.browser-badge {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--c-ffffff);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.browser-mark-target {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: left;
+  min-width: 0;
+}
+.browser-mark-kind {
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+}
+.browser-mark-note {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  border: 1px dashed transparent;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.browser-mark-note:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--border);
+}
+.browser-note {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  resize: vertical;
+  font-size: 12px;
+}
+.browser-send {
+  padding: 8px;
+  border-top: 1px solid var(--border);
+}
+.browser-send .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.browser-send .row > .primary {
+  flex: 1;
+}
+.browser-send p {
+  margin: 6px 0 0;
+}
+.text-button.link {
+  color: var(--accent);
+}
+/* A localhost link in the chat: "Browser tab" opens it there (components/BrowserLink.tsx). */
+.browser-open-link {
+  font-size: 11px;
+  padding: 0 4px;
+  margin-left: 4px;
+  color: var(--accent);
+  vertical-align: baseline;
+}
+
+/* Screen size: the picker in the mark-up bar, and the device frame the page sits in. In a narrow bar
+   the page title gives way first, then the picker (down to its own short width) before Monitor and Mark up. */
+.browser-viewport {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 1;
+  min-width: 0;
+}
+.browser-viewport select {
+  max-width: 190px;
+  min-width: 96px;
+  flex: 0 1 auto;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.browser-size {
+  width: 64px;
+  font-size: 12px;
+}
+.browser-zoom {
+  min-width: 34px;
+  text-align: right;
+}
+.browser-slot.emulated {
+  background: var(--c-0d0d0d);
+}
+.browser-device {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--c-2a2a2a);
+  border: 1px solid var(--c-3a3a3a);
+  box-shadow: 0 6px 24px var(--c-0-0-0-500);
+  pointer-events: none;
+}
+
+/* The axe (Kill page) and how heavy the page is. */
+.browser-toolbar .browser-kill:not(:disabled):hover {
+  color: var(--red, var(--c-e02e2a));
+}
+.browser-heavy {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, var(--c-888888));
+  border: 1px solid transparent;
+}
+.browser-heavy.busy {
+  color: var(--amber, var(--c-d9b45a));
+  border-color: color-mix(in srgb, var(--amber, var(--c-d9b45a)) 45%, transparent);
+}
+.browser-heavy.heavy {
+  color: var(--red, var(--c-e02e2a));
+  border-color: color-mix(in srgb, var(--red, var(--c-e02e2a)) 55%, transparent);
+  font-weight: 600;
+}
+.browser-killed h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Monitor: a toggle with the live frame rate and errors, a small menu (Deep
+   record) and the "Saved a monitor report" note. */
+/* In a narrow panel the page title gives way first; then the live figures are cut
+   short, so Mark up is never pushed out. */
+.browser-monitor {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0.1;
+  min-width: 0;
+}
+.browser-monitor-button {
+  display: inline-flex;
+  min-width: 0;
+  overflow: hidden; /* cut short in place, never drawn over Mark up */
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px 0 0 6px;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.browser-monitor-more {
+  flex-shrink: 0;
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+  padding: 0 6px;
+  background: transparent;
+}
+.browser-monitor-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+}
+.browser-monitor-button.on {
+  border-color: var(--red, var(--c-e02e2a));
+  background: color-mix(in srgb, var(--red, var(--c-e02e2a)) 10%, transparent);
+}
+.browser-monitor-button.on + .browser-monitor-more {
+  border-color: var(--red, var(--c-e02e2a));
+}
+.browser-monitor-button.on .browser-monitor-dot {
+  background: var(--red, var(--c-e02e2a));
+  border-color: var(--red, var(--c-e02e2a));
+  animation: browser-monitor-pulse 1.6s ease-in-out infinite;
+}
+.browser-monitor-live {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes browser-monitor-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .browser-monitor-button.on .browser-monitor-dot {
+    animation: none;
+  }
+}
+.menu.browser-monitor-menu {
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  width: 300px;
+  max-width: 300px;
+}
+.menu.browser-monitor-menu button:disabled {
+  opacity: 0.5;
+}
+.browser-monitor-note button {
+  flex-shrink: 0;
+}

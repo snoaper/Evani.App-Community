@@ -1,0 +1,42 @@
+name: Maintainer application
+description: Apply to look after part of the Evani desktop client.
+title: "[Maintainer] "
+body:
+  - type: markdown
+    attributes:
+      value: This application is public. Your GitHub handle is enough. Leave out personal contact details, account data and credentials.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area would you like to maintain?
+      options:
+        - Desktop interface and accessibility
+        - Agent workflows
+        - Local models and provider clients
+        - Rust shell and Windows integration
+        - Tests and developer tools
+        - Documentation and community support
+        - Another area described below
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: Relevant work
+      description: Link public contributions or describe experience that applies to this area.
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: What would you take responsibility for?
+      description: Describe your first change, how you would verify it and the time you can offer.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Maintainer responsibilities
+      options:
+        - label: I have read the contribution and security guides and understand that maintainers receive no production access.
+          required: true

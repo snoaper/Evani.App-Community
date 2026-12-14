@@ -1,0 +1,4 @@
+{
+  "about": "The public keys whose signature Evani.App accepts on the switches file (<data>/safety/flags.json; src/shared/featureFlags.ts). Empty until the owner makes his own key with `node rust-shell/safety/safety-net.mjs flags-key` (the private half stays DPAPI-protected on his PC, never in git); until then no signed file can switch anything on, so every switch stays at its built-in default (off). Hidden test copies also accept a throwaway test key given to them by the test (EVANI_FLAGS_TEST_KEY, honoured only in headless test copies). Part of the safety net: changing this file needs the owner's click.",
+  "keys": []
+}

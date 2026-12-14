@@ -1,0 +1,232 @@
+/* Watching an agent at work: the "Open" chips (components/WatchButtons.tsx) and
+   the watch-only panels in the bottom right corner (components/WatchPanel.tsx). */
+
+.watch-bar {
+  margin-top: 2px;
+}
+.watch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.watch-chip .artifact-name {
+  max-width: 200px;
+}
+
+/* The "live" dot: a soft pulse while it's being driven or shown. */
+.watch-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.watch-dot.live {
+  background: var(--c-e5484d);
+  box-shadow: 0 0 0 0 var(--c-229-72-77-550);
+  animation: watch-pulse 1.8s var(--ease, ease-out) infinite;
+}
+@keyframes watch-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--c-229-72-77-500);
+  }
+  70% {
+    box-shadow: 0 0 0 6px var(--c-229-72-77-000);
+  }
+  100% {
+    box-shadow: 0 0 0 0 var(--c-229-72-77-000);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-dot.live {
+    animation: none;
+  }
+}
+
+/* ---- The panels ---- */
+
+/* Placed by watchHost.tsx inside the project panel (src/shared/watchLayout.ts), never over the chat. */
+.watch-dock {
+  position: fixed;
+  inset: 0;
+  z-index: 45; /* under dialogs and menus, over the page */
+  pointer-events: none;
+}
+.watch-panel {
+  pointer-events: auto;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: 0 14px 44px var(--c-0-0-0-380);
+  overflow: hidden;
+  animation: watch-in var(--t-slow, 320ms) var(--ease, ease-out);
+  transition:
+    left var(--t, 180ms) var(--ease, ease-out),
+    top var(--t, 180ms) var(--ease, ease-out),
+    width var(--t, 180ms) var(--ease, ease-out);
+}
+.watch-panel.moving {
+  transition: none;
+  user-select: none;
+}
+.watch-head {
+  cursor: grab;
+  touch-action: none;
+}
+.watch-panel.moving .watch-head {
+  cursor: grabbing;
+}
+/* Minimised: a chip along the bottom of the area (still watching). */
+.watch-panel.min {
+  border-radius: 999px;
+  box-shadow: 0 6px 18px var(--c-0-0-0-380);
+}
+.watch-panel.min .watch-head {
+  cursor: default;
+  padding: 3px 4px 3px 12px;
+}
+.watch-panel.min .watch-where,
+.watch-panel.min .watch-only,
+.watch-panel.min .watch-screen {
+  display: none;
+}
+.watch-resize {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 18px;
+  height: 18px;
+  padding: 0 0 3px 3px;
+  color: var(--muted);
+  cursor: nesw-resize;
+  touch-action: none;
+  z-index: 1;
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+.watch-resize:hover {
+  color: var(--text);
+}
+@keyframes watch-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.watch-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 8px 6px 12px;
+}
+.watch-titles {
+  flex: 1;
+  min-width: 0;
+}
+.watch-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.watch-where {
+  font-size: 11.5px;
+}
+.watch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.watch-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.watch-only {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  color: var(--muted);
+}
+.watch-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--c-000000);
+  border-top: 1px solid var(--border);
+  user-select: none;
+}
+.watch-screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none; /* watch only: nothing in here can be clicked */
+  transition: opacity var(--t-slow, 320ms) var(--ease, ease-out);
+}
+/* A headless browser's live picture: the whole page, scaled to fit the panel (never cropped or stretched), black bars where the shapes differ. */
+.watch-screen .watch-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.watch-screen.empty video {
+  opacity: 0;
+}
+.watch-screen.over video {
+  opacity: 0;
+}
+/* The last picture, kept dimmed once watching has stopped. */
+.watch-last {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.watch-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 26px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-e9e9e9);
+}
+.watch-screen.over .watch-message {
+  background: var(--c-0-0-0-350);
+}
+
+/* ---- The PC button's rows: Open beside Close, or why there's nothing to watch ---- */
+.proc-watch {
+  flex-shrink: 0;
+}
+.proc-nowindow {
+  flex-shrink: 0;
+  max-width: 120px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: right;
+}

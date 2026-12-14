@@ -1,0 +1,814 @@
+/* ---- Sticker Shop (retro): the evani.app website's look, for the whole window ----
+   Cream paper, chunky ink outlines, hard offset shadows, bright sticker colours
+   (pink, yellow, violet, blue, lime, orange), bold rounded type, pill buttons and
+   a small springy press. Chosen with the theme switch or Settings › General
+   (theme.ts, shared/themeChoice.ts). It is drawn on top of light mode
+   (data-theme='light' + data-skin='sticker'), so every rule here starts with
+   [data-skin='sticker'] and light and dark never change because of it.
+   Text and its background meet WCAG AA (scripts/sticker-ui-check.mjs).
+   Motion: transforms and shadows on hover and press only; none with
+   prefers-reduced-motion. No animation loops. Loaded after look.css (main.tsx). */
+
+:root:root[data-skin='sticker'] {
+  --ai-bg: #e0ecfb;
+  --ai-line: #6f8fbf;
+  --ai-label: #1c3f7a;
+  --ai-ink: #111111;
+  --stk-ink: #111111;
+  --stk-paper: #fff4d6;
+  --stk-card: #fffdf5;
+  --stk-pink: #ff4fa3;
+  --stk-yellow: #ffd43b;
+  --stk-violet: #8a4dff;
+  --stk-violet-ink: #6a2ee8;
+  --stk-blue: #2f6bff;
+  --stk-lime: #b6f23a;
+  --stk-orange: #ff7a1a;
+  --stk-lavender: #dccdff;
+  --stk-white: #ffffff;
+  --stk-needs: #fff1b8;
+  --stk-code: #fff0b3;
+  --stk-pink-hover: #ff6bb3;
+  --stk-violet-deep: #4b1fb0;
+  --stk-placeholder: #6b5a40;
+  --stk-dots: rgba(17, 17, 17, 0.1);
+  --stk-focus-glow: rgba(47, 107, 255, 0.35);
+  --stk-shine: rgba(255, 255, 255, 0.9);
+  --stk-shine-0: rgba(255, 255, 255, 0);
+  --stk-shine-lo: rgba(255, 255, 255, 0.35);
+  --stk-pink-glow: rgba(255, 79, 163, 0.75);
+  --stk-scrim: rgba(60, 20, 80, 0.38);
+  --stk-shadow: 3px 3px 0 var(--stk-ink);
+  --stk-shadow-sm: 2px 2px 0 var(--stk-ink);
+  --stk-shadow-lg: 6px 6px 0 var(--stk-ink);
+  --stk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --stk-lift: -1px;
+  --stk-press: 1px;
+  --stk-display: 'Arial Black', 'Segoe UI Black', 'Segoe UI', system-ui, sans-serif;
+
+  --bg: var(--stk-paper);
+  --bg-sidebar: #ffeab0;
+  --bg-panel: #fff8e6;
+  --bg-raised: var(--stk-card);
+  --bg-hover: #ffe58f;
+  --bg-selected: var(--stk-yellow);
+  --border: #dcc386;
+  --border-strong: var(--stk-ink);
+  --text: var(--stk-ink);
+  --muted: #5a4527;
+  --accent: var(--stk-violet-ink);
+  --accent-hover: #5520cc;
+  --accent-rgb: 106, 46, 232;
+  --on-accent: #ffffff;
+  --green: #12692f;
+  --red: #b81d18;
+  --amber: #7a4300;
+  color-scheme: light;
+  scrollbar-color: var(--stk-ink) transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root[data-skin='sticker'] {
+    --stk-lift: 0px;
+    --stk-press: 0px;
+  }
+}
+
+/* ---- Type: bold and rounded where it labels things ---- */
+
+:root[data-skin='sticker'] .app .sidebar-header,
+:root[data-skin='sticker'] .app .toolbar-title > strong,
+:root[data-skin='sticker'] .app .modal h2,
+:root[data-skin='sticker'] .settings-modal .settings-head h2,
+:root[data-skin='sticker'] .settings-modal .settings-section-head h2,
+:root[data-skin='sticker'] .app .threads-title,
+:root[data-skin='sticker'] .app .project-panel h2 {
+  font-family: var(--stk-display);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .settings-modal h3.set-group-title,
+:root[data-skin='sticker'] .app .thread-section-header,
+:root[data-skin='sticker'] .app .ask-card-question {
+  font-weight: 800;
+}
+
+/* ---- Focus: a bold blue ring you can always see ---- */
+
+:root[data-skin='sticker'] :focus-visible {
+  outline: 3px solid var(--stk-blue);
+  outline-offset: 2px;
+}
+:root[data-skin='sticker'] .app :is(input, select, textarea):focus-visible:not(.composer *) {
+  outline: 2px solid var(--stk-blue);
+  outline-offset: 1px;
+  border-color: var(--stk-ink);
+}
+
+/* ---- Controls: ink outlines, white faces ---- */
+
+/* As plain as the base rule (styles.css: button), so any button with its own look keeps it. */
+:where([data-skin='sticker']) button {
+  border-color: var(--stk-ink);
+  border-radius: 10px;
+  font-weight: 600;
+}
+:root[data-skin='sticker'] .app :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select:not(.bare-select), textarea):not(.composer *) {
+  background-color: var(--stk-white);
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--stk-violet-ink);
+}
+
+/* The springy press: a lift on hover, pushed into the page when pressed (transform only: no layout moves). */
+:root[data-skin='sticker'] .app :is(button.primary, .primary-action .send, .ask-card button:not(.link-button):not(.link), .tess-launch, .modal button:not(.link-button):not(.link):not(.tab)) {
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease),
+    transform 220ms var(--stk-spring),
+    box-shadow 220ms var(--stk-spring);
+}
+:root[data-skin='sticker'] .app :is(button.primary, .ask-card button:not(.link-button):not(.link), .tess-launch):not(:disabled) {
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app :is(button.primary, .ask-card button:not(.link-button):not(.link), .tess-launch):hover:not(:disabled) {
+  transform: translate(var(--stk-lift), var(--stk-lift));
+  box-shadow: 3px 3px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .app :is(button.primary, .ask-card button:not(.link-button):not(.link), .tess-launch, .primary-action .send):active:not(:disabled) {
+  transform: translate(var(--stk-press), var(--stk-press));
+  box-shadow: 0 0 0 var(--stk-ink);
+}
+
+/* The main button of a place: a violet pill. */
+:root[data-skin='sticker'] .app button.primary {
+  background: var(--stk-violet-ink);
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-white);
+  border-radius: 999px;
+}
+:root[data-skin='sticker'] .app button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Links: ink, with a pink underline. */
+:root[data-skin='sticker'] .app a,
+:root[data-skin='sticker'] .app .link,
+:root[data-skin='sticker'] .app .link-button {
+  text-decoration-color: var(--stk-pink);
+  text-decoration-thickness: 2px;
+}
+:root[data-skin='sticker'] .app a:hover,
+:root[data-skin='sticker'] .app .link:hover,
+:root[data-skin='sticker'] .app .link-button:hover {
+  text-decoration-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app code {
+  background: var(--stk-code);
+}
+
+/* ---- The frame ---- */
+
+:root[data-skin='sticker'] .app .sidebar {
+  border-right: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .splitter {
+  background: linear-gradient(var(--stk-ink), var(--stk-ink)) center / 2px 100% no-repeat;
+}
+:root[data-skin='sticker'] .app .splitter:hover {
+  background: linear-gradient(var(--stk-violet), var(--stk-violet)) center / 4px 100% no-repeat;
+}
+/* Paper with a faint dot grid where nothing else is. */
+:root[data-skin='sticker'] .app .start-screen {
+  background-color: var(--stk-paper);
+  background-image: radial-gradient(var(--stk-dots) 1.2px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+/* Projects in the sidebar: the one you're in is a yellow sticker. */
+:root[data-skin='sticker'] .app .project {
+  border-radius: 12px;
+}
+:root[data-skin='sticker'] .app .project.selected {
+  background: var(--stk-yellow);
+  box-shadow:
+    inset 0 0 0 2px var(--stk-ink),
+    var(--stk-shadow-sm);
+}
+
+/* Tabs: the open one is an ink-outlined chip. */
+:root[data-skin='sticker'] .app .tab {
+  border-radius: 999px 999px 0 0;
+  font-weight: 600;
+}
+:root[data-skin='sticker'] .app .tab.active {
+  color: var(--stk-ink);
+  background: var(--stk-yellow);
+  border-bottom-color: var(--stk-ink);
+  box-shadow: inset 0 0 0 2px var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .tabs {
+  border-bottom: 2px solid var(--stk-ink);
+}
+
+/* Counts: little round stickers. */
+:root[data-skin='sticker'] .app .count-pill {
+  background: var(--stk-lime);
+  color: var(--stk-ink);
+  box-shadow: inset 0 0 0 1.5px var(--stk-ink);
+  font-weight: 700;
+}
+:root[data-skin='sticker'] .app .count-pill.waiting {
+  background: var(--stk-yellow);
+  color: var(--stk-ink);
+}
+
+/* Thread sections: white labels with an ink edge. */
+:root[data-skin='sticker'] .app .thread-section-header {
+  background: var(--stk-white);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--stk-ink);
+}
+
+/* ---- Chat ---- */
+
+:root[data-skin='sticker'] .app .bubble {
+  background: var(--stk-lavender);
+  border: 2px solid var(--stk-ink);
+  border-radius: 18px 18px 6px 18px;
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .app .composer {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  box-shadow: 4px 4px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .composer:focus-within {
+  border-color: var(--stk-ink);
+  box-shadow:
+    5px 5px 0 var(--stk-ink),
+    0 0 0 4px var(--stk-focus-glow);
+}
+:root[data-skin='sticker'] .app .composer textarea::placeholder {
+  color: var(--stk-placeholder);
+}
+/* Send: a pink button with an ink arrow. Stop keeps the same face. */
+:root[data-skin='sticker'] .app .primary-action .send {
+  background: var(--stk-pink);
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app .primary-action .send:hover:not(:disabled) {
+  background: var(--stk-pink-hover);
+  color: var(--stk-ink);
+}
+/* The blue twin: the sticker blue with an ink edge, like the pink. */
+:root[data-skin='sticker'] .app .send-pair .send-engineer {
+  background: var(--stk-blue);
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app .send-pair .send-engineer:hover:not(:disabled) {
+  background: var(--send-blue-hover);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .composer-bar .queue-button {
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .tess-launch {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .tess-launch:hover:not(:disabled) {
+  background: var(--stk-lime);
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tess-chip {
+  background: var(--stk-white);
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tess-chip:hover:not(:disabled) {
+  background: var(--stk-yellow);
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tess-orb {
+  background:
+    radial-gradient(circle at 34% 30%, var(--stk-shine), var(--stk-shine-0) 42%),
+    radial-gradient(circle at 60% 70%, var(--stk-violet), var(--stk-violet-deep) 75%);
+  box-shadow:
+    inset 0 0 0 2px var(--stk-ink),
+    var(--stk-shadow-sm);
+}
+
+/* ---- Cards (needs you, ready to check, research, briefs): stickers on the page ---- */
+
+:root[data-skin='sticker'] .app .ask-card {
+  background: var(--stk-needs);
+  border: 2px solid var(--stk-ink);
+  border-radius: 16px;
+  box-shadow: var(--stk-shadow-lg);
+}
+:root[data-skin='sticker'] .app .ask-card.answered,
+:root[data-skin='sticker'] .app .ask-card.dismissed {
+  background: var(--stk-card);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app .ask-card.flash {
+  box-shadow:
+    var(--stk-shadow-lg),
+    0 0 0 4px var(--stk-pink);
+}
+:root[data-skin='sticker'] .app .ask-card-head {
+  color: var(--amber);
+  font-weight: 700;
+}
+/* The little round icon: a tilted badge. */
+:root[data-skin='sticker'] .app .ask-card-icon {
+  background: var(--stk-yellow);
+  color: var(--stk-ink);
+  box-shadow: inset 0 0 0 1.5px var(--stk-ink);
+  transform: rotate(-8deg);
+}
+:root[data-skin='sticker'] .app .ask-card textarea {
+  border-width: 2px;
+  border-radius: 12px;
+}
+:root[data-skin='sticker'] .app .ask-card button:not(.link-button):not(.link) {
+  border: 2px solid var(--stk-ink);
+  border-radius: 6px; /* small corners: a multi-line option is a rounded rectangle, not an ellipse */
+  background: var(--stk-white);
+  color: var(--stk-ink);
+}
+/* The round icon buttons inside a card (remove a picture, dictate) keep their shape. */
+:root[data-skin='sticker'] .app .ask-card :is(.icon-button, .dictate-field-mic):not(.link-button):not(.link) {
+  border-radius: 999px;
+}
+:root[data-skin='sticker'] .app .ask-card button.primary:not(.link-button):not(.link) {
+  background: var(--stk-violet-ink);
+  color: var(--stk-white);
+}
+:root[data-skin='sticker'] .app .ask-card button:not(.link-button):not(.link):hover:not(:disabled) {
+  background: var(--stk-yellow);
+}
+:root[data-skin='sticker'] .app .ask-card button.primary:not(.link-button):not(.link):hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+/* The option tapped while its answer is on its way (src/shared/answerPress.ts): lavender, outlined in violet and
+   pushed in; the others fade (ask.css). */
+:root[data-skin='sticker'] .app .ask-card .ask-card-options > button.chosen:not(.link-button):not(.link) {
+  background: var(--stk-lavender);
+  border-color: var(--stk-violet-ink);
+  box-shadow: inset 0 0 0 2px var(--stk-violet-ink);
+  transform: translate(var(--stk-press), var(--stk-press));
+}
+/* A decision card (ASK-03): a soft cream card, an inked neutral head, and the one strong yellow on its status. */
+:root[data-skin='sticker'] .app .ask-card.decision-card.pending {
+  background: color-mix(in srgb, var(--stk-needs) 40%, var(--stk-card));
+}
+:root[data-skin='sticker'] .app .ask-card.decision-card .ask-card-head {
+  color: var(--stk-ink);
+  font-weight: 600;
+}
+:root[data-skin='sticker'] .app .ask-card.decision-card .ask-card-icon {
+  background: var(--stk-white);
+  border: none;
+  transform: none;
+}
+:root[data-skin='sticker'] .app .ask-card-status {
+  background: var(--stk-yellow);
+  color: var(--stk-ink);
+  box-shadow: inset 0 0 0 1.5px var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .ask-card .decision-options > label.ask-radio-option {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .ask-card .decision-options > label.ask-radio-option.selected {
+  background: var(--stk-lavender);
+  border-color: var(--stk-violet-ink);
+  box-shadow: inset 0 0 0 2px var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .app .ask-card .decision-options input[type='radio'] {
+  accent-color: var(--stk-violet-ink);
+}
+:root[data-skin='sticker'] .app .ask-card .link-button.ask-quiet-link {
+  color: var(--stk-ink);
+  opacity: 0.75;
+}
+/* Touch has no hover: a finger that lifts leaves no yellow or lifted button behind. */
+@media (hover: none) {
+  :root[data-skin='sticker'] .app .ask-card button:not(.link-button):not(.link):not(.chosen):not(.faded):hover:not(:disabled) {
+    background: var(--stk-white);
+    transform: none;
+    box-shadow: var(--stk-shadow-sm);
+  }
+  :root[data-skin='sticker'] .app .ask-card button.primary:not(.link-button):not(.link):not(.chosen):not(.faded):hover:not(:disabled) {
+    background: var(--stk-violet-ink);
+  }
+}
+
+/* ---- The plan (milestone) bar ---- */
+
+:root[data-skin='sticker'] .mplan {
+  --mplan-track: var(--stk-white);
+  --mplan-groove: #f3e6c2;
+  --mplan-edge: var(--stk-ink);
+  --mplan-fill-a: var(--stk-violet-ink);
+  --mplan-fill-b: var(--stk-pink);
+  --mplan-pill-bg: var(--stk-violet-ink);
+  --mplan-pill-fg: var(--stk-white);
+  --mplan-blocked: #b81d18;
+}
+:root[data-skin='sticker'] .mplan-pill {
+  box-shadow:
+    inset 0 0 0 1.5px var(--stk-ink),
+    var(--stk-shadow-sm);
+  transform: rotate(-3deg);
+}
+
+/* ---- Dialogs, menus and tips ---- */
+
+:root[data-skin='sticker'] .proc-popover {
+  background: var(--stk-paper);
+  border: 3px solid var(--stk-ink);
+  border-radius: 18px;
+  box-shadow: var(--stk-shadow-lg);
+  padding: 14px 16px 16px 13px;
+}
+:root[data-skin='sticker'] .worker-heading strong,
+:root[data-skin='sticker'] .worker-item .worker-line strong {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .worker-heading .count-pill {
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+:root[data-skin='sticker'] .worker-item,
+:root[data-skin='sticker'] .safety-preview {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  border-radius: 14px;
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .worker-item .run-status-chip {
+  border: 1.5px solid var(--stk-ink);
+  color: var(--stk-ink);
+  font-weight: 700;
+  background: var(--stk-lavender);
+}
+:root[data-skin='sticker'] .worker-item[data-health='running'] .run-status-chip { background: var(--stk-lime); }
+:root[data-skin='sticker'] .worker-item:is([data-health='you'], [data-health='quiet']) .run-status-chip { background: var(--stk-yellow); }
+:root[data-skin='sticker'] .worker-item[data-health='stuck'] .run-status-chip { background: var(--stk-pink); }
+:root[data-skin='sticker'] .worker-item .run-status-dot { background: var(--stk-ink); }
+:root[data-skin='sticker'] .app .worker-actions > button:not(.primary),
+:root[data-skin='sticker'] .app .workspace-question .row button:not(.primary) {
+  font-weight: 700;
+  background: var(--stk-card);
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow-sm);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .worker-actions > button.worker-stop { background: var(--stk-pink-hover); }
+:root[data-skin='sticker'] .app .worker-actions > button:not(.primary):is(:hover, [aria-expanded='true']):enabled {
+  background: var(--stk-yellow);
+  transform: translateY(var(--stk-lift));
+}
+:root[data-skin='sticker'] .app .worker-actions > button:not(.primary):active:enabled {
+  transform: translate(var(--stk-press), var(--stk-press));
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .worker-detail,
+:root[data-skin='sticker'] .workspace-answer {
+  background: var(--stk-paper);
+  border: 1.5px solid var(--stk-ink);
+  padding: 10px;
+  border-radius: 10px;
+}
+:root[data-skin='sticker'] .app .workspace-question textarea,
+:root[data-skin='sticker'] .app .worker-monitor :is(textarea, input),
+:root[data-skin='sticker'] .app .safety-example :is(input, select) {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  border-radius: 10px;
+}
+:root[data-skin='sticker'] .app .safety-preview .safety-cats li.on { background: var(--stk-lime); }
+:root[data-skin='sticker'] .app .safety-preview .safety-cats li.on .safety-word { color: var(--stk-ink); }
+:root[data-skin='sticker'] .app .safety-preview summary { font-weight: 800; }
+:root[data-skin='sticker'] .app .proc-popover .proc-group {
+  background: var(--stk-card);
+  border: 2px solid var(--stk-ink);
+  padding: 10px;
+  border-radius: 14px;
+  box-shadow: var(--stk-shadow-sm);
+}
+
+:root[data-skin='sticker'] .modal-backdrop {
+  background: var(--stk-scrim);
+}
+:root[data-skin='sticker'] .modal {
+  background: var(--bg-panel);
+  border: 3px solid var(--stk-ink);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .settings-modal .set-group-body {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  border-radius: 14px;
+  box-shadow: var(--stk-shadow);
+}
+/* Settings (Design 1): the whole group is the sticker card, title inside. */
+:root[data-skin='sticker'] .settings-modal .settings-body .set-group {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  border-radius: 14px;
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .settings-modal .settings-body .set-group-body,
+:root[data-skin='sticker'] .settings-modal .settings-body .set-group .set-group {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .settings-modal .settings-body .set-group.danger {
+  border-color: var(--red);
+}
+:root[data-skin='sticker'] .settings-modal .settings-body[data-section='dev'] .set-group {
+  border-style: dashed;
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .settings-side {
+  background: var(--bg-sidebar);
+  border-right: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .settings-search input {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  border-radius: 12px;
+}
+:root[data-skin='sticker'] .settings-nav button.active {
+  background: var(--stk-yellow);
+  color: var(--stk-ink);
+  box-shadow: inset 0 0 0 2px var(--stk-ink);
+}
+:root[data-skin='sticker'] .settings-nav-label {
+  font-weight: 800;
+}
+:root[data-skin='sticker'] .set-scope {
+  border: 1.5px solid var(--stk-ink);
+  color: var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .set-scope.project {
+  background: var(--stk-yellow);
+}
+@media (max-width: 760px) {
+  :root[data-skin='sticker'] .settings-side {
+    border-right: none;
+    border-bottom: 2px solid var(--stk-ink);
+  }
+}
+:root[data-skin='sticker'] .menu,
+:root[data-skin='sticker'] .context-menu {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .menu button:hover,
+:root[data-skin='sticker'] .context-menu button:hover,
+:root[data-skin='sticker'] .context-menu .menu-link:hover {
+  background: var(--stk-yellow);
+}
+:root[data-skin='sticker'] .ftip,
+:root[data-skin='sticker'] .uv-tooltip {
+  background: var(--stk-ink);
+  border-color: var(--stk-ink);
+  color: var(--stk-paper);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--stk-pink);
+}
+
+/* ---- The theme switch: the star sticker tilts on hover ---- */
+
+:root[data-skin='sticker'] .theme-toggle:hover:not(:disabled) {
+  background: var(--stk-lime);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .theme-toggle .tt-sticker {
+  color: var(--stk-ink);
+  transition: transform 260ms var(--stk-spring);
+}
+:root[data-skin='sticker'] .theme-toggle:hover .tt-sticker {
+  transform: rotate(-14deg) scale(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin='sticker'] .theme-toggle:hover .tt-sticker {
+    transform: none;
+  }
+}
+
+/* ---- The window's top bar: neon (Windows; titlebar.css, components/TitleBar.tsx) ----
+   One stripe of the sticker colours, electric blue through violet, pink, orange and
+   yellow to lime, with a soft glow of the same colours below it. The title sits on a
+   cream sticker, so it reads whatever colour is behind it (ink on cream, far above AA).
+   The right-hand end stays lime: the system draws the three buttons there in the same
+   lime with ink symbols (shared/titleBar.ts). Static: no animation, nothing moves. */
+
+:root[data-skin='sticker'] .titlebar {
+  --stk-neon: linear-gradient(
+    90deg,
+    var(--stk-blue) 0%,
+    var(--stk-violet) 16%,
+    var(--stk-pink) 34%,
+    var(--stk-orange) 52%,
+    var(--stk-yellow) 68%,
+    var(--stk-lime) 84%,
+    var(--stk-lime) 100%
+  );
+  background: var(--stk-neon);
+  color: var(--stk-ink);
+  box-shadow:
+    inset 0 1px 0 var(--stk-shine),
+    inset 0 -1px 0 var(--stk-shine-lo);
+}
+/* The glow: a soft, blurred copy of the stripe peeking out below it. */
+:root[data-skin='sticker'] .titlebar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 24px;
+  height: 12px;
+  background: var(--stk-neon);
+  filter: blur(7px) saturate(1.4);
+  opacity: 0.85;
+  pointer-events: none;
+}
+:root[data-skin='sticker'] .titlebar-title {
+  padding: 3px 11px 3px 5px;
+  border: 2px solid var(--stk-ink);
+  border-radius: 999px;
+  background: var(--stk-card);
+  color: var(--stk-ink);
+  font-family: var(--stk-display);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  box-shadow:
+    2px 2px 0 var(--stk-ink),
+    0 0 12px 1px var(--stk-pink-glow);
+}
+
+/* The YouTube and Discord icons beside the logo pill: small cream sticker discs with ink edges, like the pill. */
+:root[data-skin='sticker'] .titlebar-social-btn {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--stk-ink);
+  border-radius: 999px;
+  background: var(--stk-card);
+  box-shadow: 1.5px 1.5px 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .titlebar-social-btn:hover,
+:root[data-skin='sticker'] .titlebar-social-btn:focus-visible {
+  background: var(--stk-white);
+  border-color: var(--stk-ink);
+}
+
+/* ---- Evani Prompt (the prompt engineer card, promptEngineer.css): the cream card with ink edges, the blue header, a pink main button ---- */
+:root[data-skin='sticker'] .app .pe-card {
+  --pe-ok: #35c06a;
+  --pe-no: #ff6b6b;
+  background: var(--stk-card);
+  border: 2px solid var(--stk-ink);
+  border-radius: 16px;
+  box-shadow: var(--stk-shadow-lg);
+}
+:root[data-skin='sticker'] .app .pe-card.error {
+  border-color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-hero {
+  background: var(--stk-blue);
+  color: var(--stk-white);
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-headline {
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-jump {
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-jump .pe-jump-link {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-jump .pe-jump-link:hover {
+  background: var(--stk-yellow);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-count {
+  border: 1.5px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-count.hot {
+  background: var(--stk-pink);
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-count.done {
+  background: var(--stk-lime);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-sec {
+  border-bottom: 2px dashed var(--border);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-sec-title {
+  font-family: var(--stk-display);
+  font-weight: 900;
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-option {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-option:hover {
+  background: var(--stk-needs);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-option.on {
+  background: var(--stk-yellow);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-dot {
+  border-color: var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-option.on .pe-dot {
+  background: radial-gradient(var(--stk-ink) 0 3px, var(--stk-white) 3.5px);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-mark {
+  background: var(--stk-white);
+  border: 1.5px solid var(--stk-ink);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-mark.ok.on {
+  background: var(--pe-ok);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-mark.no.on {
+  background: var(--pe-no);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-foot {
+  border-top: 2px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-extra textarea.pe-note {
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-actions button:not(.primary):not(.text-button) {
+  border: 2px solid var(--stk-ink);
+  border-radius: 999px;
+  background: var(--stk-white);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-actions .primary {
+  background: var(--stk-pink);
+  color: var(--stk-ink);
+  font-family: var(--stk-display);
+  font-weight: 900;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-actions .primary:hover:not(:disabled) {
+  background: var(--stk-pink-hover);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-actions .primary:disabled {
+  opacity: 0.55;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-actions .text-button {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--stk-pink);
+  text-decoration-thickness: 2px;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-more-menu {
+  background: var(--stk-white);
+  border: 2px solid var(--stk-ink);
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .app .pe-card .pe-more-menu button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-skin='sticker'] .app .pe-card .pe-more-menu button:hover:not(:disabled) {
+  background: var(--stk-yellow);
+}

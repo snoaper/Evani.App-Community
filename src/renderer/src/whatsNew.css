@@ -1,0 +1,142 @@
+/* ---- What's New (WhatsNewDialog.tsx) and the dot on its sidebar button ---- */
+
+.wn-modal {
+  width: 560px;
+  max-width: calc(100% - 48px);
+  max-height: calc(100% - 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.wn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wn-head h2 {
+  margin: 0;
+}
+.wn-list {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 4px;
+}
+.wn-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.wn-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.wn-entry h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.wn-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wn-version {
+  font-weight: 600;
+  color: var(--text);
+}
+.wn-date {
+  margin-left: auto;
+}
+.wn-new {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.wn-entry ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wn-video {
+  width: 100%;
+  max-height: 300px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+/* The button in the sidebar footer, and its "something new" dot. */
+.wn-button {
+  position: relative;
+}
+.wn-dot {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* ---- The what's-new video pop-up after an update (WhatsNewVideo.tsx): a start-up card with the video,
+   Skip and close; no backdrop, so work behind it carries on. Placed by noticePlace.ts. ---- */
+.update-notice.wn-popup {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 480px;
+  max-width: min(560px, calc(100% - 48px));
+  padding: 10px 12px 12px;
+  z-index: 10;
+}
+.wn-popup-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.wn-popup-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.wn-popup-sub {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wn-popup-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: var(--c-000000);
+  display: block;
+}
+.wn-popup-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wn-popup-again {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}

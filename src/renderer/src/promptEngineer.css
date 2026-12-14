@@ -1,0 +1,872 @@
+/* Evani Prompt (the prompt engineer card, components/PromptEngineerCard.tsx) as ONE scrolling view, no tabs
+   (owner's concept 4, 20 Nov 2026): a bold blue header carrying the request, a small jump row, one body with
+   Questions, My assumptions, I'll decide, How it runs and Details (closed), and a footer that stays in reach.
+   Also: the ✨ toggle in the composer bar and the folded brief on your messages.
+   The card sizes by its own width (@container pe), not the window (REPO-11). */
+
+.pe-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  max-height: 72vh;
+  overflow-y: auto;
+}
+.pe-card {
+  /* The prompt engineer's blue is the blue Send button's (look.css --send-blue); text on it is dark in Dark, white in Light and Sticker. */
+  --pe-hero-bg: var(--send-blue, #2f6bff);
+  --pe-hero-ink: var(--on-send-blue, #0a0a0a);
+  --pe-hot: #ff4fa3;
+  /* Fixed colours (custom properties are not turned over in Light): the badge and the editable request on the blue */
+  --pe-paper: #ffffff;
+  --pe-shadow: rgba(0, 0, 0, 0.35);
+  --pe-ink: #111111;
+  --pe-pad: 14px;
+  container: pe / inline-size;
+  border: 1px solid var(--c-284a6e);
+  background: var(--c-16202b);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(68vh, 860px);
+  overflow: hidden;
+}
+:root[data-theme='light'] .pe-card {
+  --pe-hero-ink: var(--pe-paper);
+}
+.pe-card.error {
+  border-color: var(--c-5c2423);
+}
+
+/* ---- The blue header: the request, one plain line, and the owner's own words ---- */
+.pe-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: none;
+  padding: 12px var(--pe-pad);
+  background: var(--pe-hero-bg);
+  color: var(--pe-hero-ink);
+}
+.pe-badge {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pe-paper);
+  color: var(--pe-ink);
+  border: 2px solid var(--pe-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pe-badge svg {
+  width: 60%;
+  height: 60%;
+}
+.pe-hero-text {
+  flex: 1;
+  min-width: 0;
+}
+.pe-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pe-title {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pe-hero .pe-title {
+  color: inherit;
+}
+.pe-tag {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.pe-hero .pe-tag {
+  color: inherit;
+  border-color: currentColor;
+}
+.pe-headline {
+  margin: 2px 0 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.pe-hero .pe-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: inherit;
+}
+.pe-hero .pe-wrote {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-style: italic;
+  color: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 4.2em;
+  overflow: hidden;
+}
+.pe-hero .pe-wrote:has(textarea) {
+  max-height: none;
+  overflow: visible;
+  font-style: normal;
+}
+.pe-hero .pe-wrote .muted {
+  color: inherit;
+}
+.pe-hero .pe-wrote textarea {
+  width: 100%;
+  margin-top: 4px;
+  background: var(--pe-paper);
+  color: var(--pe-ink);
+  border: 1px solid var(--pe-ink);
+}
+/* A short window: the header gives up its second and third lines first, so the body keeps room to scroll. */
+@media (max-height: 760px) {
+  .pe-headline {
+    -webkit-line-clamp: 2;
+  }
+  .pe-hero .pe-sub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .pe-hero .pe-wrote {
+    max-height: 2.8em;
+  }
+}
+
+/* ---- The jump row: links to the sections below, with counts. Nothing is hidden behind it. ---- */
+.pe-jump {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px var(--pe-pad);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.pe-jump::-webkit-scrollbar {
+  display: none;
+}
+.pe-jump .pe-jump-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pe-jump .pe-jump-link:hover {
+  background: var(--bg-hover);
+}
+.pe-count {
+  display: inline-block;
+  flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pe-count.hot {
+  background: var(--pe-hot);
+  border-color: var(--pe-hot);
+  color: var(--pe-ink);
+}
+.pe-count.done {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
+  color: var(--green);
+}
+
+/* ---- The one scrolling body ---- */
+.pe-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px var(--pe-pad) 6px;
+  display: flex;
+  flex-direction: column;
+}
+.pe-thinking {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--muted);
+}
+.pe-error {
+  color: var(--c-f2b2a6);
+  font-size: 12px;
+  padding: 10px 0 4px;
+}
+.pe-notice {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.pe-restatement {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pe-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pe-sec {
+  padding: 11px 0 10px;
+  border-bottom: 1px dashed var(--border-strong);
+  min-width: 0;
+}
+.pe-sec:last-child {
+  border-bottom: 0;
+}
+.pe-sec-title {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+h4.pe-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.pe-sec > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+  font-size: 12px;
+  margin-bottom: 0;
+}
+.pe-sec > summary::-webkit-details-marker {
+  display: none;
+}
+.pe-sec > summary::before {
+  content: '▸';
+  flex: none;
+  width: 12px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.pe-sec[open] > summary::before {
+  transform: rotate(90deg);
+}
+.pe-sec > summary:hover {
+  color: var(--text);
+}
+.pe-sec-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pe-sec > summary .pe-count {
+  margin-left: auto;
+}
+.pe-sec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+}
+.pe-calm {
+  font-size: 12.5px;
+}
+.pe-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pe-brief {
+  width: 100%;
+  resize: vertical;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--bg-panel);
+}
+.pe-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pe-meta > span {
+  cursor: default;
+}
+/* "Sonnet 5.5 · low": the model and effort that wrote the brief; tokens and cost beside it */
+.pe-model,
+.pe-cost {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pe-model {
+  white-space: nowrap;
+}
+
+/* ---- Questions: the ones that need the owner. Wide: the question left, its answers right; narrow: stacked. ---- */
+.pe-sec-questions {
+  padding-top: 12px;
+}
+.pe-q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pe-q:last-of-type {
+  border-bottom: 0;
+}
+.pe-q-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.pe-q-ask .rec-why {
+  margin-top: 3px;
+}
+.pe-q-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+@container pe (min-width: 580px) {
+  .pe-q {
+    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.4fr);
+  }
+}
+.pe-question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+}
+.pe-q.pe-question {
+  display: grid;
+}
+.pe-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pe-card .pe-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text);
+}
+.pe-card .pe-option:hover {
+  background: var(--bg-hover);
+}
+.pe-option.on {
+  border-color: var(--accent);
+  background: var(--bg-selected);
+}
+.pe-card .pe-option.recommended {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border-strong));
+}
+.pe-card .pe-option.on.recommended {
+  border-color: var(--accent);
+}
+.pe-dot {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  box-sizing: border-box;
+}
+.pe-option.on .pe-dot {
+  border-color: var(--text);
+  background: radial-gradient(var(--text) 0 3px, transparent 3.5px);
+}
+.pe-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pe-answer {
+  font-size: 12px;
+  background: var(--bg-panel);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---- My assumptions: quiet rows, tick or cross, wording you can edit in place ---- */
+.pe-assumption {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.pe-assumption-text {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  line-height: 1.4;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+}
+.pe-assumption-text:hover {
+  border-color: var(--border);
+}
+.pe-assumption-text:focus {
+  outline: none;
+  background: var(--bg-panel);
+  border-color: var(--accent);
+}
+.pe-assumption.rejected .pe-assumption-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.pe-mark {
+  flex-shrink: 0;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 20px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.pe-mark.ok.on {
+  color: var(--c-1a1a1a);
+  background: var(--green);
+  border-color: var(--green);
+}
+.pe-mark.no.on {
+  color: var(--c-1a1a1a);
+  background: var(--red);
+  border-color: var(--red);
+}
+.pe-choice {
+  padding: 2px 0;
+}
+.pe-choice .pe-q-title {
+  font-size: 12.5px;
+}
+
+/* ---- How it runs: worker and account on one side, the ticks on the other ---- */
+.pe-effort {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 18px;
+}
+@container pe (min-width: 560px) {
+  .pe-effort {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.pe-run-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.pe-run-picks select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+/* The usage account the job's workers run on (only with more than one account) */
+.pe-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.pe-account select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.pe-run-ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+/* "Research first" (src/shared/research.ts), "QQloop", "Concept review", "5 Whys", TMS, EGM: one tick per line */
+.pe-research {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: normal;
+}
+.pe-card .pe-run-ticks .pe-research {
+  margin-left: 0;
+}
+.pe-research.pe-qqloop.suggested {
+  color: var(--green);
+}
+/* QQ review's pickers under the ticks: who reviews each ticked kind, and what goes where (QQReviewPickers.tsx) */
+.pe-review {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 8px;
+}
+.pe-review-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pe-review-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pe-review-pick select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.pe-review-pick > span {
+  flex: none;
+  white-space: nowrap;
+}
+.pe-review-line {
+  overflow-wrap: anywhere;
+}
+.pe-review-warn {
+  color: var(--red, var(--c-c0392b));
+  overflow-wrap: anywhere;
+}
+
+/* ---- The footer: the note box with +, More, the main button, Cancel. Always in reach (the body scrolls, this doesn't). ---- */
+.pe-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px var(--pe-pad) 12px;
+  border-top: 1px solid var(--border-strong);
+  background: inherit;
+}
+/* Wide enough: the note box and the buttons share one row; otherwise the buttons drop under the note. */
+.pe-foot {
+  flex-flow: row wrap;
+  align-items: flex-start;
+}
+.pe-foot .pe-extra {
+  flex: 1 1 230px;
+}
+.pe-foot .pe-actions {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+/* "Additional info": anything else, used by Ask again and Confirm */
+.pe-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pe-note-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pe-extra-field {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.pe-extra textarea.pe-note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  min-height: 32px;
+  max-height: 7em;
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  background: var(--bg-panel);
+  field-sizing: content;
+}
+.pe-note-row .attach {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.pe-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+.pe-actions .spacer {
+  flex: 1 1 0;
+}
+.pe-actions button {
+  max-width: 100%;
+}
+.pe-actions .primary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-more {
+  position: relative;
+}
+.pe-more-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: 270px;
+  max-width: calc(100cqw - 2 * var(--pe-pad));
+  padding: 5px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px var(--pe-shadow);
+}
+.pe-more-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: normal;
+}
+.pe-more-menu button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.pe-more-menu button small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+/* Narrow card: the hint words go first, the sections keep their names and counts. */
+@container pe (max-width: 470px) {
+  .pe-sec-hint {
+    display: none;
+  }
+  .pe-hero {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .pe-headline {
+    font-size: 17px;
+  }
+}
+
+/* The ✨ toggle in the composer bar */
+.pe-toggle {
+  font-size: 13px;
+  line-height: 18px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.pe-toggle:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.pe-toggle.on {
+  filter: none;
+  opacity: 1;
+  background: var(--bg-selected);
+}
+
+/* Your message, with the confirmed brief folded away */
+.bubble-brief {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: normal;
+}
+.bubble-brief > summary {
+  cursor: pointer;
+}
+.bubble-brief > summary:hover {
+  color: var(--text);
+}
+.bubble-brief pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  margin: 6px 0 0;
+  color: var(--text);
+  opacity: 0.85;
+}
+
+/* Settings: the glossary */
+.pe-glossary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.pe-glossary-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr auto;
+  gap: 6px;
+  align-items: center;
+}
+.pe-glossary-row input {
+  font-size: 12px;
+}
+
+/* Files dropped on the note box */
+.pe-extra.drop-over textarea {
+  outline: 2px dashed var(--accent, var(--c-6aa9ff));
+  outline-offset: 2px;
+}
+.pe-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pe-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Saved to next steps": where the card was, for a few seconds after "Add to next steps" */
+.pe-saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--c-284a6e);
+  background: var(--c-16202b);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.pe-saved > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A saved plan in the Next steps list (components/NextStepsPanel.tsx) */
+.next-steps .plan-tag {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.next-steps .step-plan-text {
+  margin: 6px 0;
+  padding: 8px 10px;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  cursor: text;
+}

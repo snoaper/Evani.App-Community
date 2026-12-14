@@ -1,0 +1,16 @@
+/* Why a block failed or is blocked (v1.5.70, failcause.js + fixreq.js): the short line under a block in the run panel, and the whole cause
+   in the Tree's Selected asset panel. The tab's own colours and type; long words wrap, nothing is cut off sideways. */
+.xt .xtrun .trj .fcline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0;color:var(--tx)}
+.xt .xtrun .trj .fcline.fc-failed,.xt .xtrun .trj .fcline.fc-blocked{color:var(--warn)}
+.xt .xtrun .trj .fcline.fcwait,.xt .xtrun .trj .fcline.fc-held{color:var(--mut)}
+.xt .xtrun .trj .fcline .fcfix{font-weight:600;color:var(--tx)}
+.xtsel .fcsel{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px;background:var(--panel2);padding:10px 12px;display:grid;gap:8px;min-width:0}
+.xtsel .fcsel.fc-held{border-left-color:var(--mut)}
+.xtsel .fcsel .fch b{font-size:14px}
+.xtsel .fcsel dl{font-size:13px}
+.xtsel .fcsel .fclist{margin:0;padding:0 0 0 16px;display:grid;gap:2px}
+.xtsel .fcsel .fclab{font-weight:700;color:#3d364c}
+.xtsel .fcsel pre{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.4;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.xtsel .fcsel .fcfixl{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.xtsel .fcsel .fcfixl.fc-failed,.xtsel .fcsel .fcfixl.fc-wait,.xtsel .fcsel .fcfixl.fc-old{color:var(--warn)}
+.xtsel .fcsel .fcfixl.fc-sent{color:var(--ok)}

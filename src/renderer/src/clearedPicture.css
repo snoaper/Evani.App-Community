@@ -1,0 +1,29 @@
+/* The note shown in place of a picture the Disk clean-up removed (components/ClearedPicture.tsx). */
+span.cleared-picture {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 88px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: 4px;
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: default;
+  user-select: none;
+}
+/* In the kit review card the note fills the picture's box (16:9), like the "no picture" box. */
+span.cleared-picture.kit-noimg {
+  display: flex;
+  width: 100%;
+}
+/* A cleared picture inside a click-to-enlarge button: clicking does nothing. */
+.kit-shot-button:has(.cleared-picture) {
+  cursor: default;
+}

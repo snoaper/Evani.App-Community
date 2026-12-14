@@ -1,0 +1,175 @@
+/* Premium (components/PremiumGate.tsx): the upgrade prompt in place of Mail, Evani Remote
+   and desktop app control, and Settings › Premium. */
+.premium-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 460px;
+  margin: 8px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.premium-gate.compact {
+  margin: 4px 0;
+  padding: 14px 16px;
+}
+/* Inside a Settings group the group already is the card: no second box, text lined up with the other rows. */
+.set-group-body .premium-gate.compact,
+.remote-buy .premium-gate.compact {
+  max-width: none;
+  margin: 0;
+  padding: 14px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.mail-premium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 48px 20px;
+  overflow: auto;
+  height: 100%;
+}
+.premium-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+.premium-line {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.premium-detail {
+  margin: 0;
+  line-height: 1.45;
+}
+.premium-includes {
+  margin: 0;
+}
+.premium-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+/* The plans (PremiumBuy): the price line, the two plan buttons, then sign-in or a note. */
+.premium-buy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.premium-price {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.premium-signin {
+  color: var(--text);
+  line-height: 1.45;
+}
+.premium-soon {
+  color: var(--muted);
+}
+.premium-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+.premium-link:hover {
+  color: var(--accent-hover);
+}
+.premium-note {
+  margin: 0;
+  color: var(--muted);
+}
+.premium-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 10px; /* lines up with the row text above (.set-row has no side padding) */
+  line-height: 1.45;
+}
+.premium-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.premium-dot.on {
+  background: var(--green);
+}
+/* The free trial with no subscription: the button, what Premium does, once per account. */
+.premium-trial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.premium-perks {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.premium-perks li + li {
+  margin-top: 2px;
+}
+.premium-once {
+  margin: 0;
+  color: var(--muted);
+}
+/* Settings › Evani Plus › Promo code (components/PromoCodeSettings.tsx): the box and Redeem on one
+   line while there's room, Redeem under the box in a narrow part; the long code scrolls inside. */
+.promo-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+}
+.promo-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+.promo-form button {
+  flex: none;
+}
+.promo-result {
+  margin: 0;
+  padding: 0 0 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.promo-result.good {
+  color: var(--green);
+}
+.promo-result.bad {
+  color: var(--amber);
+}
+.promo-status-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

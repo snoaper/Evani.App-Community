@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "id": "lower-third-card",
+  "name": "Lower-third card",
+  "description": "A small dark card in the lower left: the stream's title, the channel name and the subscriber count, with a softly breathing accent dot.",
+  "canvas": { "width": 760, "height": 150, "dock": "free" },
+  "options": {
+    "accent": { "type": "color", "label": "Accent", "default": "#ff5d73" }
+  },
+  "bindings": {
+    "title": { "source": "stream", "field": "title", "format": "text", "fallback": "Live now", "sample": "Building a castle, live" },
+    "channel": { "source": "youtube", "field": "channel", "format": "text", "fallback": "My channel", "sample": "Evani Studio" },
+    "subs": { "source": "youtube", "field": "subscribers", "format": "compact", "fallback": "–", "sample": "12.3K" }
+  },
+  "layers": [
+    { "type": "shape", "id": "card", "shape": "roundRect", "radius": 22, "x": 0, "y": 0, "w": 760, "h": 150, "fill": "#101426f2", "stroke": { "color": "#ffffff2e", "width": 2 }, "animate": { "in": { "preset": "slideRight", "duration": 0.5 } } },
+    { "type": "shape", "id": "bar", "shape": "roundRect", "radius": 6, "x": 20, "y": 24, "w": 12, "h": 102, "fill": "{{accent}}", "animate": { "in": { "preset": "reveal", "delay": 0.2, "duration": 0.5 } } },
+    { "type": "shape", "id": "dot", "shape": "ellipse", "x": 56, "y": 28, "w": 18, "h": 18, "fill": "{{accent}}", "animate": { "in": { "preset": "pop", "delay": 0.4 }, "loop": { "preset": "pulse", "period": 1.6, "amount": 0.25 } } },
+    { "type": "text", "id": "live", "text": "LIVE", "x": 84, "y": 20, "w": 120, "h": 30, "font": "body", "weight": 800, "size": 22, "color": "#ffffff", "valign": "middle", "letterSpacing": 0.12, "animate": { "in": { "preset": "fade", "delay": 0.45 } } },
+    { "type": "text", "id": "title", "text": "{{title}}", "x": 56, "y": 52, "w": 520, "h": 50, "font": "display", "size": 34, "color": "#ffffff", "valign": "middle", "fit": "shrink", "animate": { "in": { "preset": "slideUp", "delay": 0.3 } } },
+    { "type": "text", "id": "channel", "text": "{{channel}}", "x": 56, "y": 104, "w": 360, "h": 30, "font": "body", "size": 22, "color": "#c6cbe0", "valign": "middle", "fit": "shrink", "animate": { "in": { "preset": "fade", "delay": 0.5 } } },
+    {
+      "type": "group", "id": "subs", "x": 560, "y": 62, "w": 170, "h": 70,
+      "animate": { "in": { "preset": "pop", "delay": 0.55 } },
+      "layers": [
+        { "type": "shape", "shape": "pill", "x": 0, "y": 0, "w": 170, "h": 70, "fill": "#ffffff1f" },
+        { "type": "text", "text": "{{subs}}", "x": 8, "y": 4, "w": 154, "h": 40, "font": "display", "size": 30, "color": "#ffffff", "align": "center", "valign": "middle" },
+        { "type": "text", "text": "subs", "x": 8, "y": 42, "w": 154, "h": 22, "font": "body", "weight": 700, "size": 16, "color": "#c6cbe0", "align": "center", "uppercase": true, "letterSpacing": 0.08 }
+      ]
+    }
+  ]
+}

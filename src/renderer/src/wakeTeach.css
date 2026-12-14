@@ -1,0 +1,117 @@
+/* Settings > Voice > Teach EVANI AI your voice (WakeTeach.tsx). */
+
+.wake-teach {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.wake-teach-now {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.wake-teach-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent);
+  animation: wake-teach-pulse 1.4s ease-out infinite;
+}
+@keyframes wake-teach-pulse {
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wake-teach-dot {
+    animation: none;
+  }
+}
+.wake-teach-heard {
+  flex-basis: 100%;
+}
+.wake-teach-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+}
+.wake-teach-line.ok > span {
+  color: var(--green);
+}
+.wake-teach-line.new > span {
+  color: var(--accent);
+  font-weight: 700;
+}
+.wake-teach-line.muted {
+  color: var(--muted);
+}
+.wake-teach-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-raised));
+}
+.wake-teach-ask > div:first-child {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wake-teach-ask-buttons {
+  display: flex;
+  gap: 8px;
+}
+.wake-teach-done {
+  font-size: 12.5px;
+  color: var(--green);
+}
+.wake-teach-error {
+  font-size: 12.5px;
+  color: var(--red);
+}
+.wake-teach-aliases {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wake-teach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.wake-teach-chip-x {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  min-width: 0;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.wake-teach-chip-x:hover {
+  color: var(--text);
+}

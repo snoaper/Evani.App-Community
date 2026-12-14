@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "id": "make-media",
+  "title": "Make a picture, clip or sound",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Make a picture, video clip or sound with this computer’s own video maker or Evani Cloud, with the owner’s approval for each paid use.",
+  "needs": [
+    {
+      "name": "what",
+      "required": true,
+      "kind": "text",
+      "about": "What to make, in plain words."
+    },
+    {
+      "name": "save_to",
+      "required": true,
+      "kind": "file",
+      "about": "Where to save it."
+    },
+    {
+      "name": "size_length",
+      "required": false,
+      "kind": "text",
+      "about": "Its size, shape or length."
+    },
+    {
+      "name": "budget",
+      "required": false,
+      "kind": "text",
+      "about": "The most it may cost."
+    }
+  ],
+  "output": "The files saved where asked and shown in the chat, and what they cost.",
+  "start": "local",
+  "nodes": [
+    {
+      "id": "local",
+      "kind": "decision",
+      "type": "plan",
+      "front": {
+        "title": "Can this computer make it?",
+        "says": "Can this computer’s own video maker make it?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, use Evani Cloud"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes for a short video clip from words, a still picture or keyframes (TOOL-10 says what it is for); no for sound, readable text, long videos or anything it refuses."
+      }
+    },
+    {
+      "id": "clip",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make the clip here",
+        "says": "Make the clip with this computer’s own video maker, one job at a time."
+      },
+      "payload": {
+        "instructions": "Call resource_check, then video_clip_start with what and size_length, follow it with video_clip_status, and save it to save_to. Cancel with video_clip_cancel if it goes wrong. It uses the whole graphics card, so one job at a time.",
+        "refs": [
+          "TOOL-10",
+          "SAFE-17",
+          "SAFE-03"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If it refuses the job, it says what to use instead: take the other route."
+      }
+    },
+    {
+      "id": "paid-ok",
+      "kind": "step",
+      "type": "plan",
+      "handover": "spend",
+      "front": {
+        "title": "Pick a model and ask",
+        "says": "Pick the Evani Cloud model and ask the owner to approve its use and cost."
+      },
+      "payload": {
+        "instructions": "List models with cloud_media_models (and model_use_catalog for what each is good at), pick the cheapest that fits what, and call request_model_use with the cost, within budget. The owner’s yes is asked with that rule’s usual card (ask_user, or the tool’s own card); the workflow itself grants nothing, and a No ends this part with nothing done.",
+        "refs": [
+          "TOOL-11",
+          "SAFE-01",
+          "ASK-02"
+        ],
+        "constraints": [
+          "You MUST NOT start a paid job without the owner’s Approve, because it spends his money."
+        ]
+      }
+    },
+    {
+      "id": "cloud",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Make it on Evani Cloud",
+        "says": "Make it on Evani Cloud and save the files."
+      },
+      "payload": {
+        "instructions": "Call cloud_media_start with the approved model, follow it with cloud_media_status, and save the result with cloud_media_save to save_to. Cancel with cloud_media_cancel if it goes wrong. Note the cost.",
+        "refs": [
+          "TOOL-11",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If a job fails, check its status line before trying again, so it isn’t paid twice."
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Made",
+        "says": "The files are saved."
+      },
+      "payload": {
+        "instructions": "Report the files, where they are saved, a picture or frame of each, and what they cost."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "local",
+      "to": "clip",
+      "outcome": "yes"
+    },
+    {
+      "from": "local",
+      "to": "paid-ok",
+      "outcome": "no"
+    },
+    {
+      "from": "paid-ok",
+      "to": "cloud"
+    },
+    {
+      "from": "clip",
+      "to": "done"
+    },
+    {
+      "from": "cloud",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

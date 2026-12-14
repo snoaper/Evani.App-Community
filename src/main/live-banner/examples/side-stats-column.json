@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "id": "side-stats-column",
+  "name": "Side stats column",
+  "description": "A tall column on the right edge with a heading you can change and three live numbers stacked under it.",
+  "canvas": { "width": 360, "height": 720, "dock": "right" },
+  "options": {
+    "accent": { "type": "color", "label": "Accent", "default": "#27c4a8" },
+    "heading": { "type": "text", "label": "Heading", "default": "Right now", "max": 24 }
+  },
+  "bindings": {
+    "viewers": { "source": "youtube", "field": "liveViewers", "format": "number", "fallback": "–", "sample": "248" },
+    "subs": { "source": "youtube", "field": "subscribers", "format": "compact", "fallback": "–", "sample": "12.3K" },
+    "day": { "source": "evani", "field": "last24h", "format": "compact", "fallback": "–", "sample": "310" },
+    "head": { "source": "option", "field": "heading" }
+  },
+  "layers": [
+    { "type": "shape", "id": "panel", "shape": "roundRect", "radius": 28, "x": 0, "y": 0, "w": 360, "h": 720, "fill": { "type": "linear", "angle": 90, "stops": [[0, "#12182cf0"], [1, "#0a0e1cf0"]] }, "stroke": { "color": "#ffffff26", "width": 2 }, "animate": { "in": { "preset": "slideLeft", "duration": 0.5 } } },
+    { "type": "shape", "id": "stripe", "shape": "rect", "x": 28, "y": 92, "w": 304, "h": 4, "fill": "{{accent}}", "animate": { "in": { "preset": "reveal", "delay": 0.2, "duration": 0.6 } } },
+    { "type": "text", "id": "head", "text": "{{head}}", "x": 28, "y": 30, "w": 304, "h": 52, "font": "display", "size": 36, "color": "#ffffff", "valign": "middle", "fit": "shrink", "uppercase": true, "animate": { "in": { "preset": "slideUp", "delay": 0.25 } } },
+    {
+      "type": "group", "id": "viewers", "x": 28, "y": 130, "w": 304, "h": 150, "animate": { "in": { "preset": "slideLeft", "delay": 0.35 } },
+      "layers": [
+        { "type": "text", "text": "{{viewers}}", "x": 0, "y": 0, "w": 304, "h": 90, "font": "display", "size": 76, "color": "{{accent}}", "valign": "middle", "fit": "shrink" },
+        { "type": "text", "text": "watching now", "x": 0, "y": 92, "w": 304, "h": 36, "font": "body", "weight": 700, "size": 24, "color": "#d5d9ec", "uppercase": true, "letterSpacing": 0.06 }
+      ]
+    },
+    {
+      "type": "group", "id": "subs", "x": 28, "y": 310, "w": 304, "h": 150, "animate": { "in": { "preset": "slideLeft", "delay": 0.45 } },
+      "layers": [
+        { "type": "text", "text": "{{subs}}", "x": 0, "y": 0, "w": 304, "h": 90, "font": "display", "size": 76, "color": "#ffffff", "valign": "middle", "fit": "shrink" },
+        { "type": "text", "text": "subscribers", "x": 0, "y": 92, "w": 304, "h": 36, "font": "body", "weight": 700, "size": 24, "color": "#d5d9ec", "uppercase": true, "letterSpacing": 0.06 }
+      ]
+    },
+    {
+      "type": "group", "id": "day", "x": 28, "y": 490, "w": 304, "h": 150, "animate": { "in": { "preset": "slideLeft", "delay": 0.55 } },
+      "layers": [
+        { "type": "text", "text": "{{day}}", "x": 0, "y": 0, "w": 304, "h": 90, "font": "display", "size": 76, "color": "#ffffff", "valign": "middle", "fit": "shrink" },
+        { "type": "text", "text": "Evani copies today", "x": 0, "y": 92, "w": 304, "h": 36, "font": "body", "weight": 700, "size": 24, "color": "#d5d9ec", "uppercase": true, "letterSpacing": 0.04 }
+      ]
+    }
+  ]
+}

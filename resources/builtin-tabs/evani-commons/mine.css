@@ -1,0 +1,46 @@
+/* Evani.commons (v1.5.12): My items (unofficial), mine.js. Loaded after sharp.css. */
+:root{--mine:#e08a3c}
+:root.light{--mine:#b8601a}
+/* every column's tier, under its title */
+.col .tierline{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.tier{font-size:11px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid var(--line);color:var(--mut);white-space:nowrap;line-height:18px}
+.tier.mine{color:var(--mine);border-color:var(--mine);border-style:dashed}
+.col .tierline .tiernote{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col.mine{border-color:var(--mine);border-style:dashed}
+.commons.minecm{border-color:var(--mine);border-style:dashed}
+.commons.minecm .minestay{color:var(--mine)}
+/* the "Add your own item" panel */
+.minepanel{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mineadd{display:flex;flex-direction:column;gap:8px;max-width:980px;min-width:0}
+.mineadd .mhd{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0}
+.mineadd .mhd .mwhy{flex:1 1 260px;min-width:0}
+.mineadd .mbody{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;min-width:0}
+.mineadd .mfields{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;min-width:0;max-width:340px}
+.mineadd .mfields label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:12px;min-width:0}
+.mineadd .mfields input,.mineadd .mfields select{width:100%}
+.mineadd .mdrop{flex:2 1 320px;min-width:0;display:flex;gap:10px;align-items:center;border:1px dashed var(--line);border-radius:8px;padding:8px;background:var(--panel2)}
+.mineadd .mdrop.over{border-color:var(--acc)}
+.mineadd .mprev{flex:0 0 132px;height:100px;border-radius:6px;background:var(--bg);display:grid;place-items:center;overflow:hidden}
+.mineadd .mprev img{width:100%;height:100%;object-fit:contain;cursor:default}
+.mineadd .mhow{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 160px}
+.mineadd .mhow [data-mine-src]{overflow-wrap:anywhere}
+.mineadd .mbtns{display:flex;gap:6px;flex-wrap:wrap}
+.mineadd .mfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.mineadd .mfoot [data-mine-msg]{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.mineadd .mfoot [data-mine-msg].bad{color:var(--bad)}
+@media (max-width:560px){.mineadd .mprev{flex-basis:96px;height:80px}}
+/* Pack round and Share are off on a My item: plainly grey (the primary button's blue must not show through), with the note under them */
+.commons.minecm button:disabled,.commons.minecm button.pri:disabled{background:var(--panel2);border-color:var(--line);color:var(--mut);opacity:.8;cursor:not-allowed;font-weight:400}
+/* "Make new reference" on a My item: the panel in the reference box */
+.minenew{display:grid;gap:6px;border:1px dashed var(--mine);border-radius:8px;padding:8px;margin:6px 0;background:var(--panel);min-width:0}
+.minenew.over{border-style:solid;border-color:var(--acc)}
+.minenew .mnprev{height:110px;border-radius:6px;background:var(--bg);display:grid;place-items:center;overflow:hidden;text-align:center;padding:0 6px}
+.minenew .mnprev img{width:100%;height:100%;object-fit:contain}
+.minenew .mnbtns{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.minenew .mnsrc,.minenew .mnmsg{overflow-wrap:anywhere;min-width:0}
+.minenew .mnmsg.bad{color:var(--bad)}
+/* long column titles: the name keeps room (the badge, Chat and ✕ drop to a second line before it is squeezed to nothing) and ends in "…" with the full name as its tooltip */
+.col .title{flex-wrap:wrap;row-gap:4px}
+.col .title span.n{flex:1 1 5em;min-width:5em} /* v1.5.13: one line while the name keeps 5em; the badge, Chat and ✕ wrap only below that */
+.col .title .pill{max-width:9em}
+.col .title .x{margin-left:auto}

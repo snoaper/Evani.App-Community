@@ -1,0 +1,58 @@
+{
+  "$schema": "https://evani.app/schemas/live-banner-template-1.json",
+  "formatVersion": 1,
+  "id": "evani-strip",
+  "name": "Evani strip",
+  "description": "A full-width blue strip along the bottom: the Evani wordmark, the stream's tagline, and (when ticked) YouTube subscribers and live viewers.",
+  "canvas": { "width": 1920, "height": 140, "dock": "bottom" },
+  "brand": { "palette": { "blue": "#2f6bff", "navy": "#1638a8", "pink": "#ff4fa3", "lime": "#b6f23a", "orange": "#ff7a1a", "violet": "#8a4dff", "yellow": "#ffd43b", "ink": "#111111", "paper": "#ffffff" } },
+  "options": {
+    "accent": { "type": "color", "label": "Main colour", "default": "#2f6bff" },
+    "accent2": { "type": "color", "label": "Second colour", "default": "#1638a8" },
+    "highlight": { "type": "color", "label": "Highlight", "default": "#ffd43b" }
+  },
+  "bindings": {
+    "tagline": { "source": "stream", "field": "tagline", "format": "text", "fallback": "Live from Evani.App", "sample": "Building a castle game, live" },
+    "subs": { "source": "youtube", "field": "subscribers", "format": "compact", "fallback": "–", "sample": "12.3K" },
+    "viewers": { "source": "youtube", "field": "liveViewers", "format": "number", "fallback": "–", "sample": "248" },
+    "subsLabel": { "source": "static", "field": "caption", "value": "subscribers" },
+    "viewersLabel": { "source": "static", "field": "caption", "value": "watching now" }
+  },
+  "layers": [
+    {
+      "type": "shape", "id": "bar", "lock": "position", "shape": "rect", "x": 0, "y": 0, "w": 1920, "h": 140,
+      "fill": { "type": "linear", "angle": 0, "stops": [[0, "{{accent}}"], [1, "{{accent2}}"]] },
+      "animate": { "in": { "preset": "slideUp", "duration": 0.5 } }
+    },
+    {
+      "type": "shape", "id": "edge", "shape": "rect", "x": 0, "y": 0, "w": 1920, "h": 5, "fill": "#ffffff59",
+      "animate": { "in": { "preset": "reveal", "delay": 0.1, "duration": 0.8 } }
+    },
+    { "type": "logo", "id": "logo", "lock": "locked", "x": 40, "y": 26, "h": 84, "variant": "color", "animate": { "in": { "preset": "pop", "delay": 0.15 } } },
+    { "type": "shape", "id": "divider", "shape": "rect", "x": 336, "y": 34, "w": 4, "h": 72, "fill": "#ffffff66", "animate": { "in": { "preset": "fade", "delay": 0.3 } } },
+    {
+      "type": "text", "id": "tagline", "lock": "position", "text": "{{tagline}}", "x": 368, "y": 20, "w": 860, "h": 100,
+      "font": "display", "size": 50, "color": "#ffffff", "valign": "middle", "fit": "shrink",
+      "shadow": { "color": "#05030c66", "x": 3, "y": 3 },
+      "animate": { "in": { "preset": "slideUp", "delay": 0.25 } }
+    },
+    {
+      "type": "group", "id": "subs", "lock": "position", "x": 1290, "y": 22, "w": 290, "h": 96,
+      "animate": { "in": { "preset": "pop", "delay": 0.35 } },
+      "layers": [
+        { "type": "shape", "shape": "pill", "x": 0, "y": 0, "w": 290, "h": 92, "fill": "#ffffff", "stroke": { "color": "#111111", "width": 4 }, "shadow": { "color": "#111111", "x": 5, "y": 5 } },
+        { "type": "text", "text": "{{subs}}", "x": 20, "y": 6, "w": 250, "h": 52, "font": "display", "size": 40, "color": "#111111", "align": "center" },
+        { "type": "text", "text": "{{subsLabel}}", "x": 20, "y": 54, "w": 250, "h": 30, "font": "body", "weight": 700, "size": 22, "color": "#2a2145", "align": "center", "uppercase": true, "letterSpacing": 0.06 }
+      ]
+    },
+    {
+      "type": "group", "id": "viewers", "lock": "position", "x": 1600, "y": 22, "w": 290, "h": 96,
+      "animate": { "in": { "preset": "pop", "delay": 0.45 } },
+      "layers": [
+        { "type": "shape", "shape": "pill", "x": 0, "y": 0, "w": 290, "h": 92, "fill": "{{highlight}}", "stroke": { "color": "#111111", "width": 4 }, "shadow": { "color": "#111111", "x": 5, "y": 5 } },
+        { "type": "text", "text": "{{viewers}}", "x": 20, "y": 6, "w": 250, "h": 52, "font": "display", "size": 40, "color": "#111111", "align": "center" },
+        { "type": "text", "text": "{{viewersLabel}}", "x": 20, "y": 54, "w": 250, "h": 30, "font": "body", "weight": 700, "size": 22, "color": "#2a2145", "align": "center", "uppercase": true, "letterSpacing": 0.06 }
+      ]
+    }
+  ]
+}

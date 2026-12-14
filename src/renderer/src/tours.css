@@ -1,0 +1,683 @@
+/* ---- First-use tours (components/Tours.tsx) ----
+   A dim layer with a cut-out round the real control, a callout beside it, and a glide
+   between steps. It sits outside .app (a portal on the page), so the app's button styles
+   don't reach it: everything it needs is here, in the page's own colours for dark and
+   light, then the Sticker Shop rules at the end. Below the account gate, above every
+   dialog. Moves use transform and size only. Reduced motion: no glide, no pulse, a plain fade. */
+
+.tour {
+  --tour-dim: rgba(0, 0, 0, 0.62);
+  --tour-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tour-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 2147481000;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms var(--tour-ease);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* Below the window's top bar: titlebar.css (every full-window layer). */
+:root[data-theme='light'] .tour {
+  --tour-dim: rgba(20, 22, 32, 0.5);
+}
+.tour.on {
+  opacity: 1;
+}
+
+/* The cut-out: its own huge shadow is the dim. */
+.tour-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 100vmax var(--tour-dim);
+  transition:
+    transform 460ms var(--tour-ease),
+    width 460ms var(--tour-ease),
+    height 460ms var(--tour-ease);
+  pointer-events: none;
+}
+.tour-spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+}
+.tour-spot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: tour-pulse 1.9s ease-out 600ms infinite;
+}
+@keyframes tour-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.07, 1.18);
+  }
+}
+
+.tour-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: calc(100% - 24px);
+  transition: transform 460ms var(--tour-ease);
+}
+.tour-card {
+  position: relative;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 16px;
+  background: var(--bg-raised);
+  box-shadow: 0 18px 48px var(--c-0-0-0-500);
+  animation: tour-pop 420ms var(--tour-spring) both;
+}
+:root[data-theme='light'] .tour-card {
+  box-shadow: 0 14px 40px rgba(13, 13, 13, 0.18);
+}
+@keyframes tour-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+}
+.tour-text {
+  animation: tour-text-in 320ms var(--tour-ease) both;
+}
+@keyframes tour-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The little pointer towards the control. */
+.tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong, var(--border));
+  transform: rotate(45deg);
+  z-index: 1;
+}
+.side-right > .tour-arrow {
+  left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.side-left > .tour-arrow {
+  left: 100%;
+  border-left: 0;
+  border-bottom: 0;
+}
+.side-bottom > .tour-arrow {
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+.side-top > .tour-arrow {
+  top: 100%;
+  border-left: 0;
+  border-top: 0;
+}
+
+.tour-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tour-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.tour-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-strong, var(--border));
+  transition:
+    background-color 200ms var(--tour-ease),
+    width 260ms var(--tour-spring);
+}
+.tour-dots i.past {
+  background: var(--muted);
+}
+.tour-dots i.now {
+  width: 16px;
+  background: var(--accent);
+}
+.tour-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+}
+.tour-body {
+  margin: 0;
+  color: var(--text);
+  opacity: 0.88;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tour-spacer {
+  flex: 1;
+}
+.tour-btn {
+  font: inherit;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong, var(--border));
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--tour-ease),
+    border-color 120ms var(--tour-ease),
+    transform 120ms var(--tour-ease);
+}
+.tour-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.tour-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.tour-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tour-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.tour-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.tour-btn.quiet {
+  border-color: transparent;
+  color: var(--muted);
+}
+.tour-btn.quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+.tour-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour,
+  .tour-spot,
+  .tour-callout {
+    transition: opacity 150ms linear;
+  }
+  .tour-spot::after {
+    animation: none;
+  }
+  .tour-card {
+    animation: tour-fade 150ms linear both;
+  }
+  .tour-text {
+    animation: tour-fade 150ms linear both;
+  }
+  .tour-btn,
+  .tour-dots i {
+    transition: none;
+  }
+}
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Sticker Shop: a sticker card with ink outlines and a hard shadow ---- */
+:root[data-skin='sticker'] .tour {
+  --tour-dim: rgba(60, 20, 80, 0.58);
+  --tour-spring: var(--stk-spring);
+}
+:root[data-skin='sticker'] .tour-spot {
+  border-radius: 14px;
+}
+:root[data-skin='sticker'] .tour-spot::before {
+  border: 3px solid var(--stk-yellow);
+  box-shadow: 0 0 0 2px var(--stk-ink);
+}
+:root[data-skin='sticker'] .tour-spot::after {
+  border: 3px solid var(--stk-pink);
+}
+:root[data-skin='sticker'] .tour-card {
+  background: var(--stk-card);
+  border: 3px solid var(--stk-ink);
+  border-radius: 20px;
+  box-shadow: var(--stk-shadow-lg);
+}
+:root[data-skin='sticker'] .tour-arrow {
+  background: var(--stk-card);
+  border: 3px solid var(--stk-ink);
+}
+:root[data-skin='sticker'] .side-right > .tour-arrow {
+  border-right: 0;
+  border-top: 0;
+}
+:root[data-skin='sticker'] .side-left > .tour-arrow {
+  border-left: 0;
+  border-bottom: 0;
+}
+:root[data-skin='sticker'] .side-bottom > .tour-arrow {
+  border-right: 0;
+  border-bottom: 0;
+}
+:root[data-skin='sticker'] .side-top > .tour-arrow {
+  border-left: 0;
+  border-top: 0;
+}
+:root[data-skin='sticker'] .tour-title {
+  font-family: var(--stk-display);
+  font-weight: 900;
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tour-body {
+  color: var(--stk-ink);
+  opacity: 1;
+}
+:root[data-skin='sticker'] .tour-count {
+  color: var(--muted);
+}
+:root[data-skin='sticker'] .tour-dots i {
+  border: 1.5px solid var(--stk-ink);
+  background: var(--stk-white);
+}
+:root[data-skin='sticker'] .tour-dots i.past {
+  background: var(--stk-lavender);
+}
+:root[data-skin='sticker'] .tour-dots i.now {
+  background: var(--stk-pink);
+}
+:root[data-skin='sticker'] .tour-btn {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+  font-weight: 800;
+  transition:
+    background-color 120ms var(--tour-ease),
+    transform 220ms var(--stk-spring),
+    box-shadow 220ms var(--stk-spring);
+}
+:root[data-skin='sticker'] .tour-btn:not(:disabled) {
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .tour-btn:hover:not(:disabled) {
+  background: var(--stk-yellow);
+  transform: translate(var(--stk-lift), var(--stk-lift));
+  box-shadow: var(--stk-shadow);
+}
+:root[data-skin='sticker'] .tour-btn:active:not(:disabled) {
+  transform: translate(var(--stk-press), var(--stk-press));
+  box-shadow: 0 0 0 var(--stk-ink);
+}
+:root[data-skin='sticker'] .tour-btn.primary {
+  background: var(--stk-violet-ink);
+  color: var(--stk-white);
+}
+:root[data-skin='sticker'] .tour-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+:root[data-skin='sticker'] .tour-btn.quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+:root[data-skin='sticker'] .tour-btn.quiet:hover:not(:disabled) {
+  background: var(--stk-white);
+  border-color: var(--stk-ink);
+  color: var(--stk-ink);
+}
+:root[data-skin='sticker'] .tour-btn:focus-visible {
+  outline: 3px solid var(--stk-blue);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin='sticker'] .tour-btn {
+    transition: none;
+  }
+  :root[data-skin='sticker'] .tour-btn:hover:not(:disabled),
+  :root[data-skin='sticker'] .tour-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- The three looks (LookPicker.tsx), big on first-time setup's first step; and a tour card
+   with no control to point at (.tour-spot.none: the whole window stays dimmed) ---- */
+.tour-spot.none::before,
+.tour-spot.none::after {
+  display: none;
+}
+.tour-looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.tour-look {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 8px 8px 10px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease-out, transform 120ms ease-out;
+}
+.tour-look:hover {
+  border-color: var(--accent);
+}
+.tour-look.on {
+  border-color: var(--accent);
+  --fx-box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25);
+  box-shadow: var(--fx-box-shadow);
+}
+.tour-look:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.look-name {
+  font-weight: 700;
+  font-size: 13px;
+}
+.look-tick {
+  color: var(--accent);
+}
+.look-line {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+/* The little pictures use fixed colours: each shows its own look whatever is on now. */
+.look-pic {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.lp-side {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px 6px;
+}
+.lp-side i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+}
+.lp-main {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 8px;
+  position: relative;
+}
+.lp-bubble {
+  display: block;
+  width: 70%;
+  height: 12px;
+  border-radius: 6px;
+}
+.lp-bubble.me {
+  justify-self: end;
+  width: 50%;
+}
+.lp-box {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 14px;
+  border-radius: 7px;
+}
+.look-light .look-pic {
+  --fx-background: #ffffff;
+  background: var(--fx-background);
+  --fx-border: 1px solid #e4e4e7;
+  border: var(--fx-border);
+}
+.look-light .lp-side {
+  --fx-background: #f4f4f5;
+  background: var(--fx-background);
+}
+.look-light .lp-side i,
+.look-light .lp-bubble {
+  --fx-background: #e4e4e7;
+  background: var(--fx-background);
+}
+.look-light .lp-bubble.me {
+  --fx-background: #7c5cff;
+  background: var(--fx-background);
+}
+.look-light .lp-box {
+  --fx-border: 1px solid #d4d4d8;
+  border: var(--fx-border);
+  --fx-background: #fafafa;
+  background: var(--fx-background);
+}
+.look-dark .look-pic {
+  --fx-background: #0a0a0a;
+  background: var(--fx-background);
+  --fx-border: 1px solid #262626;
+  border: var(--fx-border);
+}
+.look-dark .lp-side {
+  --fx-background: #141414;
+  background: var(--fx-background);
+}
+.look-dark .lp-side i,
+.look-dark .lp-bubble {
+  --fx-background: #2a2a2a;
+  background: var(--fx-background);
+}
+.look-dark .lp-bubble.me {
+  --fx-background: #8b6cff;
+  background: var(--fx-background);
+}
+.look-dark .lp-box {
+  --fx-border: 1px solid #333;
+  border: var(--fx-border);
+  --fx-background: #161616;
+  background: var(--fx-background);
+}
+.look-sticker .look-pic {
+  --fx-background-color: #fff4d6;
+  background-color: var(--fx-background-color);
+  --fx-background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1.3px);
+  background-image: var(--fx-background-image);
+  background-size: 8px 8px;
+  --fx-border: 2px solid #111;
+  border: var(--fx-border);
+}
+.look-sticker .lp-side {
+  --fx-background: #ffd43b;
+  background: var(--fx-background);
+  --fx-border-right: 2px solid #111;
+  border-right: var(--fx-border-right);
+}
+.look-sticker .lp-side i {
+  --fx-background: #fff;
+  background: var(--fx-background);
+  --fx-border: 1.5px solid #111;
+  border: var(--fx-border);
+  height: 7px;
+}
+.look-sticker .lp-bubble {
+  --fx-background: #fff;
+  background: var(--fx-background);
+  --fx-border: 1.5px solid #111;
+  border: var(--fx-border);
+  --fx-box-shadow: 2px 2px 0 #111;
+  box-shadow: var(--fx-box-shadow);
+}
+.look-sticker .lp-bubble.me {
+  --fx-background: #ff4fa3;
+  background: var(--fx-background);
+}
+.look-sticker .lp-box {
+  --fx-background: #fff;
+  background: var(--fx-background);
+  --fx-border: 2px solid #111;
+  border: var(--fx-border);
+  --fx-box-shadow: 2px 2px 0 #111;
+  box-shadow: var(--fx-box-shadow);
+}
+:root[data-skin='sticker'] .tour-look {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  box-shadow: var(--stk-shadow-sm);
+}
+:root[data-skin='sticker'] .tour-look.on {
+  background: var(--stk-needs);
+  box-shadow: var(--stk-shadow);
+}
+.tour-looks.big {
+  gap: 16px;
+  margin: 18px 0 22px; /* the same room above the buttons as the other setup steps */
+}
+.tour-looks.big .tour-look {
+  padding: 10px 10px 12px;
+  border-radius: 14px;
+}
+.tour-looks.big .look-name {
+  font-size: 15px;
+}
+.tour-looks.big .look-line {
+  font-size: 12.5px;
+}
+@media (max-width: 620px) {
+  .tour-looks {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- The small card for each tab (components/TabCards.tsx): the same card as a tour step, but no dim and
+   no lock. The layer lets every click through; only the card itself takes them. ---- */
+.tabcard-layer {
+  --tour-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tour-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 2147480000;
+  pointer-events: none;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* Below the window's top bar: titlebar.css (every full-window layer). */
+:root[data-skin='sticker'] .tabcard-layer {
+  --tour-spring: var(--stk-spring);
+}
+.tabcard-layer .tour-callout {
+  pointer-events: auto;
+  transition: none;
+}
+.tabcard-layer .tour-card {
+  padding: 12px 14px 10px;
+}
+.tabcard-layer .tour-count {
+  margin-bottom: 4px;
+}
+.tabcard-layer .tour-title {
+  font-size: 15px;
+}
+.tabcard-layer .tour-actions {
+  margin-top: 10px;
+}
+.tabcard-layer .tour-btn {
+  min-height: 28px;
+  padding: 0 12px;
+}
+/* The "?" beside the tab bar: reopens the open tab's card. It has its own column next to the scrolling strip
+   of tabs (the panel is a grid when it has one, .with-help), so no tab, at any width or scroll position, is
+   ever under it. The slot draws the same bottom line as the bar. */
+.project-panel.with-help {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.project-panel.with-help > .tabs {
+  min-width: 0;
+}
+.project-panel.with-help > .tab-body {
+  grid-column: 1 / -1;
+}
+.tab-help-slot {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 0 4px;
+  border-bottom: 1px solid var(--border);
+}
+.tab-help {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.tab-help:hover {
+  color: var(--text);
+  border-color: var(--border-strong, var(--border));
+  background: var(--bg-hover);
+}
+.tab-help:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-skin='sticker'] .tab-help {
+  border: 2px solid var(--stk-ink);
+  background: var(--stk-white);
+  color: var(--stk-ink);
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabcard-layer .tour-card,
+  .tabcard-layer .tour-text {
+    animation: tour-fade 150ms linear both;
+  }
+}

@@ -1,0 +1,357 @@
+/* The 5 Whys report card in the orchestrator chat (components/RootCauseCard.tsx). Information only, so it
+   stays quiet: the raised (cream, in the Sticker look) background and border of the other chat cards, an
+   accent edge, no buttons but the comment. Colours come from the theme variables, so it follows the dark,
+   light and sticker looks; the fallbacks cover a theme that leaves a colour out. It sizes by its own space
+   (@container), not the window: it is laid out for about 420 px up to a very wide column. */
+.root-cause {
+  --rc-green: var(--green, #35c06a);
+  --rc-red: var(--red, #ff7b72);
+  --rc-amber: var(--amber, #e0a64a);
+  --rc-accent-rgb: var(--accent-rgb, 255, 255, 255);
+  container-type: inline-size;
+  container-name: root-cause;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  min-width: 0;
+  max-width: 100%;
+}
+.root-cause p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rc-head h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rc-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+.rc-from {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The status strip: "Fix applied · Verification passed · No reply needed", worked out from the report. */
+.rc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rc-strip-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rc-dot {
+  color: var(--muted);
+}
+.rc-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  background: rgba(var(--rc-accent-rgb), 0.05);
+  white-space: nowrap;
+}
+.rc-chip.ok {
+  color: var(--rc-green);
+  border-color: var(--rc-green);
+  background: color-mix(in srgb, var(--rc-green) 10%, transparent);
+}
+.rc-chip.bad {
+  color: var(--rc-red);
+  border-color: var(--rc-red);
+  background: color-mix(in srgb, var(--rc-red) 9%, transparent);
+}
+.rc-chip.wait {
+  color: var(--rc-amber);
+  border-color: var(--rc-amber);
+  background: color-mix(in srgb, var(--rc-amber) 9%, transparent);
+}
+
+.rc-sub {
+  margin: 0 0 2px !important;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.rc-cause-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 4px !important;
+}
+.rc-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.rc-branch + .rc-branch {
+  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+}
+
+/* The five Why rows: a numbered node on a line, a bold question, a short answer, the evidence closed. */
+.rc-whys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rc-why {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 0 10px;
+  position: relative;
+  padding-bottom: 10px;
+}
+.rc-why:last-child {
+  padding-bottom: 0;
+}
+.rc-why::before {
+  content: '';
+  position: absolute;
+  left: 12.5px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: rgba(var(--rc-accent-rgb), 0.25);
+}
+.rc-why:last-child::before {
+  display: none;
+}
+.rc-n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-raised);
+  z-index: 1;
+}
+.rc-lab {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.rc-q {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.rc-a {
+  margin: 2px 0 0 !important;
+}
+.rc-why.empty .rc-n {
+  border-style: dashed;
+  color: var(--muted);
+  border-color: var(--border);
+}
+.rc-why.empty .rc-lab,
+.rc-why.empty .rc-q {
+  color: var(--muted);
+}
+.rc-why.empty .rc-q {
+  font-weight: 600;
+  font-style: italic;
+}
+.rc-links {
+  display: flex;
+  gap: 4px 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  min-width: 0;
+}
+/* Closed: "Evidence ▸" then the tag on one line. Open: the tag moves up and the evidence takes its own row. */
+.rc-links .rc-ev[open] {
+  flex: 1 1 100%;
+}
+.rc-links:has(.rc-ev[open]) .rc-tag {
+  order: -1;
+}
+.rc-quiet {
+  margin: 6px 0 0 36px !important;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* "Evidence ▸" / "Reasoning ▸": closed until opened. */
+.rc-ev > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.rc-ev > summary::-webkit-details-marker {
+  display: none;
+}
+.rc-chev {
+  display: inline-block;
+  transition: transform 0.12s;
+}
+.rc-ev[open] > summary .rc-chev {
+  transform: rotate(90deg);
+}
+.rc-ev pre,
+.rc-details pre {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  background: rgba(var(--rc-accent-rgb), 0.06);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 11px/1.4 ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 14em;
+  overflow: auto;
+}
+.rc-reason {
+  margin: 4px 0 0 !important;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  background: rgba(var(--rc-accent-rgb), 0.04);
+}
+.rc-tag {
+  font-size: 11px;
+  border: 1px solid var(--rc-amber);
+  color: var(--rc-amber);
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--rc-amber) 9%, transparent);
+}
+.rc-tag-inline {
+  margin-left: 8px;
+}
+
+/* The conclusion, a box of its own; then the fix and the check. */
+.rc-call {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(var(--rc-accent-rgb), 0.09);
+  padding: 8px 10px;
+}
+.rc-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.rc-call p {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.rc-fix p:last-child {
+  margin-top: 2px;
+}
+.rc-ver {
+  border: 2px solid var(--rc-green);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rc-green) 10%, transparent);
+  padding: 8px 10px;
+}
+.rc-ver .rc-k {
+  color: var(--rc-green);
+}
+.rc-ver p {
+  margin: 2px 0 4px;
+}
+.rc-ver.failed {
+  border-color: var(--rc-red);
+  background: color-mix(in srgb, var(--rc-red) 9%, transparent);
+}
+.rc-ver.failed .rc-k {
+  color: var(--rc-red);
+}
+.rc-ver.none {
+  border: 1.5px dashed var(--border);
+  background: transparent;
+}
+.rc-ver.none .rc-k {
+  color: var(--muted);
+}
+.rc-ver.none p {
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+.rc-details {
+  font-size: 12px;
+}
+.rc-details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.rc-old-list {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+.rc-old-list li + li {
+  margin-top: 2px;
+}
+
+/* In a narrow part (a half-snapped window, a side panel): tighter padding, the strip and rows keep wrapping. */
+@container root-cause (max-width: 460px) {
+  .rc-head h3 {
+    font-size: 15px;
+  }
+  .rc-why {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 0 8px;
+  }
+  .rc-n {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .rc-why::before {
+    left: 10.5px;
+    top: 22px;
+  }
+  .rc-quiet {
+    margin-left: 30px !important;
+  }
+}

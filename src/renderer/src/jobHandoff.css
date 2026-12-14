@@ -1,0 +1,43 @@
+/* Move a running job to the owner's other PC (JobHandoff.tsx, docs/job-handoff.md). Theme colours only, so the
+   Dark, Light and Sticker themes each draw it in their own palette. */
+
+.job-handoff { position: relative; display: inline-flex; align-items: center; flex: none; }
+.job-handoff-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); min-width: 24px; min-height: 22px; }
+.job-handoff-icon:hover:not(:disabled), .job-handoff-icon[aria-expanded='true'] { color: var(--accent); }
+.job-handoff-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.job-handoff-icon svg { display: block; }
+
+/* More than one PC: a short list under the icon, kept inside the row's right edge. */
+.job-handoff-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 30;
+  display: flex; flex-direction: column; min-width: 160px; max-width: min(260px, 80vw);
+  padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised);
+  box-shadow: 0 6px 18px var(--c-0-0-0-180);
+}
+.job-handoff-menu-head { padding: 4px 8px; font-size: 12px; color: var(--muted); }
+.job-handoff-pc {
+  text-align: left; padding: 5px 8px; border: none; border-radius: 6px; background: transparent; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.job-handoff-pc:hover, .job-handoff-pc:focus-visible { background: var(--bg); outline: none; }
+
+/* The row's line: a line of its own across the row's labels-and-buttons line, so a long reason wraps, never squeezes. */
+.job-handoff-line {
+  flex: 1 1 100%; order: -1; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 8px;
+  min-width: 0; font-size: 12px; color: var(--muted); text-align: right;
+}
+.job-handoff-text { min-width: 0; overflow-wrap: anywhere; }
+.job-handoff-line.pending .job-handoff-text, .job-handoff-line.packing .job-handoff-text, .job-handoff-line.offered .job-handoff-text, .job-handoff-line.moving .job-handoff-text { color: var(--amber); }
+.job-handoff-line.moved .job-handoff-text { color: var(--text); font-weight: 600; }
+.job-handoff-line.failed .job-handoff-text { color: var(--red); }
+
+/* The box that confirms by itself. */
+.job-handoff-box {
+  max-width: min(440px, calc(100vw - 32px)); padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-raised); color: var(--text);
+}
+.job-handoff-box::backdrop { background: var(--c-0-0-0-350); }
+.job-handoff-box h2 { margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
+.job-handoff-box p { margin: 0 0 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.job-handoff-count { color: var(--muted); font-size: 13px; }
+.job-handoff-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

@@ -1,0 +1,2000 @@
+/* The Disk clean-up tab (EVANI AI's alone: DiskAllProjectsPanel.tsx). Same layout as the Costs tab; theme colours only. */
+
+.disk-panel {
+  padding: 12px 14px 20px;
+  overflow: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* The heading and its buttons: side by side while the text has room for a readable line, else the buttons go under it
+   (a narrow panel: the smallest window, a split view). Sized by the panel's own space, not the window. */
+.disk-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.disk-head-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+/* Check (and, with "Remove what can go by itself" on, Check only under it). */
+.disk-head-actions {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.disk-head-actions button {
+  white-space: normal;
+}
+/* What the Check button removes without ticking each item, in the text's own colour so it isn't missed. */
+.disk-auto-note {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  overflow-wrap: anywhere;
+}
+/* The drives that hold Evani.App's folders, each once. */
+.disk-drives {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.disk-drives .disk-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.disk-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.disk-sub,
+.disk-start {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.disk-start {
+  color: var(--text);
+}
+.disk-head > button {
+  flex: none;
+}
+/* Show the drive and the action before any of the detailed reports.
+   The same panel fits a narrow split, the chat card and a full window. */
+.disk-panel > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.disk-panel .disk-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.disk-capacities {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.disk-capacity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.disk-capacity meter {
+  width: min(35%, 260px);
+  flex: 0 1 min(35%, 260px);
+  max-width: 260px;
+  height: 12px;
+}
+.disk-capacity meter::-webkit-meter-bar {
+  border: 0;
+  background: var(--border);
+}
+.disk-capacity meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.disk-capacity[data-low='true'] meter::-webkit-meter-optimum-value {
+  background: var(--danger, var(--red));
+}
+.disk-low, .disk-low-note {
+  color: var(--danger, var(--red));
+  font-weight: 650;
+  font-size: 12px;
+  margin: 0;
+}
+.disk-low { margin-left: 8px; }
+.disk-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+  padding-block: 13px;
+  margin: 14px 0 0;
+  row-gap: 12px;
+}
+.disk-totals > div {
+  padding-inline: clamp(6px, 2%, 18px);
+  overflow-wrap: anywhere;
+}
+.disk-totals > div + div {
+  border-inline-start: 1px solid var(--border);
+  padding-left: 12px;
+}
+.disk-totals > div:first-child {
+  padding-left: 0;
+}
+.disk-totals dt {
+  line-height: 1.35;
+  font-size: 12px;
+  font-weight: 500;
+}
+.disk-totals dd {
+  margin: 5px 0 0;
+  font-size: clamp(17px, 2vw, 23px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.disk-totals small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.disk-head .disk-head-actions {
+  flex-flow: row wrap;
+  gap: 10px;
+}
+.disk-head .disk-head-actions button {
+  min-height: 34px;
+  flex: 1 1 130px;
+  max-width: 200px;
+}
+.disk-head .disk-auto-note {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: space-between;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+.disk-head .disk-auto-note .disk-sub { margin: 0; color: var(--text); }
+.disk-space {
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.disk-space-head, .disk-space-row > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, 20%) minmax(74px, 20%);
+  align-items: center;
+  column-gap: 8px;
+  text-align: right;
+}
+.disk-space-head {
+  padding: 0 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.disk-space-head > :first-child, .disk-space-row > summary > :first-child { text-align: left; }
+.disk-space-row {
+  border-top: 1px solid var(--border);
+}
+.disk-space-row > summary {
+  position: relative;
+  padding: 11px 3px;
+  font-size: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+.disk-space-row > summary span:first-child {
+  padding-left: 19px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-space-row > summary::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.disk-space-row[open] > summary::before { transform: rotate(45deg); }
+.disk-space-row > summary:hover, .disk-space-row[open] > summary {
+  background: var(--bg-raised);
+}
+.disk-space-body {
+  padding: 3px 3px 12px 22px;
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.disk-space-body p { margin: 0; }
+.disk-space-reason {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.disk-space-reason span:last-child { white-space: nowrap; }
+.disk-last > summary, .disk-advanced > summary, .disk-more-projects > summary {
+  font-size: 13px;
+  padding: 8px 3px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.disk-last > summary { font-weight: 500; font-size: 12px; }
+.disk-advanced, .disk-more-projects {
+  border-top: 1px solid var(--border);
+}
+.disk-advanced[open] > * + * { margin-top: 14px; }
+.disk-advanced[open] > summary { color: var(--accent); }
+.disk-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 0;
+}
+.disk-done,
+.disk-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--bg-raised);
+}
+.disk-done {
+  border-color: var(--green);
+}
+/* The cards and the list cover different projects (shared/diskAll.ts coverageText): said plainly, with Check only. */
+.disk-coverage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--amber, var(--border));
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--bg-raised);
+}
+/* (Side by side while the words have room for a readable line, else the button goes under them: by its own space.) */
+.disk-coverage p {
+  margin: 0;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.disk-coverage button {
+  flex: 0 0 auto;
+  min-width: 104px;
+  white-space: nowrap;
+}
+.disk-all-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.disk-empty {
+  margin: 0;
+  font-size: 12px;
+}
+.disk-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.disk-tile {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  transition:
+    border-color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+.disk-tile:hover {
+  border-color: var(--border-strong);
+}
+/* The two big figures (all of it, and what can go) stand out from the kinds under them. */
+.disk-tile.main {
+  border-color: var(--border-strong);
+  background: var(--bg-selected);
+}
+/* A check is going: a quiet light sweeps across the card while its figures count up. Reduced motion: a still tint. */
+.disk-tile.scanning::after,
+.disk-head-actions button.scanning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(var(--accent-rgb), 0.1) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: disk-shimmer 1.8s var(--ease) infinite;
+}
+.disk-head-actions button.scanning {
+  position: relative;
+  overflow: hidden;
+}
+@keyframes disk-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+/* A card whose figure is not known yet (the kinds are sorted after the walk). */
+.disk-tile.pending strong,
+.disk-tile.pending .muted {
+  opacity: 0.5;
+}
+.disk-progress {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disk-tile.scanning::after,
+  .disk-head-actions button.scanning::after {
+    animation: none;
+    transform: none;
+    background: rgba(var(--accent-rgb), 0.05);
+  }
+  .disk-tile,
+  .disk-group-bar > span {
+    transition: none;
+  }
+}
+.disk-tile strong {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.disk-tile.main strong {
+  font-size: 26px;
+}
+.disk-tile-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  overflow: hidden;
+  /* Long class names wrap to a second line rather than being cut off in a narrow tab. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* Figures line up across a row even when one label wraps. */
+.disk-tile strong {
+  margin-top: auto;
+}
+.disk-tile .muted {
+  font-size: 11px;
+}
+/* The three groups a check sorts everything into: can go, still needed, unknown origin. */
+.disk-groups .disk-hint {
+  margin-bottom: 6px;
+}
+.disk-groups .disk-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.disk-tile.group {
+  border-left-width: 3px;
+}
+.disk-tile.group.disposable {
+  border-left-color: var(--green);
+}
+.disk-tile.group.unknown {
+  border-left-color: var(--yellow, var(--border-strong));
+}
+/* A group card opens its items in the list below (DiskParts.tsx GroupTiles); the open one is marked. */
+.disk-tile.pickable {
+  cursor: pointer;
+}
+.disk-tile.pickable:hover {
+  background: var(--bg-hover, var(--bg-selected));
+}
+.disk-tile.pickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.disk-tile.picked {
+  border-color: var(--accent);
+  background: var(--bg-selected);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* "Showing Unknown origin only: … · Show everything" above the open card's items. */
+.disk-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-selected);
+  font-size: 12px;
+  min-width: 0;
+}
+.disk-filter > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A row while a card is open: its full path, its recommendation and why, Show in folder and Keep. */
+.disk-row-more {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 11px;
+  min-width: 0;
+}
+.disk-row-path {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.disk-row-reason {
+  overflow-wrap: anywhere;
+}
+.disk-row-reason .disk-advice {
+  margin-right: 4px;
+}
+.disk-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.disk-chip.group.unknown {
+  border-color: var(--yellow, var(--border-strong));
+}
+.disk-origin {
+  white-space: normal;
+}
+.disk-section {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  min-width: 0;
+}
+.disk-section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.disk-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.disk-pick {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.disk-pick button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.disk-pick button:hover {
+  color: var(--text);
+}
+.disk-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.disk-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.disk-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 6px;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.disk-row:first-child {
+  border-top: none;
+}
+.disk-row:hover {
+  background: var(--bg-hover);
+}
+.disk-row input[type='checkbox'] {
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.disk-row-gap {
+  width: 13px;
+  flex: none;
+}
+.disk-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.disk-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+.disk-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+}
+.disk-row-size {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.disk-row-detail {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.disk-row.kept .disk-row-name {
+  color: var(--muted);
+}
+/* The drive a folder is on, next to its size ("E:"). */
+.disk-drive {
+  flex: none;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The one-time Archived Versions note (DiskArchiveTip.tsx). */
+.disk-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.disk-tip p {
+  margin: 0;
+  flex: 1 1 28ch;
+  min-width: 0;
+}
+.disk-tip > button {
+  flex: none;
+}
+.disk-badge {
+  flex: none;
+  font-size: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.disk-more {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.disk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.disk-confirm p {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.45;
+}
+/* The button for something that can't be undone is red, in every theme. */
+.disk-confirm button.primary.danger,
+:root[data-skin='sticker'] .app .disk-confirm button.primary.danger {
+  background: var(--c-b5483a);
+  border-color: var(--c-b5483a);
+  color: var(--c-ffffff);
+}
+.disk-confirm button.primary.danger:hover:not(:disabled),
+:root[data-skin='sticker'] .app .disk-confirm button.primary.danger:hover:not(:disabled) {
+  background: var(--c-c85546);
+}
+.disk-kept summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.disk-kept[open] summary {
+  margin-bottom: 8px;
+}
+
+/* EVANI AI's all-projects view (DiskAllProjectsPanel.tsx): the drives line's chips. */
+.disk-chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+}
+.disk-foot {
+  margin: 0;
+}
+
+/* External Project Files: the three groups inside the section, each under its own small heading. */
+.disk-external-group {
+  margin-top: 10px;
+}
+.disk-sub-head {
+  margin: 0 0 4px;
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.disk-external .disk-actions {
+  margin-top: 10px;
+}
+/* All projects: a project's name under External Project Files opens that project. A link, lined up like every other
+   row's name (a button centres its words and draws a box by itself). */
+.disk-external button.disk-row-name {
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* The list: filter tabs, search and "Group by" over the grouped items, with the Selection and what will happen beside
+   them (DiskList.tsx). Sized by the tab's own space: the side cards go under the list when it is narrow. */
+.disk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: disklist;
+}
+.disk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.disk-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  max-width: 100%;
+}
+.disk-view {
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.disk-view:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.disk-view.on {
+  color: var(--text);
+  background: var(--bg-selected);
+  border-color: var(--border-strong);
+}
+.disk-search {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 360px;
+  margin-left: auto;
+}
+.disk-groupby {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.disk-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@container disklist (min-width: 860px) {
+  .disk-body {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  }
+  .disk-aside {
+    position: sticky;
+    top: 0;
+  }
+}
+.disk-listcard,
+.disk-side-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  min-width: 0;
+}
+.disk-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.disk-side-card h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.disk-cols,
+.disk-group-head {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 84px 76px 92px minmax(120px, 176px);
+  align-items: center;
+  gap: 8px;
+}
+.disk-cols {
+  padding: 2px 4px 6px;
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.disk-col-size,
+.disk-group-size {
+  text-align: right;
+}
+.disk-groups-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.disk-group {
+  border-top: 1px solid var(--border);
+}
+.disk-group:first-child {
+  border-top: none;
+}
+.disk-group-head {
+  padding: 8px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.disk-group-head:hover {
+  background: var(--bg-hover);
+}
+.disk-group-head input[type='checkbox'],
+.disk-selectall input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.disk-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.disk-caret {
+  flex: none;
+  width: 12px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform var(--t-fast) var(--ease);
+}
+.disk-group.open .disk-caret {
+  transform: rotate(90deg);
+}
+.disk-group-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--muted);
+}
+.disk-group-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.disk-group-name strong {
+  font-size: 13px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-group-name .muted {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* All projects: the size bar on a project's row (DiskList.tsx SizeBar), grown from the left; while a check runs it grows
+   with the project's size so far against the biggest so far. */
+.disk-group-bar {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  max-width: 420px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.disk-group-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transform-origin: left center;
+  transition: transform 0.5s ease-out;
+}
+/* The Projects view (DiskList.tsx ProjectBar, ProjectFigures, ProjectLegend; shared/diskProjects.ts): one bar per project
+   split into the four groups, each in the app's own colour token, with the words beside it and in the legend above the
+   list. A group is never told by its colour alone. */
+.disk-swatch {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  vertical-align: baseline;
+  background: var(--muted);
+}
+.disk-swatch[data-group='safe'],
+.disk-pseg[data-group='safe'] {
+  background: var(--green);
+}
+.disk-swatch[data-group='keep-now'],
+.disk-pseg[data-group='keep-now'] {
+  background: var(--amber);
+}
+.disk-swatch[data-group='keep-good'],
+.disk-pseg[data-group='keep-good'] {
+  background: var(--send-blue);
+}
+.disk-swatch[data-group='not-ours'],
+.disk-pseg[data-group='not-ours'] {
+  background: var(--muted);
+}
+.disk-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 6px 4px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.disk-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.disk-legend strong {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.disk-legend .muted {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.disk-pbar {
+  height: 8px;
+  margin-top: 5px;
+  max-width: 100%;
+}
+.disk-pbar > .disk-pbar-fill {
+  display: flex;
+  gap: 1px;
+  min-width: 0;
+  border-radius: 0;
+}
+/* (With its segments the fill shows their colours; with none, a check still walking, it is the plain bar.) */
+.disk-pbar > .disk-pbar-fill:not(:empty) {
+  background: transparent;
+}
+.disk-pseg {
+  display: block;
+  flex-basis: 0;
+  min-width: 2px;
+  height: 100%;
+}
+.disk-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* (In a narrow name cell, a panel held to ~700 px, a figure wraps between its words and its size instead of running
+   into the Count column beside it.) */
+.disk-figs {
+  min-width: 0;
+  max-width: 100%;
+}
+.disk-fig {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 5px;
+  min-width: 0;
+}
+.disk-fig b {
+  color: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.disk-prow .disk-group-name strong {
+  max-width: 100%;
+}
+.disk-group-size {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.disk-group-count {
+  font-variant-numeric: tabular-nums;
+}
+.disk-group .disk-rows {
+  margin: 0 0 8px 30px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+}
+.disk-group .disk-more {
+  margin-left: 38px;
+}
+.disk-listfoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 6px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.disk-selectall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+/* The firm verdict as a pill: Safe to delete, Keep, or Not Evani's, left alone (shared/diskVerdict.ts). */
+.disk-advice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  background: var(--bg-raised);
+}
+.disk-advice.safe {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, transparent);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.disk-advice.keep {
+  color: var(--text);
+}
+/* (An older check's "review": drawn as Keep by DiskList.tsx AdviceBadge since 9 Dec 2026.) */
+/* A row's figures from the last check, with no list now: not the green of something one press removes. */
+.disk-advice.stale {
+  color: var(--muted);
+  border-color: color-mix(in srgb, var(--muted) 45%, transparent);
+  background: transparent;
+  border-style: dashed;
+}
+.disk-advice.review {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* A run's result: one line, and every reason underneath with its count and size. */
+.disk-run-result .disk-run-line {
+  margin: 0;
+  font-weight: 600;
+}
+.disk-run-reasons {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.disk-run-reasons li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+}
+.disk-run-why {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-run-fig {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+/* A row's verdict line: the reason, and for a keep when it ends. Long ones shorten with "…" (the tooltip has it whole). */
+.disk-row-verdict {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-weight: 600;
+}
+.disk-row-verdict.safe {
+  color: var(--green);
+}
+.disk-row-verdict.keep {
+  color: var(--text);
+}
+/* Evani.Map's note under a row (advice only; docs/evani-map.md): one line that shortens with "…" (the tooltip has it
+   whole), a dot that says which of the three it is, and a soft edge on a row nothing in the project links to. */
+.disk-row-map {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.disk-row-map-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+.disk-row-map-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-row-map.referenced .disk-row-map-mark {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.disk-row-map.referenced .disk-row-map-text {
+  color: var(--text);
+}
+.disk-row-map.unlinked .disk-row-map-mark {
+  background: var(--green);
+  border-color: var(--green);
+}
+.disk-row-map.unlinked .disk-row-map-text {
+  color: var(--green);
+}
+.disk-row.map-unlinked {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--green) 70%, transparent);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+}
+.disk-row.map-referenced {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+}
+/* Selection and what will happen. */
+.disk-sel {
+  margin: 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.disk-sel div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.disk-sel dt {
+  color: var(--muted);
+}
+.disk-sel dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.disk-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.disk-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--t) var(--ease);
+}
+.disk-aside button.primary,
+.disk-aside .disk-delete-same {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  white-space: normal;
+}
+.disk-confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.disk-confirm-box p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.disk-happen {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Delete all safe: the red of the confirm button, in every theme, so it can't be mistaken for Check. */
+.disk-head-actions button.disk-delete-all,
+:root[data-skin='sticker'] .app .disk-head-actions button.disk-delete-all {
+  background: var(--c-b5483a);
+  border-color: var(--c-b5483a);
+  color: var(--c-ffffff);
+}
+.disk-head-actions button.disk-delete-all:hover:not(:disabled),
+:root[data-skin='sticker'] .app .disk-head-actions button.disk-delete-all:hover:not(:disabled) {
+  background: var(--c-c85546);
+}
+/* A narrow list: the count and oldest columns go, the rest stays readable. */
+@container disklist (max-width: 640px) {
+  .disk-cols,
+  .disk-group-head {
+    grid-template-columns: 18px minmax(0, 1fr) 76px minmax(104px, 130px);
+  }
+  .disk-col-count,
+  .disk-col-oldest,
+  .disk-group-count,
+  .disk-group-oldest {
+    display: none;
+  }
+}
+@container disklist (max-width: 440px) {
+  .disk-cols,
+  .disk-group-head {
+    grid-template-columns: 18px minmax(0, 1fr) 70px;
+  }
+  .disk-col-advice,
+  .disk-group-advice {
+    display: none;
+  }
+  .disk-group-icon {
+    display: none;
+  }
+}
+
+/* Where the list goes while its items are read (DiskList.tsx ListSkeleton): grey rows in the list's own shape, with
+   the same quiet sweep as a card that is counting. Reduced motion: still. */
+.disk-skeleton-row {
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+.disk-skeleton-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  flex: 0 1 auto;
+  min-width: 40px;
+}
+.disk-skeleton-bar.short {
+  width: 12%;
+  margin-left: auto;
+}
+.disk-skeleton-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(var(--accent-rgb), 0.08) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: disk-shimmer 1.8s var(--ease) infinite;
+}
+/* All projects: what the confirm deletes from each project (DiskAllProjectsPanel.tsx). */
+.disk-confirm-projects {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  min-width: 0;
+}
+.disk-confirm-projects li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.disk-confirm-project {
+  max-width: 40%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-confirm-projects .muted {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.disk-skeleton-note {
+  margin: 8px 14px 12px;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disk-skeleton-row::after {
+    animation: none;
+    transform: none;
+    background: none;
+  }
+}
+
+/* EVANI AI's Disk clean-up inline in her chat (DiskAllChatCard.tsx): the tab's own view, in a card that scrolls by
+   itself so the chat stays usable; sized by the card's own width (the panel's styles above wrap and shrink). */
+.disk-chat {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.disk-chat-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.disk-chat:not(.open) .disk-chat-head {
+  border-bottom: none;
+}
+.disk-chat-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-chat-actions {
+  display: flex;
+  gap: 12px;
+}
+.disk-chat-actions button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.disk-chat-actions button.link:hover {
+  color: var(--text);
+}
+.disk-chat-body {
+  max-height: min(72vh, 760px);
+  overflow: auto;
+  container-type: inline-size;
+}
+.disk-chat-folded {
+  margin: 0;
+  padding: 6px 12px 8px;
+  font-size: 12px;
+}
+.disk-panel.disk-embedded {
+  height: auto;
+  overflow: visible;
+}
+.disk-panel.disk-embedded .disk-head h2 {
+  font-size: 15px;
+}
+
+/* Tool and system clean-ups (DiskToolGroups.tsx): a group of their own in the list, opened to say why, with Preview
+   and then Clean up now. */
+.disk-tool-body {
+  margin: 0 0 10px 30px;
+  padding: 4px 4px 4px 10px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+.disk-tool-why {
+  margin: 0;
+  line-height: 1.45;
+}
+.disk-tool-path {
+  margin: 0;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-tool-lines {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.disk-tool-lines li {
+  overflow-wrap: anywhere;
+}
+.disk-tool-body code {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.disk-tool-body .disk-done,
+.disk-tool-body .disk-error {
+  margin: 0;
+}
+.disk-removed-space {
+  color: var(--muted);
+}
+@container disklist (max-width: 440px) {
+  .disk-tool-body {
+    margin-left: 8px;
+  }
+}
+/* A project's "Rescued work" (DiskRescuedList.tsx): work removed copies alone held, kept in the project. Each row takes
+   the width the panel has: the copy's name and the message shorten with "…" (their tooltips have them whole), the
+   date never wraps, and the command wraps anywhere rather than pushing the panel sideways. */
+.disk-rescued {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.disk-rescued-title {
+  margin: 0;
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.disk-rescued-count {
+  font-weight: normal;
+  font-size: 12px;
+}
+.disk-rescued-first {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent, var(--border));
+  border-radius: 6px;
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+.disk-rescued-first p {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.disk-rescued-first button {
+  flex: 0 0 auto;
+}
+.disk-rescued ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.disk-rescued-row {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.disk-rescued-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.disk-rescued-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text);
+}
+.disk-rescued-when {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.disk-rescued-line {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-rescued-how {
+  white-space: normal;
+}
+.disk-rescued-how code {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.disk-rescued-foot {
+  margin: 0;
+  font-size: 11.5px;
+}
+
+/* The delete as a background job (DiskDeleteProgress.tsx): a bar, its figures, the current folder, the time, then a summary. */
+.disk-job {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  min-width: 0;
+  max-width: 1100px; /* (a very wide window: the bar and its words stay readable) */
+}
+.disk-job-done {
+  border-color: var(--green);
+}
+.disk-job-cancelled,
+.disk-job-interrupted {
+  border-color: var(--border-strong);
+}
+.disk-job-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.disk-job-head strong {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.disk-job-bar {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--border);
+  overflow: hidden;
+}
+.disk-job-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease-out;
+}
+.disk-job p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.disk-job-counts,
+.disk-job-time {
+  font-variant-numeric: tabular-nums;
+}
+/* The current folder: one line, shortened with … (the full words are its tooltip). */
+.disk-job-current {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.disk-job-reasons summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.disk-job-reasons ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.disk-job-reasons li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.disk-job-what {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The small indicator outside the tab (the sidebar's footer; DiskDeleteIndicator.tsx): one click opens Disk clean-up. */
+.disk-job-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.disk-job-chip .disk-job-bar {
+  height: 4px;
+}
+.disk-job-chip-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.disk-job-chip-line > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disk-job-bar > span {
+    transition: none;
+  }
+}
+
+/* An ended job that did not fully go, one that failed, and one that has stopped moving (DiskDeleteProgress.tsx): never quiet. */
+.disk-job.disk-job-look-partial {
+  border-color: var(--amber);
+}
+.disk-job.disk-job-look-failed {
+  border-color: var(--red);
+}
+.disk-job.disk-job-look-failed .disk-job-head strong {
+  color: var(--red);
+}
+.disk-job.disk-job-look-stalled {
+  border-color: var(--amber);
+}
+.disk-job.disk-job-look-stalled .disk-job-bar > span {
+  background: var(--amber);
+}
+.disk-job .disk-job-stalled {
+  color: var(--amber);
+}
+
+/* The Selection card's three sizes (DiskList.tsx): what the check found, what is safe to free, what is ticked; and why
+   some of what is safe is not ticked. Long figures wrap under their label instead of squeezing it. */
+.disk-sel div {
+  flex-wrap: wrap;
+}
+.disk-sel dd {
+  text-align: right;
+  margin-left: auto;
+}
+.disk-sel-exact {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11px;
+}
+.disk-sel-gap {
+  margin: 0 0 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.disk-sel-gap ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+.disk-confirm-exact {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* A check Evani.App closed during (shared/diskAll.ts interruptedText): said beside the cards until the next check ends. */
+.disk-interrupted {
+  border-color: var(--amber, var(--border));
+}
+
+/* "Review with AI" (DiskReviewAi.tsx): the button in an open card's bar, the panel at the top of the side column, and
+   the mark on a row it says could go (a mark only: the tick box is unchanged). Sized by the side column's own width. */
+.disk-ai-button {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+.disk-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-color: var(--accent);
+}
+.disk-ai-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.disk-ai-head h3 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-ai-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.disk-ai-scope select {
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.disk-ai p,
+.disk-ai h4 {
+  margin: 0;
+}
+.disk-ai h4 {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.disk-ai-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--red, inherit);
+}
+.disk-ai-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.disk-ai-answer > .link {
+  align-self: flex-start;
+}
+.disk-ai-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.disk-ai-lines li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.disk-ai-name {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-row.ai-could-go {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.disk-row-ai {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--accent);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The Keep and Remove lists (DiskDecisions.tsx, 9 Dec 2026): what the last check decided, project by project. Side by
+   side when the lists have room (960 px of their own space), one under the other below that: sized by their own
+   container, so a 700 px half window, a 1280 px laptop and a 2560 px screen all read. Remove is green (what goes),
+   Keep the amber of Keep for now. */
+.disk-decisions {
+  container-type: inline-size;
+  container-name: diskdec;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.disk-dec-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@container diskdec (min-width: 960px) {
+  .disk-dec-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.disk-dec-side {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--green);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  min-width: 0;
+}
+.disk-dec-side.keep {
+  border-top-color: var(--amber, var(--border-strong));
+}
+.disk-dec-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.disk-dec-total {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.disk-dec-head p {
+  margin: 2px 0 8px;
+  font-size: 12px;
+}
+.disk-dec-projects,
+.disk-dec-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.disk-dec-project {
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.disk-dec-project summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 2px;
+  cursor: pointer;
+  font-size: 13px;
+  min-width: 0;
+}
+.disk-dec-project summary::marker {
+  color: var(--muted);
+}
+.disk-dec-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disk-dec-ptotal {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.disk-dec-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 8px 16px;
+}
+.disk-dec-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.disk-dec-group:hover {
+  background: var(--bg-hover);
+}
+.disk-dec-what {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.disk-dec-kind {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.disk-dec-reason {
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+/* A Remove group the weekly run leaves for the owner's own press (shared/diskDecide.ts weeklySkip). */
+.disk-dec-weekly {
+  font-size: 11px;
+  color: var(--accent, var(--muted));
+  overflow-wrap: anywhere;
+}
+.disk-dec-figs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.disk-dec-until {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+.disk-dec-empty {
+  margin: 4px 0 2px;
+  font-size: 12px;
+}

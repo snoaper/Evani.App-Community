@@ -1,0 +1,212 @@
+/* The recovery screen: an Evani card (paper, ink outline, hard offset shadow;
+   the same look as the update card, scripts/update-popup/popup.css). It fits a
+   window from about 420 px wide up: the actions sit in one column in a narrow
+   card and two in a wide one (sized by the card's own width, @container). */
+
+:root {
+  color-scheme: light dark;
+  --page: #fff4d6;
+  --paper: #ffffff;
+  --ink: #111111;
+  --muted: #4a4a4a;
+  --shade: #111111;
+  --accent: #ffd84d;
+  --hover: #fff1b8;
+  --bad: #b3261e;
+  --body: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+}
+:root[data-theme='dark'] {
+  --page: #17112a;
+  --paper: #2a2145;
+  --ink: #fbf3e0;
+  --muted: #cfc6e6;
+  --shade: #05030c;
+  --accent: #6b4fd8;
+  --hover: #3a2e60;
+  --bad: #ff8f87;
+}
+
+html {
+  background: var(--page);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 28px 32px 24px;
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--page);
+  overflow-x: hidden;
+}
+
+.card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  max-width: 780px;
+  margin: 0 auto;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--shade);
+  padding: 18px 24px 22px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mark {
+  width: 120px;
+  flex: none;
+}
+.mark .evw {
+  justify-content: flex-start;
+}
+.tag {
+  font: 700 12px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+h1 {
+  margin: 14px 0 6px;
+  font: 800 26px/1.2 var(--body);
+  overflow-wrap: anywhere;
+}
+.lead {
+  margin: 0 0 8px;
+  font: 400 15px/1.5 var(--body);
+  max-width: 68ch;
+}
+.safe {
+  margin: 0 0 14px;
+  font: 600 13px/1.4 var(--body);
+  color: var(--muted);
+}
+
+.actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@container (min-width: 560px) {
+  .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actions li:has(.primary) {
+    grid-column: 1 / -1;
+  }
+}
+.actions li {
+  min-width: 0;
+  display: flex;
+}
+
+.act {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--shade);
+  padding: 10px 14px 11px;
+  cursor: pointer;
+}
+.act:hover:not(:disabled) {
+  background: var(--hover);
+}
+.act:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.act:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shade);
+}
+.act:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.act.primary {
+  background: var(--accent);
+}
+:root[data-theme='dark'] .act.primary {
+  color: #fbf3e0;
+}
+.act.quiet {
+  box-shadow: none;
+  border-style: dashed;
+}
+.label {
+  font: 700 15px/1.3 var(--body);
+  overflow-wrap: anywhere;
+}
+.desc {
+  font: 400 13px/1.4 var(--body);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.act.primary .desc {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 12px 0 4px;
+  font: 600 14px/1.4 var(--body);
+}
+.status.bad {
+  color: var(--bad);
+}
+
+details {
+  margin-top: 8px;
+  border-top: 2px dashed var(--muted);
+  padding-top: 10px;
+}
+summary {
+  cursor: pointer;
+  font: 700 14px/1.4 var(--body);
+}
+.hint {
+  margin: 8px 0;
+  font: 400 13px/1.4 var(--body);
+  color: var(--muted);
+}
+pre {
+  margin: 0;
+  max-height: 38vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 12px/1.45 var(--mono);
+  background: var(--page);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act:active:not(:disabled) {
+    transform: none;
+  }
+}

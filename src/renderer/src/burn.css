@@ -1,0 +1,237 @@
+/* Burn mode (components/BurnMode.tsx): the start dialog, the live status and
+   the summary in the Next steps tab, and the sidebar's line. A warm amber, like
+   the usage pause, so it reads as "spending usage". */
+
+.burn-modal {
+  width: 600px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+.burn-points {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.burn-usage {
+  border: 1px solid var(--c-217-180-90-450);
+  background: var(--c-217-180-90-080);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.burn-list,
+.burn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.burn-list-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.burn-list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.burn-list-row .ellipsis {
+  flex: 1;
+}
+
+.burn-list-row .muted.ellipsis {
+  flex: 1.2;
+}
+
+.burn-status,
+.burn-summary {
+  border: 1px solid var(--c-217-180-90-450);
+  background: var(--c-217-180-90-070);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.burn-summary {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+
+.burn-status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.burn-status-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.burn-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.burn-actions .text-button {
+  font-size: 12px;
+}
+
+.burn-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.burn-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 0 3px 8px;
+  border-left: 2px solid var(--border);
+}
+
+.burn-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.burn-step-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.burn-step-why {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* A step that ends with something only you may do: it stops at ready for review. */
+.burn-list-row .burn-held {
+  color: var(--amber);
+  border-color: var(--c-217-180-90-450);
+  flex-shrink: 0;
+}
+
+.burn-step-held {
+  color: var(--amber);
+  font-size: 12px;
+}
+
+.burn-step-more ul,
+.burn-files {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.burn-files li {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.burn-summary .link-button,
+.burn-modal .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.burn-summary .link-button:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* The sidebar's usage area */
+
+.burn-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.burn-sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  border: 1px solid var(--c-217-180-90-450);
+  background: var(--c-217-180-90-080);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.burn-sidebar-row .text-button {
+  font-size: 12px;
+}
+
+.burn-sidebar-text {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  color: var(--amber);
+}
+
+.burn-sidebar-text .pause-spinner {
+  width: 10px;
+  height: 10px;
+  border-top-color: var(--amber);
+}
+
+.burn-sidebar-start {
+  font-size: 12px;
+  text-align: left;
+  align-self: flex-start;
+}
+
+/* The start dialog's "Account to burn" */
+
+.burn-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.burn-account span {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.burn-account select {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- 16 px picture of 21-sticker-e.svg on whole pixels: cream tile with a 1 px ink edge, a pink E (2 px stem and arms) with a 1 px black outline (2 px stroke under the fill) and a 1 px hard shadow down-right. No circle or dots at this size. -->
+  <defs>
+    <clipPath id="t"><rect x="0" y="0" width="16" height="16" rx="3"/></clipPath>
+    <path id="e" d="M4 3H10V5H6V6H9V8H6V9H10V11H4Z"/>
+  </defs>
+  <rect x="0.5" y="0.5" width="15" height="15" rx="3" fill="#fff4d6"/>
+  <rect x="0.5" y="0.5" width="15" height="15" rx="3" fill="none" stroke="#111111" stroke-width="1"/>
+  <g shape-rendering="crispEdges" stroke="#111111" stroke-width="2" stroke-linejoin="miter">
+    <use href="#e" transform="translate(1 1)" fill="#111111"/>
+    <use href="#e" fill="#ff4fa3" paint-order="stroke"/>
+  </g>
+</svg>

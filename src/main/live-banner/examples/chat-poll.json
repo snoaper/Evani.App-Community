@@ -1,0 +1,507 @@
+{
+  "formatVersion": 1,
+  "id": "chat-poll",
+  "name": "Chat poll",
+  "description": "A viewer poll along the bottom: viewers type 1, 2 or 3 in chat, one vote each; the bars fill as votes come in.",
+  "canvas": {
+    "width": 1920,
+    "height": 140,
+    "dock": "bottom"
+  },
+  "options": {
+    "accent": {
+      "type": "color",
+      "label": "Main colour",
+      "default": "#2f6bff"
+    },
+    "accent2": {
+      "type": "color",
+      "label": "Second colour",
+      "default": "#1638a8"
+    },
+    "highlight": {
+      "type": "color",
+      "label": "Highlight",
+      "default": "#ffd43b"
+    },
+    "question": {
+      "type": "text",
+      "label": "The question",
+      "default": "What should we build next?",
+      "max": 80
+    },
+    "choiceA": {
+      "type": "text",
+      "label": "Choice 1",
+      "default": "A racing game",
+      "max": 30
+    },
+    "choiceB": {
+      "type": "text",
+      "label": "Choice 2",
+      "default": "A puzzle game",
+      "max": 30
+    },
+    "choiceC": {
+      "type": "text",
+      "label": "Choice 3",
+      "default": "A space shooter",
+      "max": 30
+    },
+    "countA": {
+      "type": "text",
+      "label": "Votes for 1 (the poll sets it)",
+      "default": "0",
+      "max": 20
+    },
+    "countB": {
+      "type": "text",
+      "label": "Votes for 2 (the poll sets it)",
+      "default": "0",
+      "max": 20
+    },
+    "countC": {
+      "type": "text",
+      "label": "Votes for 3 (the poll sets it)",
+      "default": "0",
+      "max": 20
+    },
+    "barA": {
+      "type": "number",
+      "label": "Bar 1 (the poll sets it)",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "barB": {
+      "type": "number",
+      "label": "Bar 2 (the poll sets it)",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "barC": {
+      "type": "number",
+      "label": "Bar 3 (the poll sets it)",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "total": {
+      "type": "text",
+      "label": "Total votes (the poll sets it)",
+      "default": "0 votes",
+      "max": 20
+    }
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "id": "bar",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 140,
+      "fill": {
+        "type": "linear",
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "{{accent}}"
+          ],
+          [
+            1,
+            "{{accent2}}"
+          ]
+        ]
+      },
+      "animate": {
+        "in": {
+          "preset": "slideUp",
+          "duration": 0.5
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "edge",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 5,
+      "fill": "#ffffff59"
+    },
+    {
+      "type": "logo",
+      "id": "logo",
+      "x": 36,
+      "y": 35,
+      "h": 70,
+      "variant": "white",
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "divider",
+      "shape": "rect",
+      "x": 296,
+      "y": 34,
+      "w": 4,
+      "h": 72,
+      "fill": "#ffffff66"
+    },
+    {
+      "type": "text",
+      "id": "question",
+      "text": "{{question}}",
+      "x": 320,
+      "y": 10,
+      "w": 450,
+      "h": 80,
+      "size": 34,
+      "font": "display",
+      "color": "#ffffff",
+      "maxLines": 2,
+      "valign": "middle",
+      "fit": "shrink",
+      "animate": {
+        "in": {
+          "preset": "slideRight",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "text": "Type 1, 2 or 3 in chat · {{total}}",
+      "x": 320,
+      "y": 96,
+      "w": 450,
+      "h": 32,
+      "size": 24,
+      "weight": 700,
+      "color": "{{highlight}}",
+      "fit": "shrink"
+    },
+    {
+      "type": "group",
+      "id": "choiceA",
+      "x": 790,
+      "y": 12,
+      "w": 350,
+      "h": 116,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.3
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 0,
+          "y": 0,
+          "w": 350,
+          "h": 116,
+          "radius": 18,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "fill": "{{accent}}"
+        },
+        {
+          "type": "text",
+          "text": "1",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "size": 36,
+          "font": "display",
+          "color": "#ffffff",
+          "align": "center",
+          "valign": "middle"
+        },
+        {
+          "type": "text",
+          "text": "{{choiceA}}",
+          "x": 70,
+          "y": 12,
+          "w": 266,
+          "h": 44,
+          "size": 30,
+          "weight": 800,
+          "color": "#111111",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "#1111111f"
+        },
+        {
+          "type": "shape",
+          "id": "barAFill",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "{{highlight}}",
+          "meter": "{{barA}}"
+        },
+        {
+          "type": "text",
+          "text": "{{countA}}",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "size": 22,
+          "weight": 800,
+          "color": "#111111",
+          "align": "center",
+          "valign": "middle"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "choiceB",
+      "x": 1170,
+      "y": 12,
+      "w": 350,
+      "h": 116,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.4
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 0,
+          "y": 0,
+          "w": 350,
+          "h": 116,
+          "radius": 18,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "fill": "{{accent}}"
+        },
+        {
+          "type": "text",
+          "text": "2",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "size": 36,
+          "font": "display",
+          "color": "#ffffff",
+          "align": "center",
+          "valign": "middle"
+        },
+        {
+          "type": "text",
+          "text": "{{choiceB}}",
+          "x": 70,
+          "y": 12,
+          "w": 266,
+          "h": 44,
+          "size": 30,
+          "weight": 800,
+          "color": "#111111",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "#1111111f"
+        },
+        {
+          "type": "shape",
+          "id": "barBFill",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "{{highlight}}",
+          "meter": "{{barB}}"
+        },
+        {
+          "type": "text",
+          "text": "{{countB}}",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "size": 22,
+          "weight": 800,
+          "color": "#111111",
+          "align": "center",
+          "valign": "middle"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "choiceC",
+      "x": 1550,
+      "y": 12,
+      "w": 350,
+      "h": 116,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.5
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 0,
+          "y": 0,
+          "w": 350,
+          "h": 116,
+          "radius": 18,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "fill": "{{accent}}"
+        },
+        {
+          "type": "text",
+          "text": "3",
+          "x": 14,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "size": 36,
+          "font": "display",
+          "color": "#ffffff",
+          "align": "center",
+          "valign": "middle"
+        },
+        {
+          "type": "text",
+          "text": "{{choiceC}}",
+          "x": 70,
+          "y": 12,
+          "w": 266,
+          "h": 44,
+          "size": 30,
+          "weight": 800,
+          "color": "#111111",
+          "valign": "middle",
+          "fit": "shrink"
+        },
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "#1111111f"
+        },
+        {
+          "type": "shape",
+          "id": "barCFill",
+          "shape": "roundRect",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "radius": 16,
+          "fill": "{{highlight}}",
+          "meter": "{{barC}}"
+        },
+        {
+          "type": "text",
+          "text": "{{countC}}",
+          "x": 14,
+          "y": 70,
+          "w": 322,
+          "h": 32,
+          "size": 22,
+          "weight": 800,
+          "color": "#111111",
+          "align": "center",
+          "valign": "middle"
+        }
+      ]
+    }
+  ],
+  "interactive": {
+    "script": "// Viewer poll: type 1, 2 or 3 in chat. One vote each (Evani.App lets only a viewer's first number\n// through each round). A moderator types !newpoll to start again.\nconst CHOICES = ['A', 'B', 'C']\nlet votes = new Map() // userId -> { choice, id }\n\nfunction view() {\n  const counts = [0, 0, 0]\n  for (const v of votes.values()) counts[v.choice]++\n  const total = counts[0] + counts[1] + counts[2]\n  const values = { total: total === 1 ? '1 vote' : `${total} votes` }\n  CHOICES.forEach((c, i) => {\n    values[`count${c}`] = total ? `${Math.round((counts[i] * 100) / total)}% · ${counts[i]}` : '0'\n    values[`bar${c}`] = total ? counts[i] / total : 0\n  })\n  evani.set(values)\n}\n\nfunction reset() {\n  votes = new Map()\n  evani.newRound()\n  view()\n}\n\naddEventListener('onWidgetLoad', () => reset())\n\naddEventListener('onEventReceived', (e) => {\n  const { listener, event } = e.detail\n  if (listener === 'delete') {\n    for (const [user, v] of votes) if (v.id === event.targetId) votes.delete(user)\n    view()\n    return\n  }\n  if (listener === 'ban') {\n    votes.delete(event.userId)\n    view()\n    return\n  }\n  if (event.command === 'newpoll') {\n    reset()\n    evani.say('A new poll is open: type 1, 2 or 3!')\n    return\n  }\n  if (listener !== 'chat' && listener !== 'superchat') return\n  const n = Number(event.text.trim())\n  if (!event.entry || !(n >= 1 && n <= 3) || votes.has(event.userId)) return\n  votes.set(event.userId, { choice: n - 1, id: event.id })\n  view()\n})",
+    "drives": [
+      "countA",
+      "countB",
+      "countC",
+      "barA",
+      "barB",
+      "barC",
+      "total"
+    ],
+    "chat": {
+      "entry": "number",
+      "oncePerRound": true,
+      "cooldownSeconds": 1,
+      "modCommands": [
+        "newpoll"
+      ],
+      "maxChars": 40
+    },
+    "say": true,
+    "note": "Viewers type 1, 2 or 3 in chat; one vote each. Moderators: !newpoll starts again."
+  }
+}

@@ -1,0 +1,302 @@
+/* "Link my other PC" (components/LinkPairPanel.tsx). Theme colours only. Sized by its own width (@container),
+   not the window: the two choices sit side by side when there is room and stack when there isn't; the code is
+   large enough to read across a desk at every width. */
+
+.link-pair {
+  container-type: inline-size;
+  container-name: link-pair;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  padding: 16px 18px;
+  margin: 4px 0 8px;
+  min-width: 0;
+}
+.link-pair h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.link-pair p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+}
+.link-pair-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.link-pair-buttons button {
+  min-width: 96px;
+}
+
+/* The two starting choices */
+.link-pair-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 10px;
+  max-width: 760px;
+}
+@container link-pair (max-width: 520px) {
+  .link-pair-choices {
+    grid-template-columns: 1fr;
+  }
+}
+.link-pair-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  min-width: 0;
+  white-space: normal;
+  height: auto;
+}
+.link-pair-choice:hover,
+.link-pair-choice:focus-visible {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+.link-pair-choice b {
+  font-size: 14px;
+}
+.link-pair-choice span {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* The code, large: readable from across a desk */
+.link-pair-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.55em;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: clamp(30px, 9cqi, 64px);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  padding: 14px 18px;
+  margin: 4px 0 10px;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg);
+  width: fit-content;
+  max-width: 100%;
+  user-select: all;
+}
+.link-pair-code span {
+  white-space: nowrap;
+}
+.link-pair-left {
+  font-weight: 600;
+}
+
+/* Typing the code */
+.link-pair-input {
+  display: block;
+  width: min(100%, 420px);
+  font-family: var(--mono);
+  font-size: 22px;
+  padding: 10px 12px;
+  margin: 2px 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  box-sizing: border-box;
+}
+.link-pair-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The confirm step: the two PCs, the same order on both screens */
+.link-pair-pcs {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+.link-pair-pcs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  min-width: 0;
+}
+.link-pair-pc-name {
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+/* The other PC's name (at most 64 characters, cleaned in the main process): one line, "…" and a tooltip. */
+.link-pair-pc-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+/* Which line is this PC: a fixed badge before the name, never part of it (a name can't draw one). */
+.link-pair-who {
+  flex: none;
+  align-self: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.link-pair-who[data-here='yes'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.link-pair-fp {
+  font-family: var(--mono);
+  font-size: clamp(18px, 4.5cqi, 26px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.link-pair-check {
+  font-weight: 600;
+}
+.link-pair-hint,
+.link-pair-warn {
+  color: var(--amber);
+}
+.link-pair-linked h4 {
+  color: var(--green);
+  font-size: 17px;
+}
+.link-pair-problem h4 {
+  color: var(--amber);
+}
+
+.link-pair-spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: link-pair-spin 0.9s linear infinite;
+}
+@keyframes link-pair-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-pair-spin {
+    animation: none;
+  }
+}
+
+/* The card row's buttons */
+.link-pair-row-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* The shared mouse and keyboard. Two class names: Settings is a .modal, whose labels are columns (styles.css). */
+.modal label.link-pair-switch,
+.link-pair-switch {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  flex: none;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  cursor: pointer;
+}
+.link-pair-switch input {
+  margin-top: 3px;
+  flex: none;
+}
+.link-pair-peer {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.link-pair-peer-head {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.link-pair-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 6px;
+}
+.link-pair-side-line {
+  margin: 0 0 6px;
+}
+.link-pair-side-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.link-pair-side-buttons button {
+  min-width: 72px;
+}
+.link-pair-pic {
+  flex: none;
+}
+.link-pair-pic rect.here {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.link-pair-pic rect.other {
+  fill: var(--accent);
+  fill-opacity: 0.18;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.link-pair-pic rect.other.none {
+  stroke-dasharray: 3 2;
+  fill-opacity: 0;
+}
+.link-pair-pic text {
+  font-size: 7px;
+  fill: var(--text);
+}

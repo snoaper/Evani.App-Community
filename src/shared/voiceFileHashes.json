@@ -1,0 +1,92 @@
+{
+  "onnx-community/silero-vad": {
+    "revision": "e71cae966052b992a7eca6b17738916ce0eca4ec",
+    "files": [
+      {
+        "path": "onnx/model.onnx",
+        "size": 2243022,
+        "sha256": "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808"
+      }
+    ]
+  },
+  "onnx-community/whisper-tiny.en": {
+    "revision": "2575352d61be1bf7225cf8f8b268a4678025fc58",
+    "files": [
+      {
+        "path": "config.json",
+        "size": 2197,
+        "sha1": "909d31b7c4123f177a3cb4c536a115d8ed758d4e"
+      },
+      {
+        "path": "generation_config.json",
+        "size": 1646,
+        "sha1": "c4a4cdec79d2ecbce5b0c7d0cdefd8fec293da1f"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 339,
+        "sha1": "91876762a536a746d268353c5cba57286e76b058"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 2405679,
+        "sha1": "b5bd266de2f9b9a68efe13fb48ac6830ca71c0bb"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 282662,
+        "sha1": "220314442bbc85c24bb2ee0b4b8d682615dd79e7"
+      },
+      {
+        "path": "onnx/encoder_model_quantized.onnx",
+        "size": 10124993,
+        "sha256": "e93ec822f16a8fd264e7de972ad17d615ea7334b75a52d54c50c2e18dd503a25"
+      },
+      {
+        "path": "onnx/decoder_model_merged_quantized.onnx",
+        "size": 30718858,
+        "sha256": "c0592d0749413c960569e1c7fb806b060d5d18f3ebad4a95cbf9a77dc6e9be52"
+      }
+    ]
+  },
+  "onnx-community/whisper-base.en": {
+    "revision": "51eefc0af78b103839eda9e7e4f4186acc6517fe",
+    "files": [
+      {
+        "path": "config.json",
+        "size": 2197,
+        "sha1": "1d26eef96852a247a15abeee24630b81de8c5835"
+      },
+      {
+        "path": "generation_config.json",
+        "size": 1556,
+        "sha1": "84c050f8e56d93c2b29d9768be849360960483a7"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 339,
+        "sha1": "91876762a536a746d268353c5cba57286e76b058"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 2405679,
+        "sha1": "b5bd266de2f9b9a68efe13fb48ac6830ca71c0bb"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 282662,
+        "sha1": "220314442bbc85c24bb2ee0b4b8d682615dd79e7"
+      },
+      {
+        "path": "onnx/encoder_model_quantized.onnx",
+        "size": 23201320,
+        "sha256": "6e8001198c490bbae018c0044f630c2915efb826bad957006ce36152d0ab2a10"
+      },
+      {
+        "path": "onnx/decoder_model_merged_quantized.onnx",
+        "size": 53692803,
+        "sha256": "dd4761a3f7add26afda3512abff4706920404c2517e85a9f2ff090b0c0987909"
+      }
+    ]
+  }
+}

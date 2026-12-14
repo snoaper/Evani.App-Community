@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Sticker E: the "E" of the evani.app Sticker Shop wordmark as the app icon. A cream dotted-paper tile with a
+       thick ink outline, the big yellow circle peeking out behind, and a chunky hot-pink E with a thick black
+       outline and a hard black drop shadow down-right. Colours from platform/site/style.css
+       (bg #fff4d6, pink #ff4fa3, yellow #ffd43b, ink #111111, dot). -->
+  <defs>
+    <pattern id="dots" width="48" height="48" patternUnits="userSpaceOnUse" x="8" y="8">
+      <circle cx="24" cy="24" r="4.5" fill="#111111" fill-opacity="0.13"/>
+    </pattern>
+    <clipPath id="tile"><rect x="78" y="78" width="868" height="868" rx="196"/></clipPath>
+    <!-- Arial Black-like E: wide stem, thick arms, the middle arm a little shorter -->
+    <path id="e" d="M290 210H690V318H466V438H650V542H466V662H702V770H290Z"/>
+  </defs>
+  <rect x="78" y="78" width="868" height="868" rx="196" fill="#fff4d6"/>
+  <g clip-path="url(#tile)">
+    <rect x="78" y="78" width="868" height="868" fill="url(#dots)"/>
+    <circle cx="704" cy="356" r="214" fill="#ffd43b" stroke="#111111" stroke-width="26"/>
+  </g>
+  <rect x="78" y="78" width="868" height="868" rx="196" fill="none" stroke="#111111" stroke-width="24"/>
+  <!-- hard shadow: the outlined E moved 40 px down-right, solid ink -->
+  <use href="#e" transform="translate(40 40)" fill="#111111" stroke="#111111" stroke-width="32" stroke-linejoin="miter"/>
+  <!-- the E: a 16 px outline (stroke painted under the fill), then the pink face -->
+  <use href="#e" fill="#ff4fa3" stroke="#111111" stroke-width="32" stroke-linejoin="miter" paint-order="stroke"/>
+</svg>

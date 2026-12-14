@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "find-disk-space",
+  "title": "Find what fills the disk",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Find what fills a drive or folders, and what could safely go, leaving the deleting to the owner’s own click in Disk clean-up.",
+  "needs": [
+    {
+      "name": "drive_or_folders",
+      "required": true,
+      "kind": "file",
+      "about": "Which drive or folders to look at."
+    }
+  ],
+  "output": "A ranked list of the biggest things and what is safe to clean up.",
+  "start": "scan",
+  "nodes": [
+    {
+      "id": "scan",
+      "kind": "step",
+      "type": "research",
+      "front": {
+        "title": "Scan",
+        "says": "Scan the drive or folders and rank what is biggest."
+      },
+      "payload": {
+        "instructions": "Call resource_check first, then disk_scan for drive_or_folders. Rank the biggest things. List each with its size, what made it and when it last changed, biggest first, down to a size the owner would notice.",
+        "refs": [
+          "SAFE-03",
+          "SAFE-25"
+        ],
+        "constraints": [
+          "You MUST NOT delete anything here, because deleting is the owner’s own click."
+        ],
+        "troubleshooting": "If the scan is slow on a big drive, scan the biggest folders first and say which parts weren’t scanned."
+      }
+    },
+    {
+      "id": "sort",
+      "kind": "step",
+      "type": "review",
+      "front": {
+        "title": "Sort it",
+        "says": "Say for each big thing whether it is safe to go, to keep, or not Evani’s."
+      },
+      "payload": {
+        "instructions": "For each big thing, give its verdict as Disk clean-up does: safe to delete, keep (with why and until when), or not Evani’s and left alone. Only things Evani.App provably made can be safe.",
+        "refs": [
+          "SAFE-30",
+          "SAFE-26"
+        ],
+        "constraints": [
+          "You MUST keep what a running or paused job needs, because it would break that work."
+        ]
+      }
+    },
+    {
+      "id": "any",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is anything safe to go?",
+        "says": "Is anything safe to clean up?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when at least one thing is safe to delete; no otherwise."
+      }
+    },
+    {
+      "id": "hand-clean-up",
+      "kind": "step",
+      "type": "release",
+      "handover": "delete",
+      "front": {
+        "title": "Hand it to Disk clean-up",
+        "says": "Point the owner to what is safe to go; he deletes it himself in Disk clean-up."
+      },
+      "payload": {
+        "instructions": "Deleting is the owner’s own click in Disk clean-up (DEL-01, SAFE-25): list what is safe and how much it frees. The owner’s yes is asked with that rule’s usual card (ask_user, or the tool’s own card); the workflow itself grants nothing, and a No ends this part with nothing done.",
+        "refs": [
+          "DEL-01",
+          "SAFE-25"
+        ],
+        "constraints": [
+          "You MUST NOT delete it yourself, because the owner decides what goes."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Ready to clean",
+        "says": "The list waits for the owner’s clean-up."
+      },
+      "payload": {
+        "instructions": "Report the ranked list and how much the safe part frees."
+      }
+    },
+    {
+      "id": "nothing",
+      "kind": "end",
+      "front": {
+        "title": "Nothing to clean",
+        "says": "Nothing is safe to go."
+      },
+      "payload": {
+        "instructions": "Report the ranked list and why each is kept."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "scan",
+      "to": "sort"
+    },
+    {
+      "from": "sort",
+      "to": "any"
+    },
+    {
+      "from": "any",
+      "to": "hand-clean-up",
+      "outcome": "yes"
+    },
+    {
+      "from": "any",
+      "to": "nothing",
+      "outcome": "no"
+    },
+    {
+      "from": "hand-clean-up",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

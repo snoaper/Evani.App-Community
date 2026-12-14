@@ -1,0 +1,76 @@
+/* The Comment control at the foot of every card in the chat (components/CardComment.tsx).
+   A small quiet button, as light as the Reply button in the margin (reply.css): it sits under the
+   card's own buttons, never over card text. Colours come from the theme variables, so it follows
+   light and dark. */
+.card-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: stretch;
+  min-width: 0;
+  margin-top: 2px;
+}
+.card-comment-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.card-comment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.card-comment-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.card-comment-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.card-comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card-comment-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  max-height: 132px;
+  padding: 5px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  resize: none;
+}
+.card-comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.card-comment-note {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+/* Inside the Allow card (a row: words on the left, buttons on the right) it takes the words' column. */
+.permission .card-comment {
+  margin-top: 6px;
+}
+.x-draft-notice + .card-comment {
+  margin-top: 4px;
+}
+.permission .card-comment-bar {
+  justify-content: flex-start;
+}

@@ -1,0 +1,37 @@
+{
+  "about": "The three sample projects every hidden test copy of Evani.App works with (the owner's answer: 3 types of sample project), never the owner's real projects. The smoke test's checks (checks.json) and the deliberate-break proofs (rust-shell/safety/proofs/) put them in the test copy's own throwaway folder.",
+  "projects": [
+    {
+      "id": "sample-web-page",
+      "name": "Sample web page",
+      "kind": "web page",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Sample web page</title><link rel=\"stylesheet\" href=\"style.css\"></head>\n<body><h1>Hello from a sample page</h1><p id=\"count\">0</p><button id=\"add\">Add one</button><script src=\"app.js\"></script></body>\n</html>\n",
+        "style.css": "body { font-family: system-ui, sans-serif; margin: 2rem; }\n",
+        "app.js": "let n = 0\ndocument.getElementById('add').addEventListener('click', () => { document.getElementById('count').textContent = String(++n) })\n",
+        "README.md": "# Sample web page\n\nA one-page site: a heading, a counter and a button.\n"
+      }
+    },
+    {
+      "id": "sample-game",
+      "name": "Sample game",
+      "kind": "game",
+      "files": {
+        "evani.toml": "[game]\nname = \"Sample game\"\nentry = \"main.js\"\n",
+        "main.js": "// A tiny game loop: a dot moves across the screen.\nlet x = 0\nexport function update(dt) { x = (x + dt * 50) % 400 }\nexport function draw(ctx) { ctx.fillRect(x, 100, 10, 10) }\n",
+        "README.md": "# Sample game\n\nAn Evani.dev game folder with one moving dot.\n"
+      }
+    },
+    {
+      "id": "sample-code",
+      "name": "Sample code project",
+      "kind": "code",
+      "files": {
+        "package.json": "{\n  \"name\": \"sample-code\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "sum.mjs": "export const sum = (a, b) => a + b\n",
+        "sum.test.mjs": "import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { sum } from './sum.mjs'\ntest('adds', () => assert.equal(sum(2, 3), 5))\n",
+        "README.md": "# Sample code project\n\nA small Node package with one function and its test.\n"
+      }
+    }
+  ]
+}

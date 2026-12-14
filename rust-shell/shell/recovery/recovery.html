@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Evani.App's recovery screen (rust-shell/shell/src/recovery.rs). The shell
+     shows it itself when start-up goes wrong, or when you hold Shift while
+     opening Evani.App, so it needs neither the app's own screens nor its
+     engine: these files are built into the program. It reads state.json and
+     asks for actions with POST do/<action>; nothing here deletes anything. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:" />
+    <title>Evani.App recovery</title>
+    <link rel="stylesheet" href="evaniWordmark.css" />
+    <link rel="stylesheet" href="recovery.css" />
+    <script src="recoveryView.js"></script>
+    <script src="recovery.js" defer></script>
+  </head>
+  <body>
+    <main class="card" aria-labelledby="title">
+      <header class="top">
+        <span class="mark evw-box">
+          <span class="evw" role="img" aria-label="Evani">
+            <span class="evw-l c1" aria-hidden="true">E</span><span class="evw-l c2" aria-hidden="true">v</span><span class="evw-l c3" aria-hidden="true">a</span><span class="evw-l c4" aria-hidden="true">n</span><span class="evw-l c5" aria-hidden="true">i</span>
+          </span>
+        </span>
+        <span class="tag">Recovery</span>
+      </header>
+      <h1 id="title">Evani.App</h1>
+      <p id="text" class="lead">Getting ready…</p>
+      <p class="safe">Nothing on this screen deletes your projects, chats or settings.</p>
+      <ul id="actions" class="actions" aria-label="What to do"></ul>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <details id="details">
+        <summary>Details for support</summary>
+        <p class="hint">This is what “Copy a bug report” copies. It has no passwords or keys; it can include file and project names.</p>
+        <pre id="report"></pre>
+      </details>
+    </main>
+  </body>
+</html>

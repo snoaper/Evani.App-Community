@@ -1,0 +1,186 @@
+/* Settings > Keys (KeysPanel.tsx): the key vault list, the add/edit form, the
+   import review table and each project's ticks. */
+
+.kv-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 0 12px;
+}
+
+.kv-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.kv-list > :first-child {
+  border-top: none;
+}
+.kv-main {
+  flex: 1;
+  min-width: 0;
+}
+.kv-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kv-meta {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.kv-meta code,
+.kv-grant code {
+  font-family: var(--mono);
+  color: var(--text);
+}
+.kv-notes {
+  margin-top: 2px;
+}
+.kv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 8px;
+  flex-shrink: 0;
+}
+.kv-danger:hover:not(:disabled) {
+  color: var(--red);
+}
+
+.kv-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.kv-badge.money {
+  border-color: var(--c-217-180-90-500);
+  color: var(--amber);
+  background: var(--c-217-180-90-080);
+}
+
+.kv-value {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  max-height: 180px;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+}
+
+/* Add / edit */
+.kv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.modal .kv-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.modal .kv-form label .row input {
+  flex: 1;
+}
+.modal .kv-form label.kv-check {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kv-list > .kv-form {
+  margin: 8px 0;
+}
+
+/* Import review */
+.kv-import {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+.kv-import-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 360px;
+  overflow: auto;
+}
+.kv-import-head,
+.kv-import-row {
+  display: grid;
+  grid-template-columns: 20px minmax(110px, 1.2fr) minmax(100px, 1fr) minmax(130px, 1.1fr) 64px 56px;
+  align-items: center;
+  gap: 6px;
+}
+.kv-import-row input:not([type='checkbox']),
+.kv-import-row select {
+  width: 100%;
+  min-width: 0;
+}
+.kv-import-row.skipped {
+  opacity: 0.6;
+}
+.kv-import-row .kv-span {
+  grid-column: span 4;
+}
+.kv-import-row input.kv-bad {
+  border-color: var(--red);
+}
+
+.kv-move {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--c-3a3220);
+  color: var(--c-ead9a6);
+  font-size: 12px;
+}
+
+/* A project's keys */
+.modal label.kv-grant {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  color: var(--text);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.kv-grant-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kv-env {
+  flex-wrap: wrap;
+}
+.modal .kv-list > label.kv-grant:first-child {
+  border-top: none;
+}

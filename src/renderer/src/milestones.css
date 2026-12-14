@@ -1,0 +1,428 @@
+/* Milestone timeline on a thread (MilestoneBar.tsx; shapes in src/shared/milestones.ts).
+   It spreads across the whole free width of the row: nodes evenly spaced, joined by
+   connectors that are small progress bars. Colour adds a hue per milestone type, but
+   shape and fill carry the meaning. Motion is one smooth fill transition, nothing
+   running all the time. */
+
+.mplan {
+  --mplan-track: #141414;
+  --mplan-groove: #1d1d21;
+  --mplan-edge: rgba(255, 255, 255, 0.07);
+  --mplan-fill-a: #7c6af0;
+  --mplan-fill-b: #b3a6ff;
+  --mplan-pill-bg: #9d8cf5;
+  --mplan-pill-fg: #120d2b;
+  --mplan-blocked: #ff6b6b;
+  --mnode-size: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  width: 100%;
+  min-width: 0;
+  cursor: inherit;
+  /* so a narrow row can shrink the pill and nodes (see the container queries below) */
+  container-type: inline-size;
+}
+:root[data-theme='light'] .mplan {
+  --mplan-track: #ededf0;
+  --mplan-groove: #e1e1e7;
+  --mplan-edge: rgba(0, 0, 0, 0.08);
+  --mplan-fill-a: #5b45cf;
+  --mplan-fill-b: #8f7ff0;
+  --mplan-pill-bg: #6a55d6;
+  --mplan-pill-fg: #ffffff;
+  --mplan-blocked: #c4231f;
+}
+
+.mplan-pill {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--mplan-pill-bg);
+  color: var(--mplan-pill-fg);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* "Task Completed" in place of the count (src/shared/rowTimeline.ts): it may shrink, shortening
+   with "…" (its tooltip has the whole), so the nodes keep their room on a narrow row. */
+.mplan-pill-done {
+  flex-shrink: 1;
+  min-width: 2.6em;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A finished task that never saved its stages: said plainly where the track would be. */
+.mplan-none {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The timeline: one share per milestone (its node, then the connector leaving it). Equal, unless the step
+   closed with recorded times: then MilestoneBar sets its flex-grow from how long it took
+   (src/shared/timelineGeometry.ts), which keeps a floor of room for a quick step. */
+.mplan-line {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mstep {
+  flex: 1 1 0;
+  /* never narrower than its node, so nodes never overlap (the connector may shrink to nothing on a very narrow row) */
+  min-width: calc(var(--mnode-size) + 2px);
+  display: flex;
+  align-items: center;
+  --mstep-gap: 6px;
+  gap: var(--mstep-gap);
+}
+.mstep:last-child {
+  /* the last connector runs on to the end of the track */
+  padding-right: 2px;
+}
+
+/* A connector: a groove with its fill growing from the left. Its slot holds the
+   handover markers, which sit over the groove (the groove itself clips). */
+.mseg-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 4px;
+  display: flex;
+  align-items: center;
+}
+.mseg {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 4px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mplan-groove);
+  box-shadow: inset 0 0 0 1px var(--mplan-edge);
+}
+.mseg-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mplan-fill-a), var(--mplan-fill-b));
+  transition: width var(--t-slow, 320ms) var(--ease, ease);
+}
+/* Held while it waits for you or has stopped: the same fill, drawn in stripes. */
+.mseg.holds .mseg-fill {
+  background: repeating-linear-gradient(135deg, var(--mplan-fill-a) 0 4px, transparent 4px 7px);
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mseg-fill {
+    transition: none;
+  }
+}
+
+.mplan-pct {
+  flex-shrink: 0;
+  min-width: 32px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow rows: shorter pill text, smaller nodes; very narrow: no percentage. */
+@container (max-width: 340px) {
+  .mplan {
+    --mnode-size: 18px;
+    gap: 6px;
+  }
+  .mplan-pill-word {
+    display: none;
+  }
+  .mstep {
+    --mstep-gap: 3px;
+  }
+}
+@container (max-width: 230px) {
+  .mplan-pct {
+    display: none;
+  }
+}
+
+/* ---- Step hint: what the agent is on inside the current milestone (stepHint.ts) ----
+   A small line under the current node, from the agent's own task list: its words, then the
+   tasks done of all with a thin tick that only repeats the numbers. Quiet on purpose: it
+   never moves a milestone, and it is not shown while the agent waits on you. */
+.mstep {
+  position: relative;
+}
+.mplan.has-hint {
+  padding-bottom: 17px;
+}
+.mhint {
+  position: absolute;
+  top: calc(50% + var(--mnode-size) / 2 + 4px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 60cqw;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mhint.right {
+  left: auto;
+  right: 0;
+  flex-direction: row-reverse;
+}
+.mhint-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mhint-count {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.mhint-tick {
+  width: 22px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mplan-groove);
+  box-shadow: inset 0 0 0 1px var(--mplan-edge);
+}
+.mhint-tick > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mplan-fill-a);
+  transition: width var(--t-slow, 320ms) var(--ease, ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mhint-tick > span {
+    transition: none;
+  }
+}
+@container (max-width: 230px) {
+  .mhint-text {
+    display: none;
+  }
+}
+
+/* ---- One node ---- */
+
+.mnode {
+  --mc: #a1a1aa;
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  width: var(--mnode-size);
+  height: var(--mnode-size);
+  color: var(--mc);
+}
+/* The step-type colours: one token per type, shared by the plan bars and the Workflows tab (workflows.css). */
+:root {
+  --step-research: #a78bfa;
+  --step-plan: #38bdf8;
+  --step-build: #fbbf24;
+  --step-test: #4ade80;
+  --step-review: #2dd4bf;
+  --step-fix: #fb923c;
+  --step-release: #f472b6;
+  --step-other: #b4b4bc;
+}
+:root[data-theme='light'] {
+  --step-research: #6d28d9;
+  --step-plan: #0369a1;
+  --step-build: #a16207;
+  --step-test: #15803d;
+  --step-review: #0f766e;
+  --step-fix: #c2410c;
+  --step-release: #be185d;
+  --step-other: #52525b;
+}
+.mnode.t-research { --mc: var(--step-research); }
+.mnode.t-plan { --mc: var(--step-plan); }
+.mnode.t-build { --mc: var(--step-build); }
+.mnode.t-test { --mc: var(--step-test); }
+.mnode.t-review { --mc: var(--step-review); }
+.mnode.t-fix { --mc: var(--step-fix); }
+.mnode.t-release { --mc: var(--step-release); }
+.mnode.t-other { --mc: var(--step-other); }
+.mnode.k-blocked,
+:root[data-theme='light'] .mnode.k-blocked { --mc: var(--mplan-blocked); }
+
+.mnode svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mnode-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.mnode-fill {
+  fill: currentColor;
+}
+.mnode-dot {
+  fill: currentColor;
+}
+/* On a filled shape the lens dot is cut out, so research still reads as research. */
+.mnode.k-done .mnode-dot,
+.mnode.k-waiting .mnode-dot {
+  fill: var(--mplan-track);
+}
+.mnode.k-todo svg {
+  opacity: 0.78;
+}
+.mnode.k-stopped .mnode-line,
+.mnode.k-skipped .mnode-line {
+  stroke-dasharray: 2.2 2;
+}
+.mnode.k-stopped svg,
+.mnode.k-skipped svg {
+  opacity: 0.6;
+}
+.mnode-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.mnode.k-stopped .mnode-mark {
+  stroke: var(--muted);
+}
+
+/* "You are here": a thin ring (still, so an idle bar costs nothing). */
+.mnode-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+.mnode.k-waiting .mnode-ring {
+  stroke-dasharray: 3 2.4;
+  opacity: 0.85;
+}
+
+/* The plain label on hover (FloatTip.tsx): in a layer of its own on document.body, fixed, above everything. */
+.ftip {
+  position: fixed;
+  z-index: 100000;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px var(--c-0-0-0-450);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast, 120ms) var(--ease, ease);
+}
+.ftip.on {
+  opacity: 1;
+}
+
+/* ---- Handover marker: a fresh worker took over here (MilestoneBar.tsx, src/shared/handoverMark.ts) ----
+   A handshake (an amber outline) in a gap cut in the connector (MilestoneBar.tsx connectorGap), at the progress the job had
+   reached. --at is 0 to 1 along the connector; the marker is kept wholly inside it. */
+.mplan-line {
+  --mhand-size: 22px;
+  /* half the gap cut in the connector under a marker */
+  --mhand-gap: calc(var(--mhand-size) / 2 + 1px);
+}
+.mhand {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--mhand-size) / 2 + var(--at, 0) * (100% - var(--mhand-size)));
+  z-index: 3;
+  display: flex;
+  width: var(--mhand-size);
+  height: var(--mhand-size);
+  transform: translate(-50%, -50%);
+  color: var(--amber);
+  cursor: help;
+}
+.mhand svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Handing over: the fresh worker hasn't started yet (faded, gently pulsing). */
+.mhand.pending {
+  opacity: 0.55;
+  animation: mhand-pending 2.4s ease-in-out infinite;
+}
+@keyframes mhand-pending {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mhand.pending {
+    animation: none;
+  }
+}
+.mhand-hands {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+/* QQloop review submission: a magnifier with a tick, in the accent colour; a partial review is dimmer and dashed. */
+.mhand.mreview {
+  color: var(--accent);
+}
+.mhand.mreview.partial {
+  opacity: 0.6;
+}
+.mhand.mreview.partial .mhand-hands {
+  stroke-dasharray: 3 2.4;
+}
+@container (max-width: 340px) {
+  .mplan-line {
+    --mhand-size: 18px;
+    --mhand-gap: 10px;
+  }
+}
+
+/* A row with a timeline: the timeline takes all the room the row's right-hand controls
+   leave (the text column is already flexible). In a panel too narrow to leave it at
+   least 340px, the controls drop to a line of their own, so the timeline always gets
+   the row's full width instead of being squeezed to nothing. */
+.thread.has-plan {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.thread.has-plan > .thread-main {
+  flex: 1 1 340px;
+}
+
+/* The orchestrator's own plan, at the top of Working. */
+.thread.orchestrator-plan {
+  cursor: default;
+}

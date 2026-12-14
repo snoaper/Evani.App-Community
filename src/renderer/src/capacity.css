@@ -1,0 +1,696 @@
+/* The sidebar's AI Capacity line and the AI Usage & Capacity dashboard it opens (components/Capacity.tsx).
+   Evani's own tokens and themes (Dark, Light, Sticker). Every part lays itself out by its own width
+   (container queries), never the window's. Bars: one style; the words are always beside the colour. */
+
+.capacity-panel,
+.cap-dash {
+  --cap-accent: #a58bff;
+  --cap-accent-soft: rgba(165, 139, 255, 0.14);
+  --cap-card: var(--bg-raised);
+  --cap-card-border: var(--border-strong, var(--border));
+  --cap-track: rgba(127, 127, 127, 0.22);
+  --cap-good: var(--green);
+  --cap-warn: var(--amber, #d9b45a);
+  --cap-crit: #e8822a;
+  --cap-bad: var(--red, #e02e2a);
+  --cap-radius: 10px;
+}
+:root[data-theme='light'] .capacity-panel,
+:root[data-theme='light'] .cap-dash {
+  --cap-accent: #5b3fd0;
+  --cap-accent-soft: rgba(91, 63, 208, 0.09);
+  --cap-card: #fffdf8;
+  --cap-track: rgba(0, 0, 0, 0.09);
+  --cap-warn: #c08a12;
+  --cap-crit: #d2691e;
+}
+:root[data-skin='sticker'] .capacity-panel,
+:root[data-skin='sticker'] .cap-dash {
+  --cap-accent: var(--stk-violet-ink);
+  --cap-accent-soft: var(--stk-lavender);
+  --cap-card: var(--stk-card);
+  --cap-card-border: var(--stk-ink);
+  --cap-track: rgba(17, 17, 17, 0.12);
+  --cap-good: #1f9d4c;
+  --cap-warn: #c98a00;
+  --cap-radius: 12px;
+}
+
+/* ---- The sidebar line ---- */
+
+.capacity-panel {
+  container: cap-panel / inline-size;
+  gap: 8px;
+}
+.cap-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cap-panel-head .usage-toggle {
+  flex: 1;
+}
+/* The small expand icon at the end of the line: it opens the same window as the line itself. */
+.cap-dash-btn {
+  flex: none;
+  width: 26px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cap-dash-btn:hover,
+.cap-dash-btn:focus-visible {
+  color: var(--cap-accent);
+  border-color: var(--cap-card-border);
+  background: var(--cap-accent-soft);
+}
+.cap-folded {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.cap-folded-count {
+  font-size: 12px;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+.cap-chip {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.cap-chip.tone-good { color: var(--cap-good); }
+.cap-chip.tone-warn { color: var(--cap-warn); }
+.cap-chip.tone-bad { color: var(--cap-bad); }
+.cap-chip.tone-muted { color: var(--muted); border-style: dashed; }
+.cap-chip.in-use { background: var(--cap-accent-soft); color: var(--cap-accent); }
+@container cap-panel (max-width: 230px) {
+  .cap-chip { display: none; }
+}
+.cap-reading {
+  font-size: 12px;
+}
+
+/* ---- Overview: the dashboard's tiles ---- */
+
+.cap-dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.cap-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--cap-card);
+  border: 1px solid var(--cap-card-border);
+  border-radius: var(--cap-radius);
+}
+.cap-tile-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--cap-accent);
+  background: var(--cap-accent-soft);
+}
+.cap-tile.good .cap-tile-icon { color: var(--cap-good); background: color-mix(in srgb, var(--cap-good) 15%, transparent); }
+.cap-tile.warn .cap-tile-icon { color: var(--cap-warn); background: color-mix(in srgb, var(--cap-warn) 15%, transparent); }
+.cap-tile.bad .cap-tile-icon { color: var(--cap-bad); background: color-mix(in srgb, var(--cap-bad) 15%, transparent); }
+.cap-tile-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cap-tile-big {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.cap-tile-small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+:root[data-skin='sticker'] .cap-tile,
+:root[data-skin='sticker'] .cap-card,
+:root[data-skin='sticker'] .cap-side-card {
+  box-shadow: var(--stk-shadow-sm);
+}
+
+/* ---- Provider sections ---- */
+
+.cap-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cap-provider-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cap-provider-head.static { cursor: default; }
+.cap-provider-icon {
+  flex: none;
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+}
+.cap-provider-icon.p-claude { color: var(--c-d97757); }
+.cap-provider-icon.p-openai { color: var(--text); }
+.cap-provider-icon.p-cloud { color: var(--cap-accent); }
+.cap-provider-icon.p-google { color: var(--c-4285f4); font-weight: 700; }
+.cap-provider-name {
+  flex: none;
+  font-weight: 700;
+  font-size: 15px;
+}
+.cap-provider-line {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.cap-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.cap-chevron.open { transform: rotate(90deg); }
+.cap-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+/* ---- One account ---- */
+
+.cap-card {
+  container: cap-card / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--cap-card);
+  border: 1px solid var(--cap-card-border);
+  border-radius: var(--cap-radius);
+}
+.cap-card.in-use {
+  border-color: var(--cap-accent);
+  box-shadow: 0 0 0 1px var(--cap-accent) inset;
+}
+:root[data-skin='sticker'] .cap-card.in-use {
+  box-shadow: var(--stk-shadow-sm), 0 0 0 2px var(--cap-accent) inset;
+}
+.cap-card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cap-num {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--cap-card-border);
+  color: var(--muted);
+}
+.cap-name {
+  flex: 1 1 auto;
+  min-width: min(45%, 9em);
+  font-weight: 700;
+  font-size: 14px;
+}
+.cap-plan {
+  flex: 0 1 auto;
+  min-width: 2.5em;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--cap-accent);
+  background: var(--cap-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--cap-accent) 40%, transparent);
+}
+.cap-plan.unknown {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--cap-card-border);
+}
+.cap-card-tools {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.cap-icon-btn {
+  width: 24px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+.cap-icon-btn:hover,
+.cap-icon-btn:focus-visible {
+  color: var(--cap-accent);
+  border-color: var(--cap-card-border);
+}
+.cap-menu {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  max-width: min(320px, 90vw);
+  padding: 4px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--cap-card-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px var(--c-0-0-0-250);
+}
+.cap-menu > button {
+  text-align: left;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cap-menu > button:hover { background: var(--bg-hover); }
+.cap-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  font-size: 12.5px;
+}
+.cap-confirm label { display: flex; gap: 6px; align-items: flex-start; color: var(--muted); }
+.cap-confirm-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.cap-confirm-row button {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cap-card-border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cap-confirm-row button.danger { border-color: var(--cap-bad); color: var(--cap-bad); }
+.cap-card-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cap-status,
+.cap-inuse {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.cap-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  font-size: 0;
+}
+.cap-status.tone-good { color: var(--cap-good); background: color-mix(in srgb, var(--cap-good) 13%, transparent); }
+.cap-status.tone-warn { color: var(--cap-warn); background: color-mix(in srgb, var(--cap-warn) 15%, transparent); }
+.cap-status.tone-bad { color: var(--cap-bad); background: color-mix(in srgb, var(--cap-bad) 13%, transparent); }
+.cap-status.tone-bad .cap-dot {
+  width: 13px;
+  height: 13px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--c-ffffff);
+  background: var(--cap-bad);
+}
+.cap-status.tone-muted { color: var(--muted); border-color: var(--cap-card-border); border-style: dashed; }
+.cap-status.tone-muted .cap-dot { background: transparent; border: 1.5px solid currentColor; }
+:root[data-theme='light'] .cap-status.tone-warn { color: #8a5a00; }
+.cap-inuse { color: var(--cap-accent); background: var(--cap-accent-soft); }
+.cap-card-line {
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cap-card-line.warn { color: var(--cap-warn); }
+/* Unused one-off limit resets: one short line under the bars; a long one shortens with "…" (its tooltip has it all). */
+.cap-unused-resets {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-weight: 600;
+}
+.cap-unused-resets.muted { font-weight: 400; }
+.cap-card .signin-card { margin: 0; }
+
+/* ---- One limit ---- */
+
+.cap-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cap-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label used'
+    'bar bar'
+    'reset reset'
+    'alert alert';
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.cap-limit-label { grid-area: label; color: var(--text); font-weight: 500; }
+.cap-limit-reset { grid-area: reset; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cap-limit-used { grid-area: used; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-align: right; }
+.cap-limit-alert {
+  grid-area: alert;
+  justify-self: start;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.cap-bar {
+  grid-area: bar;
+  position: relative;
+  height: 8px;
+  min-width: 40px;
+  border-radius: 999px;
+  background: var(--cap-track);
+  overflow: hidden;
+}
+.cap-bar.none {
+  background: repeating-linear-gradient(135deg, var(--cap-track) 0 4px, transparent 4px 8px);
+  outline: 1px dashed var(--cap-card-border);
+  outline-offset: -1px;
+}
+.cap-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cap-good);
+}
+.lvl-warning .cap-fill { background: var(--cap-warn); }
+.lvl-critical .cap-fill { background: var(--cap-crit); }
+.lvl-exhausted .cap-fill { background: var(--cap-bad); }
+.lvl-unknown .cap-fill { background: var(--muted); }
+.lvl-critical .cap-limit-alert { color: var(--cap-crit); background: color-mix(in srgb, var(--cap-crit) 14%, transparent); }
+.lvl-exhausted .cap-limit-alert { color: var(--cap-bad); background: color-mix(in srgb, var(--cap-bad) 13%, transparent); }
+.lvl-exhausted .cap-limit-used { color: var(--cap-bad); }
+.cap-limit.stale .cap-fill { opacity: 0.55; }
+.cap-limit.stale .cap-limit-used::before { content: 'last known '; font-weight: 400; color: var(--muted); }
+.cap-limit[data-status='reset-passed'] .cap-limit-reset,
+.cap-limit[data-status='unknown'] .cap-limit-used { font-style: italic; }
+/* A middling card: label and reset on top, the bar and its figure below. */
+@container cap-card (min-width: 300px) {
+  .cap-limit {
+    grid-template-areas:
+      'label reset'
+      'bar used'
+      'alert alert';
+  }
+}
+/* A wider card: one line per limit (label | bar | used | reset). */
+@container cap-card (min-width: 400px) {
+  .cap-limit {
+    grid-template-columns: minmax(90px, 120px) minmax(60px, 1fr) auto minmax(110px, auto);
+    grid-template-areas:
+      'label bar used reset'
+      '. alert alert alert';
+  }
+  .cap-limit-reset { text-align: right; }
+}
+
+/* ---- Dashboard ---- */
+
+.cap-backdrop { z-index: 30; }
+.modal.cap-modal {
+  width: min(1680px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 0;
+  gap: 0;
+}
+:root[data-skin='sticker'] .modal.cap-modal { background: var(--stk-paper); }
+.cap-dash {
+  container: cap-dash / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px 24px;
+  min-width: 0;
+}
+.cap-dash-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cap-dash-title { flex: 1; min-width: 0; }
+.cap-dash-title h2 { margin: 0; font-size: 26px; font-weight: 800; }
+.cap-dash-title p { margin: 2px 0 0; font-size: 14px; }
+.cap-dash-tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.cap-dash-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.cap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.cap-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--cap-card-border);
+  background: var(--cap-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cap-pill.on {
+  background: var(--cap-accent);
+  border-color: var(--cap-accent);
+  color: var(--c-ffffff);
+}
+.cap-dash-updated { font-size: 12.5px; white-space: nowrap; }
+.cap-refresh {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--cap-card-border);
+  background: var(--cap-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cap-refresh:disabled { opacity: 0.6; cursor: default; }
+.cap-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container cap-dash (min-width: 980px) {
+  .cap-dash-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); }
+}
+@container cap-dash (min-width: 2000px) {
+  .cap-dash-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+@container cap-dash (max-width: 560px) {
+  .cap-dash { padding: 14px 12px 16px; }
+  .cap-dash-title h2 { font-size: 21px; }
+}
+.cap-dash-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.cap-dash .cap-provider {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--cap-card-border);
+  border-radius: calc(var(--cap-radius) + 4px);
+  background: color-mix(in srgb, var(--cap-card) 55%, transparent);
+}
+.cap-cloud-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--cap-card);
+  border: 1px solid var(--cap-card-border);
+  border-radius: var(--cap-radius);
+  font-size: 13px;
+}
+.cap-cloud-body .usage-cloud .usage-top { font-size: 14px; }
+.cap-cloud-body .cap-reading { font-size: 12.5px; white-space: normal; }
+/* The All accounts box: today's AI reading estimate across every account, apart from Evani Cloud's credits
+   (CacheLine.tsx). The same card look as Evani Cloud's body; rows shorten with "…" and keep their figures whole. */
+.cap-provider-icon.p-allacc { color: var(--muted); font-weight: 700; }
+.cap-allacc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--cap-card);
+  border: 1px solid var(--cap-card-border);
+  border-radius: var(--cap-radius);
+  font-size: 13px;
+  min-width: 0;
+}
+.cap-allacc-body .cap-reading { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.cap-allacc-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cap-allacc-bundle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cap-allacc-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.cap-allacc-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.cap-allacc-account { padding-left: 14px; font-size: 12.5px; }
+.cap-allacc-account .cap-allacc-name { font-weight: 400; }
+.cap-allacc-cost { flex: none; max-width: 60%; text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap-allacc-explainer { margin: 0; font-size: 12px; line-height: 1.4; }
+.cap-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cap-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--cap-card);
+  border: 1px solid var(--cap-card-border);
+  border-radius: var(--cap-radius);
+  min-width: 0;
+  font-size: 13px;
+}
+.cap-side-card.soft { background: var(--cap-accent-soft); }
+.cap-side-card h3 { margin: 0 0 2px; font-size: 15px; }
+.cap-side-card p { margin: 0; }
+.cap-side-card .small { font-size: 12px; }
+.cap-resets,
+.cap-avail,
+.cap-reported {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cap-resets li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.cap-resets li:last-child { border-bottom: none; }
+.cap-reset-when { font-weight: 700; white-space: nowrap; }
+.cap-resets li.matters .cap-reset-when { color: var(--cap-crit); }
+.cap-link { align-self: flex-start; color: var(--cap-accent); font-size: 12.5px; }
+.cap-inuse-row { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+.cap-inuse-text { display: flex; flex-direction: column; min-width: 0; }
+.cap-avail li { display: flex; gap: 8px; align-items: flex-start; }
+.cap-avail li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.cap-avail .cap-dot { margin-top: 5px; width: 9px; height: 9px; }
+.cap-dot.tone-good { color: var(--cap-good); }
+.cap-dot.tone-warn { color: var(--cap-warn); }
+.cap-dot.tone-bad { color: var(--cap-bad); }
+.cap-dot.tone-muted { color: var(--muted); }
+.cap-reported li { overflow-wrap: anywhere; }
+.cap-empty {
+  padding: 12px;
+  border: 1px dashed var(--cap-card-border);
+  border-radius: var(--cap-radius);
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "id": "build-object-tms",
+  "title": "Build an object with the TMS skill",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Build a vehicle or prop part by part from its reference sheet with the TMS skill, checking each stage against the reference.",
+  "needs": [
+    {
+      "name": "object",
+      "required": true,
+      "kind": "text",
+      "about": "What to build, in a sentence."
+    },
+    {
+      "name": "project_folder",
+      "required": true,
+      "kind": "project",
+      "about": "The project the object goes into."
+    },
+    {
+      "name": "reference",
+      "required": false,
+      "kind": "file",
+      "about": "The accepted reference sheet or pictures, when there are some already."
+    },
+    {
+      "name": "art_style",
+      "required": false,
+      "kind": "text",
+      "about": "The look to match (a style name, a mood board or a few words)."
+    },
+    {
+      "name": "route",
+      "required": false,
+      "kind": "text",
+      "about": "Blender, only when the user’s own words name it; otherwise built in code for Evani.dev."
+    }
+  ],
+  "output": "The finished model in the project, a picture of each stage beside the reference, and a short review; or one plain line that TMS was not used.",
+  "start": "route",
+  "nodes": [
+    {
+      "id": "route",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Pick the route",
+        "says": "Read the TMS skill and pick how the object is built: in code for Evani.dev, or Blender when that was asked."
+      },
+      "payload": {
+        "instructions": "Load the evani-tms skill and follow its “Pick the route first” section: built in code for Evani.dev by default, Blender only when the route input (the user’s own words) names it. When art_style is given, set up the evani-look-match skill’s style sheet for it. Look in the Evani library first (evani_search) for a part or kit to reuse. The tick and the code-first route: TOOL-32.",
+        "refs": [
+          "evani-tms (skill)",
+          "evani-look-match (skill)",
+          "TOOL-07",
+          "WORK-07",
+          "TOOL-32"
+        ],
+        "constraints": [
+          "You MUST use the inputs this run was started with, because a certified workflow names no site, account or project of its own."
+        ]
+      }
+    },
+    {
+      "id": "sheet",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is there an accepted sheet?",
+        "says": "Is there an accepted reference sheet for this object?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, make one first"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when the reference input is an accepted TMS sheet (whole views plus the numbered parts panel). No otherwise: the sheet comes first, from its own workflow."
+      }
+    },
+    {
+      "id": "parts",
+      "kind": "step",
+      "type": "plan",
+      "front": {
+        "title": "Plan the parts",
+        "says": "List the parts to build, in order, from the sheet."
+      },
+      "payload": {
+        "instructions": "Follow the skill’s Stage 2 (the parts plan): number the parts as the sheet does, with their sizes and how they join, and the order to build them. Save the plan in the project_folder beside the object.",
+        "refs": [
+          "evani-tms (skill), Stage 2"
+        ],
+        "constraints": [
+          "You SHOULD build the biggest parts first, so the silhouette is right early."
+        ]
+      }
+    },
+    {
+      "id": "build",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Build it part by part",
+        "says": "Build one part at a time and look at each in the engine."
+      },
+      "payload": {
+        "instructions": "Follow the skill’s Stage 3: one part at a time, in the project_folder. Show the object in the Evani.dev tab with evani_dev_show_game and check it is up with evani_dev_tab_status (game_engine_status when the engine itself is in doubt). Take a picture of each finished part beside the sheet.",
+        "refs": [
+          "evani-tms (skill), Stage 3",
+          "TOOL-07",
+          "WORK-18"
+        ],
+        "constraints": [
+          "You SHOULD show each picture in your chat as you take it, with a one-line note, so the owner can follow the work."
+        ],
+        "troubleshooting": "If the Evani.dev tab doesn’t show the object, check game_engine_status, then rebuild the scene file and launch it again."
+      }
+    },
+    {
+      "id": "review",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Does it match the reference?",
+        "says": "Does the object match the sheet from every side?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "No, fix it"
+        }
+      ],
+      "payload": {
+        "instructions": "Follow the skill’s Stage 4 review loops (silhouette, quadrants and details, surface and form) and, with an art_style, the evani-look-match check. Yes when every view matches; no lists what to change."
+      }
+    },
+    {
+      "id": "fix",
+      "kind": "step",
+      "type": "fix",
+      "front": {
+        "title": "Fix what the review found",
+        "says": "Change the parts the review named, then look again."
+      },
+      "payload": {
+        "instructions": "Change only the parts the review named, one at a time, with a picture of each before and after. Then review again; after the third round, report what still differs rather than going on.",
+        "refs": [
+          "evani-tms (skill), Stage 4",
+          "WORK-03"
+        ],
+        "constraints": [
+          "You SHOULD change one thing per round, so each picture shows what it did."
+        ]
+      }
+    },
+    {
+      "id": "hand",
+      "kind": "step",
+      "type": "release",
+      "front": {
+        "title": "Hand it over",
+        "says": "Make the presentation sheet and leave the object ready in the project."
+      },
+      "payload": {
+        "instructions": "Follow the skill’s Stage 5: the presentation sheet, the object saved in the project_folder, and where it is used. When it is one more of a kind the project has, compare them side by side so it looks its own (TOOL-31).",
+        "refs": [
+          "evani-tms (skill), Stage 5",
+          "TOOL-31"
+        ],
+        "constraints": [
+          "You MUST say in your report where the object lives in the project, because the next helper starts from there."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Object built",
+        "says": "The object is built and matches its sheet."
+      },
+      "payload": {
+        "instructions": "Report the object, its stage pictures beside the reference and a short review. Next workflow when it should be shared: publish-to-library."
+      }
+    },
+    {
+      "id": "sheet-first",
+      "kind": "end",
+      "front": {
+        "title": "Sheet first",
+        "says": "There is no sheet yet: it is made first."
+      },
+      "payload": {
+        "instructions": "Report that the sheet comes first. Next workflows, in order: tms-reference-sheet then build-object-tms again with the accepted sheet as the reference input."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "route",
+      "to": "sheet"
+    },
+    {
+      "from": "sheet",
+      "to": "parts",
+      "outcome": "yes"
+    },
+    {
+      "from": "sheet",
+      "to": "sheet-first",
+      "outcome": "no"
+    },
+    {
+      "from": "parts",
+      "to": "build"
+    },
+    {
+      "from": "build",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "hand",
+      "outcome": "yes"
+    },
+    {
+      "from": "review",
+      "to": "fix",
+      "outcome": "no"
+    },
+    {
+      "from": "fix",
+      "to": "review"
+    },
+    {
+      "from": "hand",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

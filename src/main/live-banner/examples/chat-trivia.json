@@ -1,0 +1,271 @@
+{
+  "formatVersion": 1,
+  "id": "chat-trivia",
+  "name": "Chat trivia",
+  "description": "Trivia along the bottom: a question every 25 seconds, the first right answer in chat wins a point, the top three stay on show.",
+  "canvas": {
+    "width": 1920,
+    "height": 140,
+    "dock": "bottom"
+  },
+  "options": {
+    "accent": {
+      "type": "color",
+      "label": "Main colour",
+      "default": "#2f6bff"
+    },
+    "accent2": {
+      "type": "color",
+      "label": "Second colour",
+      "default": "#1638a8"
+    },
+    "highlight": {
+      "type": "color",
+      "label": "Highlight",
+      "default": "#ffd43b"
+    },
+    "question": {
+      "type": "text",
+      "label": "The question (the game sets it)",
+      "default": "Get ready for the first question…",
+      "max": 120
+    },
+    "status": {
+      "type": "text",
+      "label": "What’s happening (the game sets it)",
+      "default": "First right answer in chat wins a point!",
+      "max": 120
+    },
+    "leaders": {
+      "type": "text",
+      "label": "The top three (the game sets it)",
+      "default": "No points yet",
+      "max": 120
+    },
+    "timer": {
+      "type": "number",
+      "label": "Time left (the game sets it)",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "layers": [
+    {
+      "type": "shape",
+      "id": "bar",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 140,
+      "fill": {
+        "type": "linear",
+        "angle": 0,
+        "stops": [
+          [
+            0,
+            "{{accent}}"
+          ],
+          [
+            1,
+            "{{accent2}}"
+          ]
+        ]
+      },
+      "animate": {
+        "in": {
+          "preset": "slideUp",
+          "duration": 0.5
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "edge",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 5,
+      "fill": "#ffffff59"
+    },
+    {
+      "type": "logo",
+      "id": "logo",
+      "x": 36,
+      "y": 35,
+      "h": 70,
+      "variant": "white",
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "id": "divider",
+      "shape": "rect",
+      "x": 296,
+      "y": 34,
+      "w": 4,
+      "h": 72,
+      "fill": "#ffffff66"
+    },
+    {
+      "type": "text",
+      "id": "question",
+      "text": "{{question}}",
+      "x": 320,
+      "y": 10,
+      "w": 880,
+      "h": 74,
+      "size": 34,
+      "font": "display",
+      "color": "#ffffff",
+      "maxLines": 2,
+      "valign": "middle",
+      "fit": "shrink",
+      "animate": {
+        "in": {
+          "preset": "slideRight",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "type": "shape",
+      "shape": "roundRect",
+      "x": 320,
+      "y": 98,
+      "w": 880,
+      "h": 20,
+      "radius": 10,
+      "fill": "#ffffff40"
+    },
+    {
+      "type": "shape",
+      "id": "timerFill",
+      "shape": "roundRect",
+      "x": 320,
+      "y": 98,
+      "w": 880,
+      "h": 20,
+      "radius": 10,
+      "fill": "{{highlight}}",
+      "meter": "{{timer}}"
+    },
+    {
+      "type": "group",
+      "id": "statusCard",
+      "x": 1224,
+      "y": 12,
+      "w": 346,
+      "h": 116,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.35
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 0,
+          "y": 0,
+          "w": 346,
+          "h": 116,
+          "radius": 18,
+          "fill": "#ffffff"
+        },
+        {
+          "type": "text",
+          "text": "{{status}}",
+          "x": 16,
+          "y": 8,
+          "w": 314,
+          "h": 100,
+          "size": 26,
+          "weight": 800,
+          "color": "#111111",
+          "maxLines": 3,
+          "valign": "middle",
+          "fit": "shrink"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "leadersCard",
+      "x": 1588,
+      "y": 12,
+      "w": 318,
+      "h": 116,
+      "animate": {
+        "in": {
+          "preset": "pop",
+          "delay": 0.45
+        }
+      },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "roundRect",
+          "x": 0,
+          "y": 0,
+          "w": 318,
+          "h": 116,
+          "radius": 18,
+          "fill": "{{highlight}}"
+        },
+        {
+          "type": "text",
+          "text": "Top players",
+          "x": 16,
+          "y": 8,
+          "w": 286,
+          "h": 28,
+          "size": 22,
+          "weight": 800,
+          "color": "#2a2145"
+        },
+        {
+          "type": "text",
+          "text": "{{leaders}}",
+          "x": 16,
+          "y": 38,
+          "w": 286,
+          "h": 70,
+          "size": 22,
+          "weight": 700,
+          "color": "#111111",
+          "maxLines": 3,
+          "fit": "shrink"
+        }
+      ]
+    }
+  ],
+  "interactive": {
+    "script": "// Trivia: a question every 25 seconds; the first right answer in chat wins a point. One answer per\n// viewer per question. A moderator types !next to skip. The top three are kept between streams.\nconst QUESTIONS = [\n  ['What is the capital of France?', ['paris']],\n  ['How many legs does a spider have?', ['8', 'eight']],\n  ['Which planet is known as the red planet?', ['mars']],\n  ['What colour do you get mixing blue and yellow?', ['green']],\n  ['How many minutes are in an hour?', ['60', 'sixty']],\n  ['What is the largest ocean on Earth?', ['pacific', 'the pacific']],\n  ['Which animal is known as the king of the jungle?', ['lion', 'a lion', 'the lion']],\n  ['What is frozen water called?', ['ice']]\n]\nconst SECONDS = 25\nconst cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)\n\nlet scores = {} // userId -> { name, points }\nlet order = []\nlet current = -1\nlet startedAt = 0\nlet open = false\nlet winning = null // { id, userId } of the answer that won this question\nlet tick = null\nlet gap = null\n\nfunction leaders() {\n  const best = Object.values(scores)\n    .sort((a, b) => b.points - a.points)\n    .slice(0, 3)\n  return best.length ? best.map((s, i) => `${i + 1}. ${s.name} ${s.points}`).join('   ') : 'No points yet'\n}\n\nfunction save() {\n  evani.store.set('scores', scores)\n}\n\nfunction ask() {\n  if (gap) clearTimeout(gap)\n  gap = null\n  if (!order.length) order = QUESTIONS.map((_, i) => i).sort(() => Math.random() - 0.5)\n  current = order.pop()\n  startedAt = Date.now()\n  open = true\n  winning = null\n  evani.newRound()\n  evani.set({ question: QUESTIONS[current][0], status: 'First right answer in chat wins a point!', timer: 1, leaders: leaders() })\n}\n\nfunction close(words) {\n  open = false\n  evani.set({ status: words, timer: 0, leaders: leaders() })\n  gap = setTimeout(ask, 6000)\n}\n\naddEventListener('onWidgetLoad', (e) => {\n  scores = e.detail.store.scores || {}\n  ask()\n  tick = setInterval(() => {\n    if (!open) return\n    const left = SECONDS - (Date.now() - startedAt) / 1000\n    if (left <= 0) close(`Time’s up! It was: ${cap(QUESTIONS[current][1][0])}`)\n    else evani.set('timer', left / SECONDS)\n  }, 250)\n})\n\naddEventListener('onEventReceived', (e) => {\n  const { listener, event } = e.detail\n  if (listener === 'ban') {\n    delete scores[event.userId]\n    save()\n    evani.set('leaders', leaders())\n    return\n  }\n  if (listener === 'delete') {\n    // a winning answer that was removed takes its point back\n    if (winning && winning.id === event.targetId && scores[winning.userId]) {\n      scores[winning.userId].points--\n      if (scores[winning.userId].points <= 0) delete scores[winning.userId]\n      save()\n      evani.set('leaders', leaders())\n    }\n    return\n  }\n  if (event.command === 'next') {\n    ask()\n    return\n  }\n  if (!open || (listener !== 'chat' && listener !== 'superchat') || !event.entry) return\n  const answer = event.text.trim().toLowerCase().replace(/[.!?]+$/, '')\n  if (!QUESTIONS[current][1].includes(answer)) return\n  const s = scores[event.userId] || { name: event.name, points: 0 }\n  s.name = event.name\n  s.points++\n  scores[event.userId] = s\n  winning = { id: event.id, userId: event.userId }\n  save()\n  evani.say(`${event.name} got it: ${cap(QUESTIONS[current][1][0])}!`)\n  close(`${event.name} got it: ${cap(QUESTIONS[current][1][0])}!`)\n})",
+    "drives": [
+      "question",
+      "status",
+      "leaders",
+      "timer"
+    ],
+    "chat": {
+      "entry": "any",
+      "oncePerRound": true,
+      "cooldownSeconds": 1,
+      "modCommands": [
+        "next"
+      ],
+      "maxChars": 80
+    },
+    "say": true,
+    "note": "A question every 25 seconds; the first right answer in chat wins a point; one answer each per question. Moderators: !next skips."
+  }
+}

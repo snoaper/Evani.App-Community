@@ -1,0 +1,20 @@
+.cloud-models-control { position: relative; }
+.cloud-models-panel { position: fixed; top: 64px; right: 16px; z-index: 80; box-sizing: border-box; width: min(520px, calc(100vw - 32px)); max-height: min(78vh, 720px); overflow: auto; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-panel, var(--bg)); color: var(--text); box-shadow: 0 12px 36px #0002; }
+.cloud-models-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.cloud-models-heading p { margin: 4px 0 0; }
+.cloud-models-group { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 14px; }
+.cloud-models-group h3 { margin: 0 0 4px; font-size: 14px; }
+.cloud-models-group > p { margin: 0 0 10px; }
+.cloud-models-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; }
+.cloud-models-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cloud-models-panel .model-mode-buttons { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.cloud-models-panel .model-mode-buttons button { border: 0; border-radius: 0; padding: 4px 9px; font-size: 12px; }
+.cloud-models-panel .model-mode-buttons button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.cloud-models-panel .effort-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cloud-models-panel .effort-chip { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; background: transparent; color: var(--muted); }
+.cloud-models-panel .effort-chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.cloud-models-panel .effort-chip.off { text-decoration: line-through; }
+.cloud-models-row input { margin-top: 3px; flex-shrink: 0; }
+.cloud-models-row > span { min-width: 0; }
+.cloud-models-row small { display: block; margin-top: 3px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .cloud-models-panel { position: fixed; top: 68px; right: 16px; } }

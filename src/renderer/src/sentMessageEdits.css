@@ -1,0 +1,15 @@
+.bubble-edit-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+.bubble-edit { font-size: 11px; padding: 2px 5px; color: inherit; opacity: .8; border-radius: 4px; }
+.bubble-edit:hover, .bubble-edit:focus-visible { opacity: 1; background: #ffffff18; }
+.bubble-edit:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sent-edit-history { margin-top: 5px; font-size: 11px; opacity: .85; }
+.sent-edit-history pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sent-editor { margin-bottom: 8px; }
+.sent-edit-heading { font-size: 12px; margin-bottom: 6px; }
+.sent-editor textarea { width: 100%; min-height: 80px; max-height: 240px; resize: vertical; background: transparent; color: inherit; border: 0; font: inherit; }
+.sent-edit-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.sent-edit-actions label { display: flex; gap: 4px; align-items: center; min-width: 0; max-width: 100%; }
+.sent-edit-actions select { min-width: 0; max-width: 100%; }
+/* The three actions stay together, on the right; in a part 420-700 px wide the group drops under the Agent choice, and a label too long for the line shortens with "…" (its title says the rest). */
+.sent-edit-buttons { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; min-width: 0; max-width: 100%; }
+.sent-edit-actions button { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

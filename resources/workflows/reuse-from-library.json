@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "id": "reuse-from-library",
+  "title": "Find and reuse from the Evani library",
+  "version": 1,
+  "origin": "certified",
+  "visibility": "shown",
+  "summary": "Look in the Evani library before building something, and bring a good match into the project.",
+  "needs": [
+    {
+      "name": "need",
+      "required": true,
+      "kind": "text",
+      "about": "What is needed, in plain words."
+    },
+    {
+      "name": "project_folder",
+      "required": true,
+      "kind": "project",
+      "about": "The project it goes into."
+    }
+  ],
+  "output": "What was found (or that nothing fits), and the item in the project.",
+  "start": "search",
+  "nodes": [
+    {
+      "id": "search",
+      "kind": "step",
+      "type": "research",
+      "front": {
+        "title": "Search the library",
+        "says": "Search the Evani library and the owner’s own items for what is needed."
+      },
+      "payload": {
+        "instructions": "Check evani_status (signed in), then search with evani_search for the need, list assets with evani_list_assets, and look at the owner’s own with evani_my_items. Keep the three best with what each does and its licence.",
+        "refs": [
+          "TOOL-06",
+          "WORK-07"
+        ],
+        "constraints": [
+          "You MUST say what you found, even when nothing fits, because the owner wants reuse before rebuilding."
+        ],
+        "troubleshooting": "If the library can’t be reached, say so and carry on as if nothing fits, so the work isn’t held up."
+      }
+    },
+    {
+      "id": "fit",
+      "kind": "decision",
+      "type": "review",
+      "front": {
+        "title": "Is there a good match?",
+        "says": "Does one of them do what is needed?"
+      },
+      "outcomes": [
+        {
+          "key": "yes",
+          "label": "Yes"
+        },
+        {
+          "key": "no",
+          "label": "Nothing fits"
+        }
+      ],
+      "payload": {
+        "instructions": "Yes when an item does the need with little change; no otherwise."
+      }
+    },
+    {
+      "id": "bring",
+      "kind": "step",
+      "type": "build",
+      "front": {
+        "title": "Bring it in",
+        "says": "Put the item into the project, as it is or as a copy to change."
+      },
+      "payload": {
+        "instructions": "Use evani_download to put it into the project_folder as it is, or evani_fork to make a copy to change. It goes under the project’s evani folder. Check it runs there.",
+        "refs": [
+          "TOOL-06"
+        ],
+        "constraints": [
+          "You SHOULD keep the item’s credit and licence with it, so its maker is named."
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "front": {
+        "title": "Brought in",
+        "says": "The item is in the project."
+      },
+      "payload": {
+        "instructions": "Report what was found, what was brought in and where it is."
+      }
+    },
+    {
+      "id": "none",
+      "kind": "end",
+      "front": {
+        "title": "Nothing fits",
+        "says": "Nothing in the library fits."
+      },
+      "payload": {
+        "instructions": "Report what was searched and why nothing fits. Next workflow once something reusable is built: publish-to-library."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "search",
+      "to": "fit"
+    },
+    {
+      "from": "fit",
+      "to": "bring",
+      "outcome": "yes"
+    },
+    {
+      "from": "fit",
+      "to": "none",
+      "outcome": "no"
+    },
+    {
+      "from": "bring",
+      "to": "done"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "why": "First version, from the list of certified workflows the owner confirmed on 2026-11-15."
+    }
+  ]
+}

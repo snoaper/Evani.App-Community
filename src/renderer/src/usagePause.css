@@ -1,0 +1,56 @@
+/* Work paused near an account's plan limit (components/UsagePauseBanner.tsx):
+   an amber card at the bottom of the sidebar, or one folded line. */
+
+.usage-pauses {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.usage-pause {
+  border: 1px solid var(--c-217-180-90-450);
+  background: var(--c-217-180-90-080);
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.usage-pause.resuming {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.usage-pause-text {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.usage-pause-text .pause-spinner {
+  margin-top: 1px;
+}
+
+.usage-pause-saved {
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.usage-pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+
+.usage-pause-actions .text-button {
+  font-size: 12px;
+}
+
+.usage-pause-folded {
+  color: var(--amber);
+  font-size: 12px;
+  text-align: left;
+  max-width: 100%;
+}
