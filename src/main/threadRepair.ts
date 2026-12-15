@@ -845,7 +845,7 @@ async function restart(projectId: string, id: string, kind: RestartKind, step?: 
     }
     else if (m.waitingFor === 'retry' || m.deliveryError) {
       // Taken back, so it can't arrive late on top of the next rung.
-      queue.removeThreadMessage(projectId, m.id)
+      await queue.removeThreadMessage(projectId, m.id)
       delivery = { state: 'failed', error: m.deliveryError || 'it could not be delivered', withdrawn: true }
     } else if (m.waitingFor === 'step' || m.waitingFor === 'finish') delivery = { state: 'queued', waitingFor: m.waitingFor }
     else {

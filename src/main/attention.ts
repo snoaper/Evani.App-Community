@@ -113,7 +113,7 @@ const of = (source: AskRequest['source'], projectId: string) => (r: AskRequest) 
 
 async function toOrchestrator(projectId: string, text: string, images: ImageAttachment[] = []): Promise<void> {
   if (!chat.chatStatus(projectId).open) await chat.openChat(findProject(projectId))
-  queue.send(projectId, text, images, 'steer', { as: { auto: true } })
+  await queue.submit(projectId, text, images, 'steer', { as: { auto: true } })
 }
 
 // ---- Permission prompts ----

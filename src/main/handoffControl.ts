@@ -39,7 +39,7 @@ const controller = createHandoffController({
   deliver: async (projectId: string, text: string, images: ImageAttachment[]) => {
     await openChat(projectId)
     // 'queue': sent now if it's free, otherwise it waits for the current turn (or for it to start).
-    const view = queue.send(projectId, text, images, 'queue')
+    const view = await queue.submit(projectId, text, images, 'queue')
     return { queued: view.chat.some((m) => m.text === text) }
   },
   draft: async (projectId: string, text: string, images: ImageAttachment[]) => {

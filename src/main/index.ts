@@ -52,7 +52,7 @@ import { randomUUID } from 'node:crypto'
 import type { ChangeGroupSummary, ChatEffort, Effort, GitFile, ImageAttachment, McpAddInput, McpServer, PermissionChoice, PermissionModeName, Settings } from '../shared/types'
 import { claudeProgram, fixPathOnMac } from './claude'
 import { cliSetting } from './cliOnly'
-import { findProject, flushState, getState, setProjectGoal, switchProject, updateState } from './store'
+import { findProject, flushMessageQueues, flushState, getState, setProjectGoal, switchProject, updateState } from './store'
 import { cleanSwitchTiming } from '../shared/projectSwitch'
 import * as chat from './chat'
 import { noteChatReadiness } from './runModel'
@@ -914,7 +914,7 @@ handle('chat:open', (id: string) => { releaseBareCloudChats(String(id)); return 
 const chatCommands = createChatCommands(chat, (id, text, images) => {
   releaseBareCloudChats(id)
   quickChats.nameChatFrom(id, text)
-  return promptEngineer.sendDirectHumanMessage(id, text, images)
+  return promptEngineer.sendDirectHumanMessage(id, text, images).then(promptEngineer.desktopOutcome)
 })
 for (const [channel, command] of Object.entries(chatCommands)) handle(channel, command)
 handle('chat:interrupt', (id: string) => chat.interrupt(id))
@@ -2007,6 +2007,7 @@ app.on('before-quit', () => {
   emeshServiceOnQuit() // and an E.Mesh Evani.App started from its tab; one the owner started himself keeps running (emeshService.ts)
   // Last: the settings saved in the background (store.ts) are written now and waited for; later changes go straight to disk.
   flushState({ quitting: true })
+  flushMessageQueues()
 })
 
 // Ctrl+C in a terminal, or a stop signal: the same clean quit, sessions first.

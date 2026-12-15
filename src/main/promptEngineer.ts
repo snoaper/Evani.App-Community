@@ -102,6 +102,7 @@ import * as chat from './chat'
 import { isNotSentNote, placeSentItems, sentItemIds, sentItemPlace } from '../shared/sentPlace'
 import { goalOf } from '../shared/projectGoal'
 import { queue } from './queueControl'
+import { queueForWindow } from './queueViewCore'
 import { getActivity, onActivityChange, pendingPromptDelegations, updateExternalRun } from './activity'
 import { findProject, getNextSteps, getState, updateState } from './store'
 import { usageReference } from './nextsteps'
@@ -1162,11 +1163,11 @@ async function deliver(projectId: string, text: string, images: ImageAttachment[
     const ongoing = runs.filter(r => r.workerModelJob === job && r.submittedRequest?.submissionId === original?.submissionId && !r.archived && !r.paused && r.end?.kind !== 'stopped' && !runs.some(next=>next.continues===r.id) && (!r.endedAt || r.end?.kind === 'failed' || r.handedOver))
     if (job && original && ongoing.length && !continuationOnly(original.text)) {
       const recoveryOf = ongoing.length === 1 && ongoing[0].endedAt ? ongoing[0].id : undefined
-      return queue.send(projectId, text, images, mode, { byYou, owner: ownerVia, as: { workerModelJob: job, continueWorkerModelJob: true, recoveryOf, continueQQTask: true, qqTaskId: p.activeQQTaskId } })
+      return await queue.submit(projectId, text, images, mode, { byYou, owner: ownerVia, as: { workerModelJob: job, continueWorkerModelJob: true, recoveryOf, continueQQTask: true, qqTaskId: p.activeQQTaskId } })
     }
     // No unambiguous saved task: keep this as a chat/control message, not a new
     // work submission. The orchestrator can ask which task the user means.
-    return queue.send(projectId, text, images, mode, { byYou, owner: ownerVia })
+    return await queue.submit(projectId, text, images, mode, { byYou, owner: ownerVia })
   }
   const owner = submissionOwner(projectId)
   await ensureChat(projectId)
@@ -1183,7 +1184,7 @@ async function deliver(projectId: string, text: string, images: ImageAttachment[
   // The mode he made it in, kept for its helpers whenever they start (OWN-13; the fourth review's S2).
   sentEdits().create({ id, projectId, owner, job, original: text, submittedRequest, stageConfirmation, text, images, ...(titleSaved ? { title: titleSaved } : {}), ...(briefSaved ? { brief: briefSaved } : {}), ...(qqTaskId ? { qqTaskId } : {}), ...(archive ? { card: archive.card, answers: archive.answers } : {}), ...requestMarkFor(projectId, undefined, jobCeo) })
   try {
-    return queue.send(projectId, text, images, mode, { check, byYou, owner: ownerVia, as: { submissionId: id, workerModelJob: job, ...(qqTaskId ? { qqTaskId } : {}) } })
+    return await queue.submit(projectId, text, images, mode, { check, byYou, owner: ownerVia, as: { submissionId: id, workerModelJob: job, ...(qqTaskId ? { qqTaskId } : {}) } })
   } catch (e) { sentEdits().removed(projectId, id); throw e }
 }
 
@@ -1220,6 +1221,11 @@ export async function sendDirectHumanMessage(projectId: string, text: string, im
 }
 
 export type EngineerOutcome = { action: 'card'; cardId: string } | { action: 'sent'; queue: MessageQueue }
+
+export function desktopOutcome(result: MessageQueue | EngineerOutcome): MessageQueue | EngineerOutcome {
+  if (!('action' in result)) return queueForWindow(result)
+  return result.action === 'sent' ? { ...result, queue: queueForWindow(result.queue) } : result
+}
 
 export interface EngineerOptions {
   images?: ImageAttachment[]
@@ -1866,12 +1872,12 @@ export function registerPromptEngineerIpc(handle: (channel: string, fn: (...args
       via: via === 'engineer' || via === 'straight' ? via : undefined,
       replyTo: typeof replyTo === 'string' && replyTo ? replyTo : undefined,
       jobCeo: jobCeo === true
-    })
+    }).then(desktopOutcome)
   )
   handle('pe:cards', (projectId: string) => getCards(id(projectId)))
   handle('pe:askAgain', (projectId: string, cardId: string, answers: EngineerAnswers) => askAgain(id(projectId), cardId, answers))
-  handle('pe:confirm', (projectId: string, cardId: string, answers: EngineerAnswers) => confirmCard(id(projectId), cardId, answers))
-  handle('pe:original', (projectId: string, cardId: string) => sendOriginal(id(projectId), cardId))
+  handle('pe:confirm', (projectId: string, cardId: string, answers: EngineerAnswers) => confirmCard(id(projectId), cardId, answers).then(queueForWindow))
+  handle('pe:original', (projectId: string, cardId: string) => sendOriginal(id(projectId), cardId).then(queueForWindow))
   handle('pe:cancel', (projectId: string, cardId: string) => cancelCard(id(projectId), cardId))
   handle('pe:setProject', (projectId: string, value: boolean | null) => setProjectPromptEngineer(id(projectId), value))
   handle('pe:glossary', () => getGlossaries())

@@ -55,7 +55,7 @@ function fixture() {
   const record = method => (...args) => { actions.push([method, ...args]); return { chat: [], threads: [] } }
   const commands = createQueueCommands({
     queue: {
-      send: record('chat'), sendToThread: record('thread'), retryThreadMessage: record('retry'),
+      submit: record('chat'), sendToThread: record('thread'), retryThreadMessage: record('retry'),
       getQueue: record('get'), edit: record('edit'), reorder: record('reorder')
     },
     projectId(id) {
@@ -111,4 +111,24 @@ test('both transports preserve queue semantics and supply their own message orig
     ['chat', 'resolved', 'hello', [], 'steer', { byYou: true, owner: 'phone' }],
     ['retry', 'resolved', 'm', true], ['retry', 'resolved', 'm']
   ])
+})
+
+test('desktop reads, edits and pushes keep attachment counts without copying payloads or mutating originals', async () => {
+  const { queueForWindow } = await import('../src/main/queueViewCore.ts')
+  const images = [{ mediaType: 'image/png', data: 'A'.repeat(1024 * 1024) }]
+  const q = { chat: [{ images }], threads: [{ images }, { pictures: 3 }], skipped: [{ images }] }
+  const { desktop } = createQueueCommands({
+    projectId: id => id,
+    queue: { getQueue: () => q, edit: async () => q }
+  })
+  for (const result of [desktop['queue:get']('p'), await desktop['queue:edit']('p', 'one', 'edit'), queueForWindow(q)]) {
+    assert.ok(JSON.stringify(result).length < 512)
+    assert.equal(result.chat[0].pictures, 1)
+    assert.equal(result.threads[0].pictures, 1)
+    assert.equal(result.threads[1].pictures, 3)
+    assert.equal(result.skipped[0].pictures, 1)
+  }
+  assert.equal(q.chat[0].images[0].data.length, 1024 * 1024)
+  assert.equal(q.threads[0].images.length, 1)
+  assert.equal(q.skipped[0].images.length, 1)
 })

@@ -1123,7 +1123,7 @@ export async function sendMarkup(projectId: unknown, text: unknown, rawImage: un
   const image = parseImage(rawImage)
   const extra = checkImages(rawExtra)
   if (!chat.chatStatus(project.id).open) await chat.openChat(project)
-  const result = queue.send(project.id, text, [...(image ? [image] : []), ...extra], 'queue')
+  const result = await queue.submit(project.id, text, [...(image ? [image] : []), ...extra], 'queue')
   return { queued: result.chat.some((m) => m.text === text) }
 }
 

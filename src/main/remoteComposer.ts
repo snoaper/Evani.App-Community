@@ -79,7 +79,7 @@ export async function phoneComposerSend(projectId: string, text: string, mode: '
       }
     }
     const message = [text, ...lines].filter(Boolean).join('\n\n')
-    if (direct) return { action: 'sent', queue: await queue.send(projectId, message, payload.images, mode, { byYou: true, owner: 'phone' }) }
+    if (direct) return { action: 'sent', queue: await queue.submit(projectId, message, payload.images, mode, { byYou: true, owner: 'phone' }) }
     return await engineerPrompt(projectId, message, { images: payload.images, mode, source: 'phone', allowCard })
   } catch (e) {
     if (folder) await fs.rm(folder, { recursive: true, force: true })

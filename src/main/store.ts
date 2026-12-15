@@ -432,12 +432,20 @@ export function setThreadMark(projectId: string, agentId: string, mark: ThreadMa
   writeFileAtomicSync(threadMarksFile(), JSON.stringify(all))
 }
 
-// ---- Queued and thread messages (userData/message-queue.json, see queue.ts) ----
-// Messages held until the orchestrator is ready, and messages for threads.
+// The marker picks one complete generation of per-project queues.
 
 const messageQueues = createMessageQueueStore(() => path.join(app.getPath('userData'), 'message-queue.json'), { log: logStateEvent })
 export const getMessageQueues = messageQueues.load
 export const updateMessageQueue = messageQueues.update
+export const updateMessageQueueAsync = messageQueues.updateAsync
+export const messageQueueSaving = messageQueues.saving
+export function flushMessageQueues(limitMs = QUIT_SAVE_MS): void {
+  const result = messageQueues.flush(limitMs)
+  if (result !== 'written') logStateEvent('queue-quit-' + result, { limitMs })
+}
+process.on('exit', () => {
+  try { flushMessageQueues(2_000) } catch { /* best effort on app.exit */ }
+})
 
 // ---- Schedules (userData/schedules.json, see scheduler.ts) ----
 // Each schedule and its run history.

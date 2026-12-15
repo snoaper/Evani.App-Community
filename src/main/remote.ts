@@ -486,7 +486,7 @@ const backend: RemoteBackend = {
     const projectId = findProject(id).id
     const r = await (await import('./finishedCards')).finishedAct(projectId, op)
     if (!r.ok || !r.message) return r
-    await queue.send(projectId, r.message, [], 'queue', { byYou: true, owner: 'phone' })
+    await queue.submit(projectId, r.message, [], 'queue', { byYou: true, owner: 'phone' })
     return { ...r, posted: true }
   },
   // The phone stream deck (streamDeck.ts): the deck checks every press itself (remoteDevicePaired below, replays,

@@ -77,9 +77,9 @@ export default function QueuedMessages({ project, queue, onError }: Props) {
               checking it’s still needed…
             </span>
           )}
-          {m.images.length > 0 && (
+          {(m.pictures ?? m.images.length) > 0 && (
             <span className="muted small" title="Attached images">
-              📎 {m.images.length}
+              📎 {m.pictures ?? m.images.length}
             </span>
           )}
           <button className="icon-button small" title="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>

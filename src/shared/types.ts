@@ -1532,6 +1532,7 @@ export interface QueuedMessage {
   id: string
   text: string
   images: ImageAttachment[]
+  pictures?: number // image count in the desktop view, with the payload left in the main process
   createdAt: number
   // Typed in the chat's message box and queued: checked once, just before it goes,
   // that it's still needed (src/main/queueCheckCore.ts). `checked`: done, send it.

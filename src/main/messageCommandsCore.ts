@@ -5,9 +5,10 @@ import { investigationOnly } from '../shared/workspaceQuestion'
 import type { ImageAttachment, SendMode } from '../shared/types'
 import type { MessageQueueController } from './queue'
 import type { RemoteBackend } from './remoteApiCore'
+import { desktopQueueReply } from './queueViewCore'
 
 interface QueueCommandDeps {
-  queue: Pick<MessageQueueController, 'getQueue' | 'send' | 'edit' | 'remove' | 'reorder' | 'sendNow' | 'startHeldNow' |
+  queue: Pick<MessageQueueController, 'getQueue' | 'submit' | 'edit' | 'removeQueued' | 'reorder' | 'sendNow' | 'startHeldNow' |
     'restoreSkipped' | 'sendToThread' | 'removeThreadMessage' | 'retryThreadMessage'>
   projectId(id: string): string
   restoreIfArchived(project: string, agent: string): void
@@ -68,7 +69,7 @@ export function createQueueCommands(d: QueueCommandDeps) {
   const removeThread = (id: unknown, item: unknown) => q.removeThreadMessage(project(id), identifier(item))
 
   function send(id: unknown, text: unknown, images: ImageAttachment[], mode: unknown, owner?: 'chat' | 'phone') {
-    return q.send(project(id), words(text), images, sendMode(mode), { byYou: true, ...(owner ? { owner } : {}) })
+    return q.submit(project(id), words(text), images, sendMode(mode), { byYou: true, ...(owner ? { owner } : {}) })
   }
 
   function thread(id: unknown, agent: unknown, text: unknown, mode: unknown, images: ImageAttachment[], owner?: 'thread' | 'phone') {
@@ -100,23 +101,23 @@ export function createQueueCommands(d: QueueCommandDeps) {
     'retryThreadMessage' | 'startHeldNow' | 'restoreSkipped'>
 
   const desktop = {
-    'queue:get': get,
-    'queue:send': (id: unknown, text: unknown, images: unknown, mode: unknown, owner?: unknown) =>
-      send(id, text, checkImages(images, MAX_SENT_IMAGES), mode, flag(owner) ? 'chat' : undefined),
-    'queue:edit': (id: unknown, item: unknown, text: unknown) => q.edit(project(id), identifier(item), words(text)),
-    'queue:remove': (id: unknown, item: unknown) => q.remove(project(id), identifier(item)),
-    'queue:reorder': (id: unknown, ids: unknown) => {
+    'queue:get': desktopQueueReply(get),
+    'queue:send': desktopQueueReply((id: unknown, text: unknown, images: unknown, mode: unknown, owner?: unknown) =>
+      send(id, text, checkImages(images, MAX_SENT_IMAGES), mode, flag(owner) ? 'chat' : undefined)),
+    'queue:edit': desktopQueueReply((id: unknown, item: unknown, text: unknown) => q.edit(project(id), identifier(item), words(text))),
+    'queue:remove': desktopQueueReply((id: unknown, item: unknown) => q.removeQueued(project(id), identifier(item))),
+    'queue:reorder': desktopQueueReply((id: unknown, ids: unknown) => {
       if (!Array.isArray(ids)) throw Error('Expected a list of message IDs.')
       return q.reorder(project(id), ids.map(identifier))
-    },
-    'queue:sendNow': (id: unknown, item: unknown) => q.sendNow(project(id), identifier(item)),
-    'queue:startHeldNow': start,
-    'queue:restoreSkipped': restore,
-    'queue:thread': (id: unknown, agent: unknown, text: unknown, mode: unknown, images?: unknown, owner?: unknown) =>
-      thread(id, agent, text, mode, checkImages(images), flag(owner) ? 'thread' : undefined),
-    'queue:threadRemove': removeThread,
-    'queue:threadRetry': (id: unknown, item: unknown, followUp?: unknown) =>
-      q.retryThreadMessage(project(id), identifier(item), flag(followUp))
+    }),
+    'queue:sendNow': desktopQueueReply((id: unknown, item: unknown) => q.sendNow(project(id), identifier(item))),
+    'queue:startHeldNow': desktopQueueReply(start),
+    'queue:restoreSkipped': desktopQueueReply(restore),
+    'queue:thread': desktopQueueReply((id: unknown, agent: unknown, text: unknown, mode: unknown, images?: unknown, owner?: unknown) =>
+      thread(id, agent, text, mode, checkImages(images), flag(owner) ? 'thread' : undefined)),
+    'queue:threadRemove': desktopQueueReply(removeThread),
+    'queue:threadRetry': desktopQueueReply((id: unknown, item: unknown, followUp?: unknown) =>
+      q.retryThreadMessage(project(id), identifier(item), flag(followUp)))
   }
   return { desktop, phone }
 }

@@ -1502,7 +1502,7 @@ async function send(rawProjectId: unknown, rawText: unknown, rawWorker?: unknown
   drafts.delete(tabProject)
   if (!chat.chatStatus(project.id).open) await chat.openChat(project)
   awaiting.set(project.id, { text: message, sent: false })
-  const result = queue.send(project.id, message, images, 'queue', { byYou: true }) // yours: no pause holds it
+  const result = await queue.submit(project.id, message, images, 'queue', { byYou: true }) // yours: no pause holds it
   const queued = result.chat.some((m) => m.text === message)
   chats.add(CHAT_KEY, 'you', text, false, sendTag({ worker: worker ? devWorkerLabel(worker) : undefined, images: images.length, asset: asset?.name }))
   if (queued) chats.add(CHAT_KEY, 'note', 'The orchestrator is busy: your message waits in its queue.')

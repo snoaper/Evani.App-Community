@@ -54,6 +54,7 @@ const KEEP_DELIVERED_MS = 24 * 3600 * 1000
 // How a message the update pause queued shows and counts when it goes (QueuedMessage.shown/auto/thread).
 // `owner`: the owner typed it (src/shared/ownerWord.ts): it reaches the orchestrator with the owner-message header.
 export type SentAs = { shown?: string; auto?: boolean; thread?: string; workerModelJob?: string; continueWorkerModelJob?: boolean; recoveryOf?: string; qqTaskId?: string; continueQQTask?: boolean; submissionId?: string; owner?: OwnerVia }
+type SendOptions = { check?: boolean; as?: SentAs; byYou?: boolean; owner?: OwnerVia }
 const sentAs = (a: SentAs | undefined): SentAs => ({
   ...(a?.owner ? { owner: a.owner } : {}),
   ...(a?.submissionId ? { submissionId: a.submissionId } : {}),
@@ -216,6 +217,8 @@ export interface ChatInfo {
 export interface QueueDeps {
   queues(): Record<string, MessageQueue> // stored, by project id
   update(projectId: string, change: (queue: MessageQueue) => void): void
+  updateAsync?(projectId: string, change: (queue: MessageQueue) => void): Promise<unknown>
+  saving?(projectId: string): Promise<void> | undefined
   // Run once the outbox changes made by send() are durable. A synchronous
   // consumer without a separate outbox needs no callback.
   afterStateSaved?(done: () => void): void
@@ -304,8 +307,12 @@ export function createQueue(d: QueueDeps) {
   let stopChecking: (() => void) | null = null
   // The queued message being checked, by project: nothing else goes from that queue meanwhile.
   const checking = new Map<string, string>()
+  const waking = new Set<string>()
   const delivering = new Set<string>()
   const activeAttempts = new Set<string>()
+  const removing = new Set<string>()
+  const retrying = new Set<string>()
+  const finishedDuringDelivery = new Set<string>()
   const handingOff = new Set<string>()
   const handoffKey = (project: string, id: string) => JSON.stringify([project, id])
 
@@ -348,6 +355,14 @@ export function createQueue(d: QueueDeps) {
     d.update(projectId, fn)
     notify(projectId)
   }
+  const save = async (projectId: string, fn: (q: MessageQueue) => void) => {
+    if (d.updateAsync) await d.updateAsync(projectId, fn)
+    else d.update(projectId, fn)
+  }
+  const changeAsync = async (projectId: string, fn: (q: MessageQueue) => void) => {
+    await save(projectId, fn)
+    notify(projectId)
+  }
 
   // ---- The orchestrator ----
 
@@ -355,35 +370,55 @@ export function createQueue(d: QueueDeps) {
   // `as`: how it shows and counts when it goes (a message the update pause queued: pauseGateCore.ts).
   // `byYou`: your own (the composer, the phone, a card you confirmed): no pause holds it.
   // `owner`: the owner typed it (only the app's own boxes, the paired phone and cards say so): see SentAs.
-  function send(projectId: string, text: string, images: ImageAttachment[], mode: SendMode, options: { check?: boolean; as?: SentAs; byYou?: boolean; owner?: OwnerVia } = {}): MessageQueue {
+  function sendOrPrepare(projectId: string, text: string, images: ImageAttachment[], mode: SendMode, options: SendOptions) {
     if (options.owner) options = { ...options, as: { ...options.as, owner: options.owner } }
     const chat = d.chat(projectId)
     const byYou = !!options.byYou
-    // While a queued message is being checked, it's still first in line.
-    if (heldNow(projectId, byYou) || chat.starting || (mode === 'queue' && (chat.busy || checking.has(projectId)))) {
-      const check = options.check && mode === 'queue'
-      const item: QueuedMessage = { id: d.newId(), text, images, createdAt: d.now(), ...(check ? { check: true } : {}), ...sentAs(options.as), ...(byYou ? { byYou: true } : {}) }
-      change(projectId, (q) => q.chat.push(item))
-      d.onQueued?.(projectId, item)
-      askTitle(projectId, item)
-      // Yours, while the chat waits for room: it starts now rather than behind Evani.App's own work.
-      if (byYou && chat.starting && !heldNow(projectId, true)) d.startForYou?.(projectId)
-    } else {
+    if (!heldNow(projectId, byYou) && !chat.starting && !(mode === 'queue' && (chat.busy || checking.has(projectId)))) {
       d.send(projectId, text, images, ...optionsOf(options.as ?? {}, byYou))
+      return null
+    }
+    const check = options.check && mode === 'queue'
+    const item: QueuedMessage = { id: d.newId(), text, images, createdAt: d.now(), ...(check ? { check: true } : {}), ...sentAs(options.as), ...(byYou ? { byYou: true } : {}) }
+    return item
+  }
+
+  function queued(projectId: string, item: QueuedMessage) {
+    d.onQueued?.(projectId, item)
+    askTitle(projectId, item)
+    if (item.byYou && d.chat(projectId).starting && !heldNow(projectId, true)) d.startForYou?.(projectId)
+  }
+
+  // Existing synchronous engine callbacks can enqueue a notice in their
+  // current turn. Interactive callers wait asynchronously for the same commit.
+  function send(projectId: string, text: string, images: ImageAttachment[], mode: SendMode, options: SendOptions = {}): MessageQueue {
+    const item = sendOrPrepare(projectId, text, images, mode, options)
+    if (item) {
+      change(projectId, q => q.chat.push(item))
+      queued(projectId, item)
     }
     return view(projectId)
   }
 
-  function edit(projectId: string, id: string, text: string): MessageQueue {
-    if (stored(projectId).chat.find((m) => m.id === id)?.submissionId) throw Error('Use Edit on the submitted message so its history and active work stay linked.')
-    change(projectId, (q) => {
-      const item = q.chat.find((m) => m.id === id)
+  async function submit(projectId: string, text: string, images: ImageAttachment[], mode: SendMode, options: SendOptions = {}): Promise<MessageQueue> {
+    const item = sendOrPrepare(projectId, text, images, mode, options)
+    if (item) {
+      await changeAsync(projectId, q => q.chat.push(item))
+      queued(projectId, item)
+    }
+    return view(projectId)
+  }
+
+  async function edit(projectId: string, id: string, text: string): Promise<MessageQueue> {
+    await changeAsync(projectId, q => {
+      const item = q.chat.find(m => m.id === id)
+      if (item?.submissionId) throw Error('Use Edit on the submitted message so its history and active work stay linked.')
       if (item) {
         item.text = text
-        delete item.title // new words, new title
+        delete item.title
       }
     })
-    const edited = stored(projectId).chat.find((m) => m.id === id)
+    const edited = stored(projectId).chat.find(m => m.id === id)
     if (edited) askTitle(projectId, edited)
     return view(projectId)
   }
@@ -398,20 +433,31 @@ export function createQueue(d: QueueDeps) {
   }
 
   // The title the small model made, on the message if it is still waiting (and still says the same).
-  function setTitle(projectId: string, id: string, forText: string, title: string): boolean {
+  async function setTitle(projectId: string, id: string, forText: string, title: string): Promise<void> {
     const item = stored(projectId).chat.find((m) => m.id === id)
-    if (!item || item.text !== forText || item.title) return false
-    change(projectId, (q) => {
+    if (!item || item.text !== forText || item.title) return
+    await changeAsync(projectId, (q) => {
       const it = q.chat.find((m) => m.id === id)
-      if (it) it.title = title
+      if (it?.text === forText && !it.title) it.title = title
     })
-    return true
   }
 
   // You removed a queued message: it won't be sent.
   function remove(projectId: string, id: string): MessageQueue {
     const item = stored(projectId).chat.find((m) => m.id === id)
     drop(projectId, id)
+    if (item) d.onRemoved?.(projectId, item)
+    if (item?.submissionId) sentRemoved(projectId, item.submissionId)
+    return view(projectId)
+  }
+
+  async function removeQueued(projectId: string, id: string): Promise<MessageQueue> {
+    if (handingOff.has(handoffKey(projectId, id))) throw Error('This message is already being sent. Check the conversation.')
+    let item: QueuedMessage | undefined
+    await changeAsync(projectId, q => {
+      item = q.chat.find(m => m.id === id)
+      q.chat = q.chat.filter(m => m.id !== id)
+    })
     if (item) d.onRemoved?.(projectId, item)
     if (item?.submissionId) sentRemoved(projectId, item.submissionId)
     return view(projectId)
@@ -433,43 +479,71 @@ export function createQueue(d: QueueDeps) {
   }
 
   // Put the queued messages in this order (ids not listed keep their place at the end).
-  function reorder(projectId: string, ids: string[]): MessageQueue {
-    change(projectId, (q) => {
-      const rank = (m: QueuedMessage) => (ids.includes(m.id) ? ids.indexOf(m.id) : ids.length)
-      q.chat = q.chat.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((x) => x.m)
+  async function reorder(projectId: string, ids: string[]): Promise<MessageQueue> {
+    const rank = new Map<string, number>()
+    for (const id of ids) if (!rank.has(id)) rank.set(id, rank.size)
+    await changeAsync(projectId, q => {
+      q.chat.sort((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size))
     })
     return view(projectId)
   }
 
-  // The message queue is saved synchronously but the engine outboxes are
-  // saved in the background. Move the entry to a recoverable, non-sending
-  // position before dispatch. A crash on either side of send() leaves the
-  // existing "Send it anyway" note, with the original attachments and scope.
-  function dispatchQueued(projectId: string, item: QueuedMessage, byYou: boolean): void {
+  // The reservation is the boundary between the queue and the engine
+  // outbox. Both stores save in the background. Keep an interrupted item
+  // hidden until that particular outbox save has succeeded or failed.
+  async function dispatchQueued(projectId: string, item: QueuedMessage, force: boolean): Promise<void> {
     const key = handoffKey(projectId, item.id)
+    if (handingOff.has(key)) return
+    const byYou = force || !!item.byYou
     const held: SkippedMessage = {
       ...item, ...(byYou ? { byYou: true } : {}), interrupted: true, skippedAt: d.now(),
       reason: 'Delivery could not be confirmed. Check the conversation before sending again'
     }
-    d.update(projectId, q => {
-      q.chat = q.chat.filter(m => m.id !== item.id)
-      q.skipped = [held, ...(q.skipped ?? [])]
-    })
     handingOff.add(key)
+    let at = -1
+    try {
+      await save(projectId, q => {
+        at = q.chat.findIndex(m => m.id === item.id)
+        const current = q.chat[at]
+        if (!current || current.text !== item.text || current.submissionRevision !== item.submissionRevision) {
+          throw Error('This queued message changed before delivery.')
+        }
+        q.chat.splice(at, 1)
+        q.skipped = [held, ...(q.skipped ?? [])]
+      })
+    } catch (e) {
+      handingOff.delete(key)
+      throw e
+    }
     const uncertain = () => {
       handingOff.delete(key)
-      d.emit(projectId, view(projectId))
-      d.onSkipped?.(projectId, held)
+      notify(projectId)
+      try { d.onSkipped?.(projectId, held) } catch { /* the queue still shows the recovery action */ }
     }
     try {
+      const chat = d.chat(projectId)
+      if (item.submissionId && !sentCanDeliver(projectId, item.submissionId)) {
+        throw Error('The saved submission is no longer waiting in this conversation. Check it before retrying.')
+      }
+      if (!force && (heldNow(projectId, byYou) || chat.starting || chat.busy || !(chat.connected || (isHeld(projectId) && chat.open)))) {
+        // A hold arrived during the write. Nothing has left this process yet.
+        await save(projectId, q => {
+          q.skipped = q.skipped?.filter(s => s.id !== item.id || !s.interrupted)
+          if (!q.skipped?.length) delete q.skipped
+          q.chat.splice(at, 0, item)
+        })
+        handingOff.delete(key)
+        notify(projectId)
+        return
+      }
       d.send(projectId, item.text, item.images, ...optionsOf(item, byYou))
     } catch (error) {
       uncertain()
       throw error
     }
-    const saved = () => {
+    const saved = async () => {
       try {
-        d.update(projectId, q => {
+        await save(projectId, q => {
           q.skipped = q.skipped?.filter(s => s.id !== item.id || !s.interrupted)
           if (!q.skipped?.length) delete q.skipped
         })
@@ -478,19 +552,20 @@ export function createQueue(d: QueueDeps) {
         uncertain()
       }
     }
-    if (d.afterStateSaved) d.afterStateSaved(saved)
-    else saved()
-    d.emit(projectId, view(projectId))
+    if (d.afterStateSaved) {
+      try { d.afterStateSaved(() => { void saved() }) } catch { uncertain() }
+    } else await saved()
+    notify(projectId)
   }
 
-  // Send one queued message now (it steers if Claude is working), even while everything is
-  // held: you chose it, so it goes as yours (no pause holds it back again on its way). That
-  // includes the restart itself (holdsYours): you pressed it, and the pause marks the plan
-  // (pause.ts yourMessage) so the turn it starts is carried on after the restart (DECISIONS.md).
-  function sendNow(projectId: string, id: string): MessageQueue {
-    const item = stored(projectId).chat.find((m) => m.id === id)
-    if (!item) return view(projectId)
-    dispatchQueued(projectId, item, true)
+  // Send now is an explicit choice, including during an update hold.
+  async function sendNow(projectId: string, id: string): Promise<MessageQueue> {
+    const key = handoffKey(projectId, id)
+    if (handingOff.has(key)) return view(projectId)
+    let pending
+    while ((pending = d.saving?.(projectId))) await pending
+    const item = stored(projectId).chat.find(m => m.id === id)
+    if (item) await dispatchQueued(projectId, item, true)
     return view(projectId)
   }
 
@@ -524,7 +599,9 @@ export function createQueue(d: QueueDeps) {
   // Send the next queued message if the orchestrator is ready for it (after
   // checking it's still needed, if it's one to check).
   // While held, only your own messages go (in their order); the rest wait for the hold to lift.
-  function flushChat(projectId: string): boolean {
+  async function flushChat(projectId: string): Promise<boolean> {
+    let pending
+    while ((pending = d.saving?.(projectId))) await pending
     const held = isHeld(projectId)
     if ((held && holdsYours(projectId)) || checking.has(projectId)) return false
     const chat = d.chat(projectId)
@@ -546,66 +623,73 @@ export function createQueue(d: QueueDeps) {
       } catch {
         asked = Promise.resolve(null)
       }
-      void asked.catch(() => null).then((reason) => checked(projectId, asking, reason))
+      void asked.catch(() => null).then((reason) => checked(projectId, asking, reason)).catch(() => notify(projectId))
       return false
     }
-    dispatchQueued(projectId, next, !!next.byYou)
+    await dispatchQueued(projectId, next, false)
     return true
   }
 
-  // The check is back: hold the message with the reason, or let it go.
-  function checked(projectId: string, asked: QueuedMessage, reason: string | null): void {
-    checking.delete(projectId)
-    const now = stored(projectId).chat.find((m) => m.id === asked.id)
-    // Edited meanwhile: what was checked isn't what would go, so it goes (when in doubt, send).
-    if (now && reason && now.text === asked.text && (now.submissionRevision ?? 0) === (asked.submissionRevision ?? 0)) {
-      if (now.submissionId) sentRemoved(projectId, now.submissionId)
-      const skipped: SkippedMessage = { id: now.id, text: now.text, images: now.images, createdAt: now.createdAt, skippedAt: d.now(), reason }
-      change(projectId, (q) => {
-        q.chat = q.chat.filter((m) => m.id !== now.id)
-        q.skipped = pruneSkipped([skipped, ...(q.skipped ?? []).filter((s) => s.id !== now.id)], d.now())
+  // Decide against the latest committed wording in the same transaction.
+  async function checked(projectId: string, asked: QueuedMessage, reason: string | null): Promise<void> {
+    let skipped: SkippedMessage | undefined
+    try {
+      await save(projectId, q => {
+        const now = q.chat.find(m => m.id === asked.id)
+        if (!now) return
+        if (reason && now.text === asked.text && (now.submissionRevision ?? 0) === (asked.submissionRevision ?? 0)) {
+          skipped = { id: now.id, text: now.text, images: now.images, createdAt: now.createdAt, skippedAt: d.now(), reason }
+          q.chat = q.chat.filter(m => m.id !== now.id)
+          q.skipped = pruneSkipped([skipped, ...(q.skipped ?? []).filter(s => s.id !== now.id)], d.now())
+        } else now.checked = true
       })
+    } finally {
+      checking.delete(projectId)
+      notify(projectId)
+    }
+    if (skipped) {
+      if (asked.submissionId) sentRemoved(projectId, asked.submissionId)
       d.onSkipped?.(projectId, skipped)
-    } else if (now) {
-      change(projectId, (q) => {
-        const m = q.chat.find((x) => x.id === asked.id)
-        if (m) m.checked = true
-      })
-    } else d.emit(projectId, view(projectId)) // removed or sent now meanwhile
-    flushChat(projectId)
+    }
+    await flushChat(projectId)
   }
 
-  // Send it anyway: back at the front of the queue exactly as it was, not checked
-  // again, and sent at once if the orchestrator is ready.
-  function restoreSkipped(projectId: string, id: string): MessageQueue {
-    const s = visible(projectId).skipped?.find((x) => x.id === id && !x.restoredAt)
-    if (!s) return view(projectId)
-    if (s.interrupted && s.submissionId && !sentCanDeliver(projectId, s.submissionId)) {
-      throw Error('This submission is no longer waiting in its original conversation. Check the saved chat before sending a new message.')
-    }
-    const item: QueuedMessage = {
-      ...(s.interrupted ? { ...sentAs(s), byYou: s.byYou, submissionRevision: s.submissionRevision } : {}),
-      id: d.newId(), text: s.text, images: s.images, createdAt: d.now(), checked: true
-    }
-    change(projectId, (q) => {
-      q.chat.unshift(item)
-      const kept = q.skipped?.find((x) => x.id === id)
-      if (kept) kept.restoredAt = d.now()
+  // An explicit restoration is once-only, even for simultaneous phone and
+  // desktop taps. Check the original submission again inside the transaction.
+  async function restoreSkipped(projectId: string, id: string): Promise<MessageQueue> {
+    if (!visible(projectId).skipped?.some(x => x.id === id && !x.restoredAt)) return view(projectId)
+    let restored = false
+    await changeAsync(projectId, q => {
+      const s = q.skipped?.find(x => x.id === id && !x.restoredAt)
+      if (!s || handingOff.has(handoffKey(projectId, id))) return
+      if (s.interrupted && s.submissionId && !sentCanDeliver(projectId, s.submissionId)) {
+        throw Error('This submission is no longer waiting in its original conversation. Check the saved chat before sending a new message.')
+      }
+      q.chat.unshift({
+        ...(s.interrupted ? { ...sentAs(s), byYou: s.byYou, submissionRevision: s.submissionRevision } : {}),
+        id: d.newId(), text: s.text, images: s.images, createdAt: d.now(), checked: true
+      })
+      s.restoredAt = d.now()
+      restored = true
     })
-    flushChat(projectId)
+    if (restored) await flushChat(projectId)
     return view(projectId)
   }
 
-  // The orchestrator is ready for its next message (a turn ended, or it started).
-  function ready(projectId: string): void {
-    flushChat(projectId)
-    retryPassing(projectId)
-    void relayWaiting(projectId).catch(() => {})
+  // The orchestrator is ready for its next message. One wake-up at a time
+  // prevents two simultaneous ready events from consuming consecutive turns.
+  async function ready(projectId: string): Promise<void> {
+    if (waking.has(projectId)) return
+    waking.add(projectId)
     try {
+      await flushChat(projectId)
+      retryPassing(projectId)
+      void relayWaiting(projectId).catch(() => {})
       d.onReady?.(projectId)
     } catch {
-      // A listener's problem mustn't break the queue.
-    }
+      // A failed save keeps the original or the recovery entry on disk.
+      notify(projectId)
+    } finally { waking.delete(projectId) }
   }
 
   // ---- Threads ----
@@ -613,27 +697,39 @@ export function createQueue(d: QueueDeps) {
   // Retry only the metadata write. A receipt that can't be advanced stays
   // durably held for review. Never report a failure to a caller that might
   // respond to it by sending the same request to another helper.
-  function record(projectId: string, fn: (q: MessageQueue) => void): boolean {
+  function record(projectId: string, fn: (q: MessageQueue) => void): void {
+    if (d.updateAsync) {
+      const commit = () => changeAsync(projectId, fn)
+      void commit().catch(commit).catch(() => notify(projectId))
+      return
+    }
     for (let tries = 0; tries < 2; tries++) {
-      try { change(projectId, fn); return true } catch { /* the store records failures */ }
+      try { change(projectId, fn); return } catch { /* the store records failures */ }
     }
     notify(projectId)
-    return false
   }
 
-  function reserveBatch(projectId: string, agentId: string, messages: ThreadMessage[], route: ThreadReceipt['route']) {
+  async function reserveBatch(projectId: string, agentId: string, messages: ThreadMessage[], route: ThreadReceipt['route']) {
     const ids = new Set(messages.map(m => m.id))
     const receipt: ThreadReceipt = { id: randomUUID(), route, phase: 'dispatching', startedAt: d.now() }
     const { id } = receipt
     const batch = (q: MessageQueue) => q.threads.filter(m => ids.has(m.id) && m.agentId === agentId && m.state === 'queued')
     const pending = (q: MessageQueue) => batch(q).filter(m => m.receipt?.id === id && m.receipt.phase === 'dispatching')
-    const current = () => pending(stored(projectId)).length === ids.size
-    d.update(projectId, q => {
-      const rows = batch(q)
-      if (rows.length !== ids.size) throw Error('The messages changed before delivery.')
-      for (const m of rows) reserve(m, receipt)
-    })
+    const current = () => {
+      const rows = pending(stored(projectId))
+      return rows.length === ids.size && rows.every(m => !removing.has(handoffKey(projectId, m.id)) && !heldNow(projectId, !!m.byYou) && (m.byYou || !d.run(projectId, agentId)?.paused))
+    }
     activeAttempts.add(id)
+    try {
+      await save(projectId, q => {
+        const rows = batch(q)
+        if (rows.length !== ids.size || rows.some(m => m.receipt)) throw Error('The messages changed before delivery.')
+        for (const m of rows) reserve(m, receipt)
+      })
+    } catch (error) {
+      activeAttempts.delete(id)
+      throw error
+    }
     const attempt: ThreadAttempt = { id, begin(target) {
       if (!current()) throw new DeliveryRefused('The messages changed while delivery was preparing.')
       // A new helper can reply before the promise announcing its ID resolves.
@@ -641,10 +737,23 @@ export function createQueue(d: QueueDeps) {
         for (const m of pending(q)) m.receipt = { ...receipt, target }
       })
     } }
-    function settle(fn?: (q: MessageQueue, rows: ThreadMessage[]) => void): boolean {
-      activeAttempts.delete(id)
-      if (!fn || !pending(stored(projectId)).length) { notify(projectId); return false }
-      return record(projectId, q => fn(q, pending(q)))
+    async function settle(fn?: (q: MessageQueue, rows: ThreadMessage[]) => void): Promise<boolean> {
+      try {
+        if (!fn || !pending(stored(projectId)).length) return false
+        for (let tries = 0; tries < 2; tries++) {
+          try {
+            await save(projectId, q => {
+              const rows = pending(q)
+              if (rows.length) fn(q, rows)
+            })
+            return true
+          } catch { /* Retry only the status write. The durable reservation still holds. */ }
+        }
+        return false
+      } finally {
+        activeAttempts.delete(id)
+        notify(projectId)
+      }
     }
     return { attempt, current, settle }
   }
@@ -664,26 +773,33 @@ export function createQueue(d: QueueDeps) {
     if (byYou || owner) {
       try { d.restoreForOwner?.(projectId, agentId) } catch { /* the message still goes */ }
     }
-    change(projectId, (q) => {
+    let added = false
+    await changeAsync(projectId, (q) => {
+      if (q.threads.some(m => m.id === message.id)) return
+      added = true
       q.threads.push(message)
       prune(q, d.now())
     })
-    await relayWaiting(projectId, agentId)
+    if (added) await relayWaiting(projectId, agentId)
     return view(projectId)
   }
 
   // Remove a thread message: cancels it if it's still queued, otherwise just
   // stops showing it.
-  function removeThreadMessage(projectId: string, id: string): MessageQueue {
+  async function removeThreadMessage(projectId: string, id: string): Promise<MessageQueue> {
     offsets.delete(id)
-    change(projectId, (q) => {
-      const removed = q.threads.find((m) => m.id === id)
-      q.threads = q.threads.filter((m) => m.id !== id)
-      if (removed?.direct && removed.state === 'queued' && !removed.receipt) {
-        q.threadNotes = addThreadNote(q.threadNotes, { agentId: removed.agentId, title: d.run(projectId, removed.agentId)?.title || 'thread', said: removed.text, outcome: 'The owner cancelled this queued message before delivery.' })
-        if (!q.threads.some((m) => m.agentId === removed.agentId && m.direct)) q.directThreads = q.directThreads?.filter((agentId) => agentId !== removed.agentId)
-      }
-    })
+    const key = handoffKey(projectId, id)
+    removing.add(key)
+    try {
+      await changeAsync(projectId, q => {
+        const removed = q.threads.find(m => m.id === id)
+        q.threads = q.threads.filter(m => m.id !== id)
+        if (removed?.direct && removed.state === 'queued' && !removed.receipt) {
+          q.threadNotes = addThreadNote(q.threadNotes, { agentId: removed.agentId, title: d.run(projectId, removed.agentId)?.title || 'thread', said: removed.text, outcome: 'The owner cancelled this queued message before delivery.' })
+          if (!q.threads.some(m => m.agentId === removed.agentId && m.direct)) q.directThreads = q.directThreads?.filter(agentId => agentId !== removed.agentId)
+        }
+      })
+    } finally { removing.delete(key) }
     return view(projectId)
   }
 
@@ -693,32 +809,32 @@ export function createQueue(d: QueueDeps) {
     const all = stored(projectId).threads.filter(m => ids.includes(m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
     if (!d.fresh || !all.length) return false
     const again = all.filter(m => m.freshFrom)
-    const handed = again.length ? toOrchestrator(projectId, agentId, again, why) : false
+    const handed = again.length ? await toOrchestrator(projectId, agentId, again, why) : false
     const mine = all.filter(m => !m.freshFrom)
     if (!mine.length) return handed
-    const batch = reserveBatch(projectId, agentId, mine, 'replacement')
+    const batch = await reserveBatch(projectId, agentId, mine, 'replacement')
     let next: { agentId: string; started: boolean } | null
     try {
       next = await d.fresh(projectId, agentId, mine, why, batch.attempt)
     } catch (e) {
-      if (e instanceof DeliveryRefused) batch.settle((_, rows) => {
+      if (e instanceof DeliveryRefused) await batch.settle((_, rows) => {
         for (const m of rows) {
           delete m.receipt
           m.deliveryError = `${why} A fresh helper couldn't be started either: ${e.message}`
         }
       })
-      else batch.settle()
+      else await batch.settle()
       return true
     }
     if (!next) {
-      const released = batch.settle((_, rows) => {
+      const released = await batch.settle((_, rows) => {
         for (const m of rows) { delete m.receipt; m.deliveryError = why }
       })
-      if (released) toOrchestrator(projectId, agentId, mine, why)
+      if (released) await toOrchestrator(projectId, agentId, mine, why)
       return true
     }
     const to = next
-    batch.settle((q, rows) => {
+    await batch.settle((q, rows) => {
       if (to.agentId !== agentId) {
         q.threadNotes = addThreadNote(q.threadNotes, { agentId, title: d.run(projectId, agentId)?.title || 'thread', said: 'The owner wrote to this helper after it had finished.', outcome: to.started ? `It couldn't be reached (${why}), so a fresh helper (${to.agentId}) carried on with its notes and the owner's message.` : `It couldn't be reached (${why}); its message went to the helper already carrying it on (${to.agentId}).` })
       }
@@ -744,7 +860,7 @@ export function createQueue(d: QueueDeps) {
 
   // A second replacement would loop. The original owner header is permitted
   // only if all the messages are the owner's own words.
-  function toOrchestrator(projectId: string, agentId: string, messages: ThreadMessage[], why: string): boolean {
+  async function toOrchestrator(projectId: string, agentId: string, messages: ThreadMessage[], why: string): Promise<boolean> {
     const run = d.run(projectId, agentId)
     if (run?.working) return false
     const mine = stored(projectId).threads.filter(m => messages.some(x => x.id === m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
@@ -752,14 +868,14 @@ export function createQueue(d: QueueDeps) {
     const title = run?.title || 'thread'
     const texts = mine.map(m => m.text)
     const owner = mine.every(m => m.owner) ? mine[0].owner : undefined
-    const batch = reserveBatch(projectId, agentId, mine, 'orchestrator')
+    const batch = await reserveBatch(projectId, agentId, mine, 'orchestrator')
     try {
-      send(projectId, unreachablePrompt(title, agentId, texts, why), mine.flatMap(m => m.images ?? []), 'queue', { byYou: true, ...(owner ? { owner } : {}), as: { thread: title, shown: texts.join('\n\n') } })
+      await submit(projectId, unreachablePrompt(title, agentId, texts, why), mine.flatMap(m => m.images ?? []), 'queue', { byYou: true, ...(owner ? { owner } : {}), as: { thread: title, shown: texts.join('\n\n') } })
     } catch {
-      batch.settle()
+      await batch.settle()
       return true
     }
-    batch.settle((_, rows) => {
+    await batch.settle((_, rows) => {
       for (const m of rows) {
         acknowledge(m, agentId, d.now())
         m.toOrchestrator = true
@@ -828,7 +944,7 @@ export function createQueue(d: QueueDeps) {
     return due.length
   }
 
-  const eligible = (projectId: string, m: ThreadMessage) => !m.receipt && m.state === 'queued' && m.waitingFor !== 'retry'
+  const eligible = (projectId: string, m: ThreadMessage) => !m.receipt && m.state === 'queued' && m.waitingFor !== 'retry' && !removing.has(handoffKey(projectId, m.id))
     && !heldNow(projectId, !!m.byYou) && (m.byYou || !d.run(projectId, m.agentId)?.paused)
 
   // A single owner from preparation through the last save, including the
@@ -839,7 +955,8 @@ export function createQueue(d: QueueDeps) {
     for (const agentId of new Set(due().map(m => m.agentId))) {
       const key = handoffKey(projectId, agentId)
       if (delivering.has(key)) continue
-      const go = due().filter(m => m.agentId === agentId)
+      const go = due().filter(m => m.agentId === agentId &&
+        !(m.direct && (m.waitingFor === 'step' || m.waitingFor === 'finish') && d.run(projectId, agentId)?.working))
       if (!go.length) continue
       delivering.add(key)
       try {
@@ -847,7 +964,8 @@ export function createQueue(d: QueueDeps) {
         await relayThroughChat(projectId, agentId, go)
       } finally {
         delivering.delete(key)
-        if (due().some(m => m.agentId === agentId && !go.some(old => old.id === m.id))) {
+        const ended = finishedDuringDelivery.delete(key)
+        if (due().some(m => m.agentId === agentId && (ended || (!m.waitingFor && !go.some(old => old.id === m.id))))) {
           void relayWaiting(projectId, agentId).catch(() => {})
         }
       }
@@ -856,7 +974,7 @@ export function createQueue(d: QueueDeps) {
 
   async function tryDirect(projectId: string, agentId: string, go: ThreadMessage[], direct: NonNullable<QueueDeps['direct']>): Promise<boolean> {
     const title = d.run(projectId, agentId)?.title || 'thread'
-    const batch = reserveBatch(projectId, agentId, go, 'direct')
+    const batch = await reserveBatch(projectId, agentId, go, 'direct')
     let result: DirectResult | null
     try {
       result = await direct(projectId, agentId, go, batch.current, batch.attempt)
@@ -865,13 +983,13 @@ export function createQueue(d: QueueDeps) {
       // automatic retry or a replacement. An exception after start, including
       // a timeout, leaves the reservation intact with its original pictures.
       if (!(error instanceof DeliveryRefused)) {
-        batch.settle()
+        await batch.settle()
         return true
       }
       const raw = error.message
       const wait = d.waitsForPassing?.() && deliveryFailureKind(raw) === 'transient' ? deliveryWait(raw) : null
       const why = wait && !raw.includes(wait) ? `${raw} ${wait}` : raw
-      const saved = batch.settle((q, rows) => {
+      const saved = await batch.settle((q, rows) => {
         for (const m of rows) {
           if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title, said: m.text, outcome: `Queued: ${why}` })
           delete m.receipt
@@ -883,11 +1001,11 @@ export function createQueue(d: QueueDeps) {
       return true
     }
     // A card without a direct route goes through the legacy relay.
-    if (!result) return !batch.settle((_, rows) => {
+    if (!result) return !await batch.settle((_, rows) => {
       for (const m of rows) { delete m.receipt; delete m.waitingFor; delete m.deliveryError }
     })
     const sent = result
-    batch.settle((q, rows) => {
+    await batch.settle((q, rows) => {
       q.directThreads = [...new Set([...(q.directThreads ?? []), agentId])]
       for (const m of rows) {
         if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title, said: m.text, outcome: sent.state === 'queued' ? (sent.reason === 'step' ? 'Queued for its next tool step.' : 'Queued until it finishes, then resumed directly.') : 'Sent directly.' })
@@ -925,14 +1043,20 @@ export function createQueue(d: QueueDeps) {
       try { pictures = d.savePictures(images, { projectId, agentId }) }
       catch { /* The orchestrator can still see the images. */ }
     }
-    const batch = reserveBatch(projectId, agentId, go, 'relay')
+    const batch = await reserveBatch(projectId, agentId, go, 'relay')
+    if (!batch.current()) {
+      await batch.settle((_, rows) => {
+        for (const m of rows) { delete m.receipt; delete m.waitingFor; delete m.deliveryError }
+      })
+      return
+    }
     try {
       d.send(projectId, relayPrompt(title, agentId, texts, !run?.working, pictures), images, { thread: title, shown: texts.join('\n\n'), ...(go.every(m => m.byYou) ? { byYou: true } : {}) })
     } catch {
-      batch.settle()
+      await batch.settle()
       return
     }
-    if (batch.settle((_, rows) => {
+    if (await batch.settle((_, rows) => {
       for (const m of rows) {
         m.receipt = { ...m.receipt!, phase: 'sent' }
         m.state = 'sent'
@@ -989,6 +1113,8 @@ export function createQueue(d: QueueDeps) {
   }
 
   function helperFinished(projectId: string, agentId: string, outcome: string, attempt?: string): boolean {
+    const key = handoffKey(projectId, agentId)
+    if (delivering.has(key)) finishedDuringDelivery.add(key)
     const q = stored(projectId)
     const belongs = (m: ThreadMessage) => matches(m, agentId, attempt) || (m.agentId === agentId && m.receipt?.route === 'step' && m.receipt.phase === 'acknowledged')
     const mine = q.threads.filter(belongs)
@@ -1027,6 +1153,14 @@ export function createQueue(d: QueueDeps) {
   // a fresh helper of the same type starts with its notes, its open plan steps and his message (carryOn), or, when none
   // can, the orchestrator gets it. Only his own words (or a recalled answer) have it; anything else is a plain Retry.
   async function retryThreadMessage(projectId: string, id: string, followUp = false): Promise<MessageQueue> {
+    const key = handoffKey(projectId, id)
+    if (retrying.has(key)) return view(projectId)
+    retrying.add(key)
+    try { return await retryOne(projectId, id, followUp) }
+    finally { retrying.delete(key) }
+  }
+
+  async function retryOne(projectId: string, id: string, followUp: boolean): Promise<MessageQueue> {
     const m = stored(projectId).threads.find(m => m.id === id && m.state === 'queued' && m.waitingFor === 'retry')
     if (!m || delivering.has(handoffKey(projectId, m.agentId))) return view(projectId)
     if (followUp && m.receipt) throw Error(UNCERTAIN_DELIVERY)
@@ -1037,9 +1171,9 @@ export function createQueue(d: QueueDeps) {
         if (await carryOn(projectId, m.agentId, [m.id], m.deliveryError || 'the owner asked for a follow-up job')) return view(projectId)
       } finally { delivering.delete(key) }
     }
-    change(projectId, q => {
+    await changeAsync(projectId, q => {
       const retry = q.threads.find(x => x.id === id && x.agentId === m.agentId && x.state === 'queued' && x.waitingFor === 'retry')
-      if (retry) {
+      if (retry && retry.receipt?.id === m.receipt?.id) {
         delete retry.receipt
         delete retry.waitingFor
         delete retry.deliveryError
@@ -1190,8 +1324,8 @@ export function createQueue(d: QueueDeps) {
       d.emit(projectId, view(projectId))
       if (!isHeld(projectId) || holdsYours(projectId)) continue
       if (!d.chat(projectId).open && stored(projectId).chat.some((m) => m.byYou)) {
-        void d.openChat(projectId).then(() => flushChat(projectId), () => {})
-      } else flushChat(projectId)
+        void d.openChat(projectId).then(() => flushChat(projectId)).catch(() => notify(projectId))
+      } else void flushChat(projectId).catch(() => notify(projectId))
       void relayWaiting(projectId).catch(() => {})
     }
   }
@@ -1212,11 +1346,13 @@ export function createQueue(d: QueueDeps) {
 
   return {
     send,
+    submit,
     edit,
     setTitle,
     askTitle,
     replaceSubmission,
     remove,
+    removeQueued,
     reorder,
     sendNow,
     startHeldNow,

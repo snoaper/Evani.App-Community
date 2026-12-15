@@ -64,7 +64,7 @@ for (const engine of ['claude', 'codex']) {
     // Reopen what the interrupted process already put on disk.
     const interrupted = start()
     await interrupted.resumeThreads('p')
-    interrupted.ready('p')
+    await interrupted.ready('p')
     interrupted.retryWaiting('p')
     assert.equal(interrupted.resumeMessageCount('p'), 0)
     assert.equal(interrupted.retryRoomHeld('p'), 0)
@@ -159,7 +159,7 @@ test('a timeout after launch cannot become a passing wait, even if a later hook 
   await send(c)
   const id = row(c).receipt.id
   c.helperFinished('p', 'w', 'network timed out', id)
-  c.ready('p')
+  await c.ready('p')
   await c.resumeThreads('p')
   assert.equal(calls, 1)
   assert.equal(fresh, 0)

@@ -126,7 +126,7 @@ test('direct helper input interrupted in flight is held across restarts until ex
   for (let i = 0; i < 2; i++) {
     const c = controller(f.open(), { direct })
     await c.resumeThreads('p')
-    c.ready('p')
+    await c.ready('p')
     assert.equal(f.saved().p.threads[0].waitingFor, 'retry')
     assert.deepEqual(sent, [])
   }
@@ -154,7 +154,7 @@ test('only a durable snapshot covering a change can release its receipts', () =>
   assert.deepEqual(released, ['already saved', 'first', 'second', 'quit'])
 })
 
-test('a queued message stays recoverable until the matching outbox save completes', t => {
+test('a queued message stays recoverable until the matching outbox save completes', async t => {
   const f = fixture(t)
   f.seed({ p: { ...queue(), chat: [message('a'), message('b')] } })
   const receipts = createSaveReceipts()
@@ -170,12 +170,12 @@ test('a queued message stays recoverable until the matching outbox save complete
     },
     afterStateSaved: receipts.afterSave
   })
-  c.ready('p')
+  await c.ready('p')
   const older = receipts.snapshot()
   assert.deepEqual(c.getQueue('p').chat.map(m => m.id), ['b'])
-  c.restoreSkipped('p', 'a') // still handing off, so an early tap does nothing
+  await c.restoreSkipped('p', 'a') // still handing off, so an early tap does nothing
   assert.deepEqual(delivered, ['a'])
-  c.sendNow('p', 'b')
+  await c.sendNow('p', 'b')
   assert.deepEqual(delivered, ['a', 'b'])
   assert.equal(f.saved().p.skipped.length, 2)
   older()
@@ -184,27 +184,27 @@ test('a queued message stays recoverable until the matching outbox save complete
   assert.deepEqual(f.saved(), {})
 })
 
-test('an interrupted handoff needs an explicit restore and preserves its attachments and origin', t => {
+test('an interrupted handoff needs an explicit restore and preserves its attachments and origin', async t => {
   const f = fixture(t)
   f.seed({ p: { chat: [{ ...message(), byYou: true, owner: 'phone', workerModelJob: 'binding' }], threads: [] } })
   const sent = []
   const before = controller(f.open(), { send: (...args) => sent.push(args), afterStateSaved: () => {} })
-  before.ready('p')
+  await before.ready('p')
   const after = controller(f.open(), { send: (...args) => sent.push(args) })
-  after.ready('p')
+  await after.ready('p')
   assert.equal(sent.length, 1)
   const [held] = after.getQueue('p').skipped
   assert.match(held.reason, /Check the conversation/)
-  after.restoreSkipped('p', held.id)
-  after.restoreSkipped('p', held.id)
-  after.ready('p')
+  await after.restoreSkipped('p', held.id)
+  await after.restoreSkipped('p', held.id)
+  await after.ready('p')
   assert.equal(sent.length, 2)
   assert.deepEqual(sent[1], sent[0])
   assert.equal(f.saved().p.skipped[0].restoredAt, 200)
   assert.equal(f.saved().p.chat.length, 0)
 })
 
-test('a failed reservation never sends, and a failed final save cannot replay a send', t => {
+test('a failed reservation never sends, and a failed final save cannot replay a send', async t => {
   for (const failAt of [1, 2]) {
     const f = fixture(t)
     f.seed({ p: queue() })
@@ -216,14 +216,14 @@ test('a failed reservation never sends, and a failed final save cannot replay a 
     } })
     const c = controller(store, { send: () => sends++, onSkipped: () => notes++ })
     if (failAt === 1) {
-      assert.throws(() => c.sendNow('p', 'id'), /disk full/)
+      await assert.rejects(c.sendNow('p', 'id'), /disk full/)
       assert.equal(sends, 0)
       assert.deepEqual(c.getQueue('p').chat, queue().chat)
       assert.deepEqual(f.saved().p, queue())
     } else {
-      c.ready('p')
-      c.ready('p')
-      controller(f.open()).ready('p')
+      await c.ready('p')
+      await c.ready('p')
+      await controller(f.open()).ready('p')
       assert.equal(sends, 1)
       assert.equal(notes, 1)
       assert.equal(f.saved().p.skipped[0].id, 'id')
@@ -231,7 +231,7 @@ test('a failed reservation never sends, and a failed final save cannot replay a 
   }
 })
 
-test('a thrown dispatch keeps the uncertain message and never resends it automatically', t => {
+test('a thrown dispatch keeps the uncertain message and never resends it automatically', async t => {
   const f = fixture(t)
   f.seed({ p: queue() })
   const notes = []
@@ -239,20 +239,20 @@ test('a thrown dispatch keeps the uncertain message and never resends it automat
     send: () => { throw Error('engine unavailable') },
     onSkipped: (project, m) => notes.push([project, m.id])
   })
-  assert.throws(() => c.sendNow('p', 'id'), /engine unavailable/)
+  await assert.rejects(c.sendNow('p', 'id'), /engine unavailable/)
   assert.deepEqual(notes, [['p', 'id']])
   const after = controller(f.open())
-  after.ready('p')
+  await after.ready('p')
   assert.equal(after.getQueue('p').skipped[0].byYou, true)
 })
 
-test('manual recovery cannot bypass the original submission scope', t => {
+test('manual recovery cannot bypass the original submission scope', async t => {
   const f = fixture(t)
   f.seed({ p: { chat: [], threads: [], skipped: [{
     ...message(), interrupted: true, skippedAt: 1, reason: 'unconfirmed', submissionId: 'stale'
   }] } })
   const c = controller(f.open())
-  assert.throws(() => c.restoreSkipped('p', 'id'), /original conversation/)
+  await assert.rejects(c.restoreSkipped('p', 'id'), /original conversation/)
   assert.equal(c.getQueue('p').skipped[0].restoredAt, undefined)
   assert.equal(c.getQueue('p').chat.length, 0)
 })
@@ -279,17 +279,17 @@ test('real settings saves release queued entries after a quit flush or backgroun
       })
     }
   })
-  const send = id => {
+  const send = async id => {
     store.updateMessageQueue('p', q => q.chat.push({ ...message(id), text: id, byYou: true }))
-    c.ready('p')
+    await c.ready('p')
     assert.equal(f.saved().p.skipped[0].text, id)
   }
   try {
-    send('first')
+    await send('first')
     await new Promise(resolve => store.afterStateSaved(resolve))
     assert.deepEqual(f.saved(), {})
     assert.equal(settings().claudeDispatches[0].text, 'first')
-    send('second')
+    await send('second')
     assert.equal(store.flushState({ limitMs: 15000, quitting: true }), 'written')
     assert.deepEqual(f.saved(), {})
     assert.deepEqual(settings().claudeDispatches.map(row => row.text), ['first', 'second'])

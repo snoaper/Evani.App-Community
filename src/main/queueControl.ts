@@ -11,11 +11,12 @@ import type { WebContents } from 'electron'
 import type { MessageQueue } from '../shared/types'
 import * as chat from './chat'
 import { getActivity, onHookEvent, restoreForOwnerMessage } from './activity'
-import { afterStateSaved, findProject, getMessageQueues, updateMessageQueue } from './store'
+import { afterStateSaved, findProject, getMessageQueues, messageQueueSaving, updateMessageQueue, updateMessageQueueAsync } from './store'
 import { workerFileByIdSoon } from './transcript'
 import { createLookupCache } from './lookupCacheCore'
 import { transcriptLookupKey } from './workerTranscriptCore'
 import { createQueue } from './queue'
+import { queueForWindow } from './queueViewCore'
 import { beforeLaunch } from './threadReceiptCore'
 import { checkQueuedMessage, postSkipped, queueTest } from './queueCheck'
 import { requestTitle, sweepTitles } from './queueTitle'
@@ -127,6 +128,8 @@ export function threadWorking(projectId: string, agentId: string): boolean {
 export const queue = createQueue({
   queues: getMessageQueues,
   update: (projectId, change) => void updateMessageQueue(projectId, change),
+  updateAsync: updateMessageQueueAsync,
+  saving: messageQueueSaving,
   afterStateSaved,
   // Stage 5 S4 (jobs.resume on): a message held by a passing problem is a wait that sends itself (WORKERS-107).
   waitsForPassing: () => resumeOn(),
@@ -200,7 +203,7 @@ export const queue = createQueue({
     }
   },
   emit: (projectId: string, q: MessageQueue) => {
-    if (ui && !ui.isDestroyed()) ui.send('queue:update', projectId, q)
+    if (ui && !ui.isDestroyed()) ui.send('queue:update', projectId, queueForWindow(q))
     tellUpdate(projectId, q)
   },
   now: Date.now,
@@ -209,7 +212,7 @@ export const queue = createQueue({
   onRemoved: (projectId, item) => tellQueue(projectId, item.text, 'removed'),
   onReady: (projectId) => tellReady(projectId),
   // A short plain title for a waiting message with no known shape: the small model makes it once (queueTitle.ts).
-  needsTitle: (projectId, item) => requestTitle(projectId, item, (title) => void queue.setTitle(projectId, item.id, item.text, title)),
+  needsTitle: (projectId, item) => requestTitle(projectId, item, (title) => void queue.setTitle(projectId, item.id, item.text, title).catch(() => {})),
   // Still needed? Checked once before it goes; held back with a note in the chat if not.
   check: checkQueuedMessage,
   onSkipped: postSkipped,
@@ -233,7 +236,7 @@ if (!queueTest) for (const projectId of Object.keys(getMessageQueues())) void qu
 toolGate.onHeldChange((projectId) => queue.refresh(projectId))
 
 // Messages already waiting (before a restart) get their titles too, and again when a chat is opened (a try that failed earlier).
-const sweep = () => sweepTitles((projectId, item, title) => void queue.setTitle(projectId, item.id, item.text, title))
+const sweep = () => sweepTitles((projectId, item, title) => void queue.setTitle(projectId, item.id, item.text, title).catch(() => {}))
 sweep()
 chat.onChatOpened(() => sweep())
 
