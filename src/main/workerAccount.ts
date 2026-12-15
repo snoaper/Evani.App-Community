@@ -96,7 +96,7 @@ import { runCodexHelper, type CodexHelperResult, type CodexHelperRun } from './c
 import { CODEX_CHAT_CLI_VERSIONS } from './codexChatRuntimeCore'
 import { observeRuntime } from './workerMonitorCore'
 import { codexRuntimeMode, tripCodexRuntime } from './codexRuntimeMode'
-import { addCodexRuntimeHelper, codexGateWhy, codexPauseRefused, noteCodexRuntimeShadow, removeCodexRuntimeHelper } from './codexHelperLive'
+import { addCodexRuntimeHelper, codexGateWhy, codexPauseRefused, noteCodexRuntimeShadow, onCodexRuntime, removeCodexRuntimeHelper } from './codexHelperLive'
 import { queueEngineResume } from './jobResumeHook'
 import { resumeOn } from './jobResumeMode'
 import { codexWorkerDesk } from './codexWorkerDesk'
@@ -2735,7 +2735,12 @@ export function registerCapabilities(): void {
       const run = getActivity(projectId).runs.find((r) => r.id === runId)
       if (!run) return null
       const project = getState().projects.find((x) => x.id === projectId)
-      return { runId, worker: run.worker, task: run.task, caps: runRecord(run, { chromeOn: !!project && chromeEnabled(project), openAi: isOpenAiAccount }) }
+      const caps = runRecord(run, {
+        chromeOn: !!project && chromeEnabled(project),
+        openAi: isOpenAiAccount,
+        codexRuntime: onCodexRuntime(runId) && codexRuntimeMode() === 'on'
+      })
+      return { runId, worker: run.worker, task: run.task, caps }
     },
     start: async (projectId, o) => {
       const project = getState().projects.find((x) => x.id === projectId)

@@ -6,8 +6,26 @@ import test from 'node:test'
 register('./ts-resolve.mjs', import.meta.url)
 
 const { ChatInbox } = await import('../src/main/chatRuntime.ts')
+const { capabilitiesOf, ORCHESTRATOR_MIN_CONTEXT } = await import('../src/shared/capabilities.ts')
 const { ClaudeChatRuntime, claudeTurnOutcome } = await import('../src/main/claudeChatRuntime.ts')
 const { CodexChatRuntime, codexInput, CODEX_CHAT_CLI_VERSION } = await import('../src/main/codexChatRuntimeCore.ts')
+
+test('model admission and runtime controls are independent evidence', () => {
+  const codex = { engine: 'codex', model: 'fixture', inputs: ['text'] }
+  const candidate = capabilitiesOf(codex)
+  const live = capabilitiesOf({ ...codex, codexRuntime: true })
+  assert.equal(candidate.steer || candidate.pause, false)
+  assert.ok(live.steer && live.pause)
+  assert.equal(live.imagesIn || live.plugins || live.chrome, false)
+  const local = { engine: 'local', model: 'fixture', caps: { tools: true, images: false, contextTokens: ORCHESTRATOR_MIN_CONTEXT } }
+  assert.equal(capabilitiesOf(local).orchestrate, true)
+  for (const change of [{ tools: null }, { tools: false }, { contextTokens: ORCHESTRATOR_MIN_CONTEXT - 1 }]) {
+    assert.equal(capabilitiesOf({ ...local, caps: { ...local.caps, ...change } }).orchestrate, false)
+  }
+  const failed = capabilitiesOf({ ...local, proven: { at: '2026-01-01', result: 'fails', note: 'fixture' } })
+  assert.equal(failed.tools || failed.orchestrate, false)
+  assert.equal(capabilitiesOf({ engine: 'claude', model: 'fixture', chromeOn: true }).chrome, true)
+})
 
 test('a refused handoff keeps the original message before later inputs with no duplicate', async () => {
   const inbox = new ChatInbox()

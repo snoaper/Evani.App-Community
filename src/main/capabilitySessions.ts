@@ -45,9 +45,11 @@ export function providerRecord(providerId: string | undefined, model: string, cl
 export const sessionRecord = (env: Record<string, string | undefined>, model: string): Capabilities => providerRecord(env.VIBEDECK_MODEL_PROVIDER, model, env.VIBEDECK_CLOUD_PROXY === '1')
 
 /** The record of a helper's run, from what its start saved (AgentRun.modelProvider, codexModel, model). */
-export function runRecord(run: Pick<AgentRun, 'model' | 'codexModel' | 'modelProvider' | 'account'>, o: { chromeOn?: boolean; openAi?: (account: string) => boolean } = {}): Capabilities {
+export function runRecord(run: Pick<AgentRun, 'model' | 'codexModel' | 'modelProvider' | 'account'>, o: { chromeOn?: boolean; openAi?: (account: string) => boolean; codexRuntime?: boolean } = {}): Capabilities {
   if (run.modelProvider) return providerRecord(run.modelProvider.id, run.model ?? '', run.modelProvider.managedCloud === true)
-  if (run.codexModel || (run.account && o.openAi?.(run.account))) return capabilitiesOf({ engine: 'codex', model: run.codexModel || run.model || 'OpenAI' })
+  if (run.codexModel || (run.account && o.openAi?.(run.account))) {
+    return capabilitiesOf({ engine: 'codex', model: run.codexModel || run.model || 'OpenAI', codexRuntime: o.codexRuntime })
+  }
   return capabilitiesOf({ engine: 'claude', model: run.model || 'Claude', label: claudeLabel(run.model), chromeOn: o.chromeOn === true })
 }
 
