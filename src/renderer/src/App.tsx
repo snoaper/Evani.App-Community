@@ -5,6 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { bindSwitchState, takeMainState } from './projectSwitchStore'
 import type { AppState, PauseState, ProjectActivity, RestartRequest, UpdateStatus } from '../../shared/types'
 import { api } from './util'
+import { createActivityLoader, initialActivity } from './activityReads'
 import { noteAccountMode } from './accountStore'
 import { setHaiku55 } from '../../shared/workers'
 import { runsWorking } from '../../shared/chatSendGate'
@@ -107,6 +108,7 @@ export default function App() {
   // Settings > Models' on/off switches, for every picker and worker list in this window.
   useEffect(() => syncModelToggles(state?.settings), [state?.settings])
   const [activities, setActivities] = useState<Record<string, ProjectActivity>>({})
+  const activityLoader = useRef<ReturnType<typeof createActivityLoader> | null>(null)
   const [changes, setChanges] = useState<FileChanges>({ version: 0, paths: [] })
   // Open again after a window reload for a window update, if it was open (reloadMemory.ts).
   const [showSettings, setShowSettings] = useState(() => recall<boolean>('settings-open') === true)
@@ -296,7 +298,8 @@ export default function App() {
       .haiku55()
       .then(setHaiku55, () => {})
       .then(() => api.getState())
-      .then(async (s) => {
+      .then((s) => {
+        if (activityLoader.current !== loader) return
         setState(s)
         // Orchestrators and web chats already running (e.g. the window reloaded
         // for a window update while they worked): show them again. Opening a
@@ -310,11 +313,8 @@ export default function App() {
             }
           })
           .catch(() => {})
-        // Load every project's threads so the sidebar can show who's working.
-        for (const p of s.projects) {
-          const activity = await api.getActivity(p.id)
-          setActivities((prev) => ({ ...prev, [p.id]: activity }))
-        }
+        const selected = s.webChats?.find(w => w.id === s.selectedWebChatId)?.projectId ?? s.selectedProjectId
+        void loader.start(s.projects, selected)
       })
     const offFiles = api.onFilesChanged((id, paths) => {
       if (id === projectIdRef.current) setChanges((c) => ({ version: c.version + 1, paths }))
@@ -331,14 +331,16 @@ export default function App() {
       heldActivity = null
       if (batch) setActivities((prev) => ({ ...prev, ...batch }))
     }
-    const offActivity = api.onActivity((id, activity) => {
+    const loader = createActivityLoader(initialActivity, (id, activity) => {
       if (!heldActivity) {
-        heldActivity = {}
+        heldActivity = Object.create(null) as Record<string, ProjectActivity>
         activityFrame = requestAnimationFrame(applyActivity)
         activityTimer = setTimeout(applyActivity, 250)
       }
       heldActivity[id] = activity
     })
+    activityLoader.current = loader
+    const offActivity = api.onActivity(loader.changed)
     api.getUpdateStatus().then(setUpdate).catch(() => {})
     // Evani.App's own orchestrator asking to restart: show the same confirmation as the button.
     const offRestart = api.onRestartRequest((request) => setRestartRequest(request))
@@ -358,6 +360,8 @@ export default function App() {
     return () => {
       offFiles()
       offActivity()
+      activityLoader.current = null
+      loader.close()
       cancelAnimationFrame(activityFrame)
       clearTimeout(activityTimer)
       offRestart()
@@ -419,7 +423,7 @@ export default function App() {
     if (!project) return
     if (isAssistant(project)) void api.assistantPrepare().catch(() => {}).then(() => api.watchFiles(project.id).catch(() => {}))
     else api.watchFiles(project.id).catch(() => {})
-    if (!activities[project.id]) api.getActivity(project.id).then((a) => setActivities((prev) => ({ ...prev, [project.id]: a })))
+    void activityLoader.current?.ensure(project.id)
     // A project moved to a new folder ("Change path…") is watched there.
   }, [project?.id, project?.path])
 

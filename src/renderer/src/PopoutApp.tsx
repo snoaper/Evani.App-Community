@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AppState, ProjectActivity } from '../../shared/types'
 import { api } from './util'
+import { initialActivity } from './activityReads'
 import { isAssistant, userProjects } from '../../shared/assistant'
 import { runsWorking } from '../../shared/chatSendGate'
 import { POPOUT_CHAT } from '../../shared/popoutWindows'
@@ -75,7 +76,8 @@ export default function PopoutApp() {
   useEffect(() => {
     if (!project) return
     api.watchFiles(project.id).catch(() => {})
-    if (!activities[project.id]) api.getActivity(project.id).then((a) => setActivities((prev) => ({ ...prev, [project.id]: a }))).catch(() => {})
+    if (!activities[project.id]) initialActivity(project.id).then((a) =>
+      setActivities((prev) => prev[project.id] ? prev : { ...prev, [project.id]: a })).catch(() => {})
   }, [project?.id, project?.path])
 
   const customEntries = useCustomTabEntries() as { id: string; label: string }[]

@@ -12,6 +12,7 @@ import { threadTitles } from '../../shared/threadTitle'
 import { useAsks } from './askStore'
 import { useSentMessageEdits } from './sentMessageEditsStore'
 import { api } from './util'
+import { initialActivity } from './activityReads'
 
 const NONE: MentionThread[] = []
 
@@ -70,10 +71,9 @@ export function useMentionThreads(projectId: string | undefined, folder = ''): M
         setRecords(latestJobs)
       }
     }
-    void api
-      .getActivity(projectId)
+    void initialActivity(projectId)
       .then((a) => {
-        if (!live) return
+        if (!live || latest !== null) return
         latest = a?.runs ?? []
         latestJobs = a?.jobs
         flush()
