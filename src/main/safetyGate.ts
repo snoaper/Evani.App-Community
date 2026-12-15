@@ -289,14 +289,14 @@ function switches(): string {
 // Stage 6 T11: the conformance smoke (conformanceSmoke.ts). Its records go into the results file (`conformance`), which the
 // updater keeps in the data folder. EVANI_SMOKE_BREAK=1 (the hidden test copy only) breaks the stand-in's calls on purpose, to
 // prove the check fails.
-async function conformance(project: Project, out: { records: ConformanceRecord[] }, deadline: number): Promise<string | { skipped: string }> {
+async function conformance(project: Project, out: { records: ConformanceRecord[] }, deadline: number, signal: AbortSignal): Promise<string | { skipped: string }> {
   const mode = smokeGateMode()
   if (mode === 'off') return { skipped: 'switched off (tools.conformanceGate)' }
   const program = bundledClaude() ?? bundledClaudeIn(app.getAppPath())
   // Each Claude Code conversation inside 12 s (2–10 s measured on a busy PC); the OpenAI helper's (Stage 6 T11b, when Codex is
   // installed) inside 40 s (14–18 s measured on a quiet PC, 45–75 s with the CPU at 65 %: most of it Codex's own start). All
   // inside the check's own deadline: an engine that can't finish in the time left is skipped with its reason.
-  const r = await runConformanceSmoke(project, mode, { program, limitMs: 12_000, codexLimitMs: 40_000, deadline, broken: process.env.EVANI_SMOKE_BREAK === '1' })
+  const r = await runConformanceSmoke(project, mode, { program, limitMs: 12_000, codexLimitMs: 40_000, deadline, signal, broken: process.env.EVANI_SMOKE_BREAK === '1' })
   out.records = r.records
   try {
     saveConformanceRecords(r.records)
@@ -339,11 +339,11 @@ export async function runSafetyGate(d: GateDeps): Promise<GateResults> {
     'restart-update': async (signal) => restartUpdate(signal),
     'game-engine': async () => gameEngine(),
     switches: async () => switches(),
-    conformance: async () => {
+    conformance: async (signal) => {
       // Its own deadline: the time runChecks gives it (its timeout, or what is left of the list's budget), less a margin to tidy up.
       const own = list.checks.find((c) => c.id === 'conformance')?.timeoutMs ?? 45_000
       const deadline = Math.min(Date.now() + own, gateStarted + list.budgetMs) - 1_500
-      return conformance(samples.find((p) => p.id.endsWith('code')) ?? samples[0] ?? seedSamples()[0], smoke, deadline)
+      return conformance(samples.find((p) => p.id.endsWith('code')) ?? samples[0] ?? seedSamples()[0], smoke, deadline, signal)
     }
   }
   const smoke: { records: ConformanceRecord[] } = { records: [] }
