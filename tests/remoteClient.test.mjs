@@ -97,8 +97,9 @@ test('the shared client pairs, reconnects, and honors revocation through the rea
   const offer = pairing.newOffer(toB64(keys.publicKey), 'view')
   let saved = null
   const wire = []
+  let reads = 0
   const backend = {
-    projects: () => ({ projects: [{ id: 'alpha', name: 'Synthetic project', path: 'local-only' }] }),
+    projects: () => { reads++; return { projects: [{ id: 'alpha', name: 'Synthetic project', path: 'local-only' }] } },
     hasProject: id => id === 'alpha'
   }
   const hub = createHub({
@@ -124,6 +125,13 @@ test('the shared client pairs, reconnects, and honors revocation through the rea
   assert.deepEqual(result.projects, [{ id: 'alpha', name: 'Synthetic project' }])
   await assert.rejects(first.call('chat.send', ['alpha', 'text', 'queue']), /only view/)
   assert.equal(first.inFlight(), 0)
+  const pending = first.call('projects.list')
+  first.stop()
+  first.start()
+  await assert.rejects(pending, /Not connected/)
+  await tick()
+  assert.equal(first.status().kind, 'ready')
+  assert.equal(reads, 1)
   first.stop()
   await tick()
   assert.equal(hub.linkCount(), 0)
@@ -144,4 +152,21 @@ test('the shared client pairs, reconnects, and honors revocation through the rea
   assert.equal(saved, null)
   assert.equal(hub.linkCount(), 0)
   await assert.rejects(next.call('projects.list'))
+})
+
+test('stopping during a handshake cancels pending calls and all reach timers immediately', async () => {
+  const timers = new Set()
+  const client = createRemoteClient({
+    offer: { v: 1, exp: Date.now() + 10000 }, deviceName: 'Test',
+    store: { get: () => null, set() {} },
+    connect: () => ({ close() {}, send: () => assert.fail('socket was never opened') }),
+    timer: fn => { timers.add(fn); return () => timers.delete(fn) }
+  })
+  client.start()
+  const pending = client.call('projects.list')
+  assert.ok(timers.size > 0)
+  client.stop()
+  assert.equal(timers.size, 0)
+  await assert.rejects(pending, /Not connected/)
+  assert.equal(client.inFlight(), 0)
 })
