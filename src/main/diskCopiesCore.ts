@@ -36,8 +36,10 @@ import { gitEnvironment } from './boundedRunCore'
 import { heldBy, shallowNewest } from './diskPlacesCore'
 import { fileStep, started, stopped, watched, type RemoveHooks } from './diskRemoveHooks'
 import { HOLD_PARTIAL, HOLD_UNMADE, IN_USE_WHY, JOB_HELD_WHY, JOB_LEFT_WHY, JOB_UNKNOWN_WHY, JOB_USES_WHY, JOB_WHY, jobsState, jobsStateOf, removalLeft, removeNoFollow, sortItemsYielding, type JobAround, type JobSeen, type RemovalError } from './diskScanCore'
-import { IGNORED_ARGS, UNWATCHED_ARGS, UNWATCHED_WHAT, evaniOwnOnly, holdsNotes, ignoredFrom, ignoredResults, namesOf, unwatchedFrom } from './copyKeepCore'
-import { branchSavedRefusal } from './diskPolicyCore'
+import {
+  IGNORED_ARGS, UNWATCHED_ARGS, evaniOwnOnly, holdsNotes, ignoredFrom, ignoredResults, unwatchedFrom, intermediateName,
+  COPY_IDLE_MS, COPY_WHY, COPY_IGNORED_WHY, COPY_UNWATCHED_WHY, copyIgnoredWhy, copyUnwatchedWhy
+} from './copyKeepCore'
 import { hasRescueLater, rescueNotes, scratchHold } from './diskCopyRescueCore'
 import { RESCUE_FAIL_WHY, STRANDED_UNREAD_WHY, mergedMany, rescueStranded, strandedMany, strandedWhy, strandedWork, type Stranded, type StrandedCache, type StrandedLook } from './copyStrandedCore'
 import { NOT_NOTED_WHY } from '../shared/diskRemoved'
@@ -47,12 +49,11 @@ import type { RemovalNotes } from './diskRemovedCore'
 import { randomBytes } from 'node:crypto'
 import { cancelIntactAside, confirmCopyFence, copyPlanSafe, copySpaceAvailable, endCopyHold, fenceMatches, fenceRecord, holdPlanFor, makeHoldDir, recoveryFile, recoveryIdentity, takeHoldPlan, type CopyFence } from './diskHoldCore'
 
-export { holdsNotes }
+export { holdsNotes, COPY_IDLE_MS, COPY_WHY, COPY_IGNORED_WHY, COPY_UNWATCHED_WHY, copyIgnoredWhy, copyUnwatchedWhy }
 import { forgetMade, type MadeEntry } from '../../scripts/fileRecord.mjs'
 import { devWorkRoot } from '../../scripts/devWork.mjs'
 import { SPARE_WHY, spareInCopy, spareInLeftover } from './diskRefSpareCore'
 
-export const COPY_IDLE_MS = 86_400_000 // a day: a copy touched since then is still being worked in (no finished job on it)
 // Six hours, when every job that made it or worked in it is finished (Fable's aggressive plan, the owner's yes of
 // 20 Nov 2026: "be more aggressive"). A copy no job can be placed for keeps the full day.
 export const COPY_IDLE_SETTLED_MS = 6 * 3_600_000
@@ -618,6 +619,24 @@ export async function copyState(copy: string, git: GitRun = runGit): Promise<Cop
   return state
 }
 
+// The remover's last look at a working copy whose work is saved on a branch but is not in the main version yet (the owner's
+// tick and confirm only; never the one-click paths): asked of git again right now. Null: it may go (its branch stays).
+export async function branchSavedRefusal(it: Pick<DiskItem, 'policy' | 'path'>, copy: { head: string; branch?: string | null }, realRoot: string, git: GitRun): Promise<string | null> {
+  const p = it.policy
+  if (p?.tier !== 'branch-saved' || !p.head) return 'Holds work that is not in the main version yet'
+  if (!copy.branch) return 'Its commit is on no branch, so it stays'
+  const tip = await git(realRoot, ['rev-parse', '--verify', '-q', `refs/heads/${copy.branch}`], 20_000)
+  if (tip.code !== 0 || !/^[0-9a-f]{7,64}$/i.test(tip.stdout.trim())) return 'Its branch is gone, so it stays'
+  if (copy.head !== p.head || tip.stdout.trim() !== p.head) return 'Its branch or its commit has moved since the check: check again'
+  const state = await copyState(it.path, git)
+  if (state.clean !== true || state.merging) return 'It has changes that are not committed, so it stays'
+  if (state.unwatched.length) return 'It holds files git is not watching, so it stays'
+  if (state.results.some((r) => !intermediateName(r))) return 'It holds files git ignores that may be a finished result, so it stays'
+  const reach = await git(it.path, ['for-each-ref', '--contains', p.head, '--count=1', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags', 'refs/evani-rescue'], 30_000)
+  if (reach.code !== 0 || !reach.stdout.trim()) return 'Its commit is on no branch, so it stays'
+  return null
+}
+
 // Is every commit of `head` already in `main`?
 export async function mergedInto(realRoot: string, head: string, main: string, git: GitRun = runGit): Promise<boolean> {
   if (!head || !main) return false
@@ -673,35 +692,6 @@ export interface CopiesDeps {
   // a restart doesn't forget it). None: kept while this process runs.
   looks?: CopyLooks
 }
-
-export const COPY_WHY = {
-  unmerged: 'Holds work that is not in the main version yet',
-  changed: 'Has changes that are not committed',
-  merging: 'A merge is in progress in it',
-  locked: 'Locked in git',
-  job: 'A job that is not finished, or is on hold, works in it',
-  jobOpen: 'The job that made it is not finished',
-  jobHeld: 'The job that made it is paused, on hold or was stopped: it stays until you archive or resolve its thread',
-  notes: 'Holds a job’s notes or pictures in its own .evani folder, which would go with it: tick it yourself to remove it',
-  goneNotes: 'All its work is in the main version and nothing in it is unsaved; its job’s notes, pictures and results are kept in the main folder first; its branch stays',
-  submodules: 'Holds a git submodule, whose own history is kept with this copy and may be in no other place: tick it yourself to remove it',
-  stashed: 'Work was put aside (stashed) from its branch: it stays until that stash is applied or dropped',
-  recent: 'Changed in the last day, so still in use',
-  kept: 'Holds pictures or files you asked for',
-  own: 'One of Evani.App’s own task copies: it clears those itself',
-  unchecked: 'Not looked at this time (many copies): check again',
-  unread: 'Git couldn’t read it, so it stays',
-  gone: 'All its work is in the main version and nothing in it is unsaved; its branch stays',
-  orphan: 'An empty folder left by a working copy that is gone: only the empty folder goes',
-  orphanFull: 'It is not empty any more, so it stays',
-  orphanBack: 'It is a working copy again, so it stays'
-} as const
-// A copy holding files git ignores that nothing can make again (an export, a package, a setting): it waits for a tick.
-// A copy holding a tracked file git was told not to watch: a change in it is never shown, so it stays (F3).
-export const COPY_UNWATCHED_WHY = `Holds ${UNWATCHED_WHAT}`
-export const copyUnwatchedWhy = (rels: readonly string[]): string => `${COPY_UNWATCHED_WHY} (${namesOf(rels)}), so a change in them can’t be seen: it stays`
-export const COPY_IGNORED_WHY = 'Holds files git ignores that can’t be made again'
-export const copyIgnoredWhy = (rels: readonly string[]): string => `${COPY_IGNORED_WHY} (${namesOf(rels)}), which would go with it: tick it yourself to remove it`
 
 // What the last look found in a copy, kept while Evani.App runs, so a project with hundreds of copies is not asked
 // about every one each time: a copy on the same commit with no newer change holds what it held. Only what a check

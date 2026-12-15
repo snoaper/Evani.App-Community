@@ -36,7 +36,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { devWorkRoot } from './devWork.mjs'
+import { devWorkRoot } from './devWorkPaths.mjs'
 
 export const RECORD_DIR = '.evani'
 export const RECORD_FILE = 'files.jsonl'

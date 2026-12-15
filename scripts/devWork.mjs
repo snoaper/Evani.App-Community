@@ -14,47 +14,17 @@
 // (rust-shell/scripts/workDirs.mjs, moved out after Stage 2 merged: docs/refactor/DECISIONS.md, 2026-10-28).
 // Tests: tests/devWork.test.mjs, tests/workDirs.test.mjs.
 
-import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { recordMade } from './fileRecord.mjs'
-
-const LIVE_NAMES = ['Evani.App', 'Evani.App Beta']
-
-function inside(child, parent) {
-  const rel = path.relative(path.resolve(parent), path.resolve(child))
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
-}
-
-// The folder that holds every checkout's work folder (not created): one of the places Disk clean-up may clean
-// (src/main/diskContainCore.ts), and where test runs keep their temp files (`test-tmp/<run>`, scripts/test.mjs).
-export function devWorkBase(env = process.env) {
-  return env.EVANI_DEV_WORK
-    ? path.resolve(env.EVANI_DEV_WORK)
-    : env.LOCALAPPDATA
-      ? path.join(env.LOCALAPPDATA, 'Evani.App-dev')
-      : path.join(env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'evani-app-dev')
-}
+import { devWorkRoot } from './devWorkPaths.mjs'
+export { devWorkBase, devWorkRoot } from './devWorkPaths.mjs'
 
 // Who is making something, for the record (scripts/fileRecord.mjs): the script that runs, and its helper's session.
 export function madeBy(env = process.env) {
   const script = path.basename(String(process.argv[1] ?? '')).replace(/\.[cm]?js$/i, '')
   return { by: env.EVANI_MADE_BY || (script ? `script:${script}` : 'a script'), ...(env.CLAUDE_CODE_SESSION_ID ? { job: env.CLAUDE_CODE_SESSION_ID } : {}) }
-}
-
-// The base for this checkout (not created).
-export function devWorkRoot(repoRoot, env = process.env) {
-  const repo = path.resolve(repoRoot)
-  const id = `${path.basename(repo).replace(/[^A-Za-z0-9._-]+/g, '-') || 'repo'}-${crypto.createHash('sha256').update(repo.toLowerCase()).digest('hex').slice(0, 8)}`
-  const base = devWorkBase(env)
-  const root = path.join(base, id)
-  const live = [env.LOCALAPPDATA, env.APPDATA].filter(Boolean).flatMap((d) => LIVE_NAMES.map((n) => path.join(d, n)))
-  const hit = live.find((l) => inside(root, l))
-  if (hit) throw new Error(`The dev work folder (${root}) would be inside the live app's folder ${hit}; set EVANI_DEV_WORK elsewhere.`)
-  if (inside(root, repo)) throw new Error(`The dev work folder (${root}) would be inside the project folder; it must be outside it.`)
-  return root
 }
 
 // The merge line's own folder in a checkout's work folder (docs/merge-line.md): its list, lock, gate records and

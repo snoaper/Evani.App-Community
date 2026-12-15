@@ -20,7 +20,9 @@ import { buildFamily, type DiskItem, type ItemPolicy, type PolicyTier } from '..
 import { DELIVERABLES_FILE, KEEP_VERSIONS, defaultKindOf, kindLabel, parseDeliverables, placeText, planVersions, recordKindOf, recordRebuildable, recordSourceOf, type DeliverablesRecord, type VersionInput } from '../shared/diskDeliverables'
 import { copyLookKey, copyState, runGit, type CopyLooks, type GitRun } from './diskCopiesCore'
 import { sizeKey } from './diskFastScanCore'
-import { namesOf } from './copyKeepCore'
+import { intermediateName, namesOf } from './copyKeepCore'
+export { intermediateName } from './copyKeepCore'
+export { branchSavedRefusal } from './diskCopiesCore'
 
 export interface PolicyDeps {
   root: string // the project's real folder
@@ -188,11 +190,6 @@ function outputOf(it: DiskItem, rel: string, record: DeliverablesRecord | null):
 const nameOf = (rel: string): string => rel.replace(/\/+$/, '').split(/[\\/]/).pop() ?? rel
 
 // ---- Working copies ----
-
-// What a working copy holds among the files git ignores that its older rule calls "can't be made again" but that are a job's
-// own temp files, pictures or logs by name: not a finished result, so not a reason to keep the copy.
-const INTERMEDIATE = /(^|\/)(\.evani-(tmp|shot|shots|cache)-[^/]*|\.tmp(-[^/]*)?|tmp|temp|test-tmp|test-results|playwright-report|\.playwright[^/]*|\.evani\/(tmp|shots))\/?$/i
-export const intermediateName = (rel: string): boolean => INTERMEDIATE.test(rel.replace(/\/+$/, '') + '/')
 
 interface CopyFacts {
   ok: boolean // git could be asked, and nothing in it is unsaved
@@ -396,22 +393,4 @@ export async function applyRetentionPolicy(items: DiskItem[], d: PolicyDeps): Pr
     tiers[it.policy.tier].bytes += it.bytes
   }
   return { tiers, recordRead: !!record, problems: read.problems }
-}
-
-// The remover's last look at a working copy whose work is saved on a branch but is not in the main version yet (the owner's
-// tick and confirm only; never the one-click paths): asked of git again right now. Null: it may go (its branch stays).
-export async function branchSavedRefusal(it: Pick<DiskItem, 'policy' | 'path'>, copy: { head: string; branch?: string | null }, realRoot: string, git: GitRun): Promise<string | null> {
-  const p = it.policy
-  if (p?.tier !== 'branch-saved' || !p.head) return 'Holds work that is not in the main version yet'
-  if (!copy.branch) return 'Its commit is on no branch, so it stays'
-  const tip = await git(realRoot, ['rev-parse', '--verify', '-q', `refs/heads/${copy.branch}`], 20_000)
-  if (tip.code !== 0 || !/^[0-9a-f]{7,64}$/i.test(tip.stdout.trim())) return 'Its branch is gone, so it stays'
-  if (copy.head !== p.head || tip.stdout.trim() !== p.head) return 'Its branch or its commit has moved since the check: check again'
-  const state = await copyState(it.path, git)
-  if (state.clean !== true || state.merging) return 'It has changes that are not committed, so it stays'
-  if (state.unwatched.length) return 'It holds files git is not watching, so it stays'
-  if (state.results.some((r) => !intermediateName(r))) return 'It holds files git ignores that may be a finished result, so it stays'
-  const reach = await git(it.path, ['for-each-ref', '--contains', p.head, '--count=1', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags', 'refs/evani-rescue'], 30_000)
-  if (reach.code !== 0 || !reach.stdout.trim()) return 'Its commit is on no branch, so it stays'
-  return null
 }

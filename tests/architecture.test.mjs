@@ -33,7 +33,7 @@ test('source analysis distinguishes runtime cycles, lazy links and type-only imp
 
 test('the chat and queue initialize without their callers, and optional desktop features stay deferred', async () => {
   const main = 'src/main/chat.ts', queue = 'src/main/queueControl.ts', desktop = 'src/renderer/src/main.tsx'
-  const graph = inspectImports(await collectImports([main, queue, desktop]))
+  const graph = inspectImports(await collectImports(['src/main/index.ts', main, queue, desktop]))
   const reachable = root => {
     const modules = new Set([root])
     for (const file of modules) for (const dep of graph.imports[file]) modules.add(dep)
@@ -48,5 +48,5 @@ test('the chat and queue initialize without their callers, and optional desktop 
     assert.ok(!app.has(file), name + ' loaded with the chat')
   }
   for (const file of ['src/main/codexChat.ts', 'src/main/queueControl.ts', 'src/main/accounts.ts']) assert.ok(!chat.has(file), file)
-  assert.deepEqual(graph.cycles.filter(group => group.includes(main) || group.includes(queue)), [])
+  assert.deepEqual(graph.cycles, [])
 })
