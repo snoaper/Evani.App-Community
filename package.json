@@ -18,6 +18,7 @@
     "architecture": "node scripts/architecture.mjs",
     "scan:source": "node scripts/scan-source.mjs",
     "bench": "node scripts/bench-client.mjs",
+    "bench:startup": "node scripts/bench-startup.cjs",
     "test": "node --test --test-concurrency=2 \"tests/*.test.mjs\" \"rust-shell/bridge/*.test.cjs\"",
     "test:native": "cargo test --locked --manifest-path rust-shell/Cargo.toml --workspace --lib --bins --test ownership -- --test-threads=1",
     "test:webview": "node scripts/test-webview.mjs",
