@@ -65,9 +65,23 @@ An isolated app profile separates local settings. It is not a security sandbox. 
 
 After a normal install and build, `npm run smoke` starts the compiled app hidden and muted with a temporary profile. It checks startup, desktop bridge handlers, chat, helper tools and a synthetic phone connection. It uses stand-in services. Some checks need the relevant command-line tool installed locally. Read individual warnings even when the command passes. If a check fails, the command prints the local profile path for investigation.
 
+The runner checks the [recorded verdict](../rust-shell/scripts/gateCore.mjs) against the [community checklist](../rust-shell/safety/checks.json) and prints timings. `launchToChecks` includes the renderer readiness wait, settling time and IPC registration check. `checks` covers the listed probes. `total` includes Electron shutdown. Compare runs with the same helper tools installed.
+
 The community update check verifies the compiled entry points, the presence of the source update guide and the absence of the private installer updater. Official installer recovery is tested separately by the release team.
 
 The Electron development runtime cannot validate signed tab bundles that require the native shell. A log message that a tab signature needs the Rust shell means the tab stayed unavailable. Leave signature checks in place. The main window and built-in client tests can still run.
+
+## Measure local performance
+
+Run `npm run bench` with Node 24 before and after a change, on the same machine and power plan. The [benchmark](../scripts/bench-client.mjs) warms up once, then reports median and maximum times across seven samples. It prints aggregate counts and timings only. It needs no account or running app.
+
+| Workload | What to compare |
+| --- | --- |
+| Chat inbox | Time to enqueue, close and drain 128, 4,096 and 32,768 ordered events. A large burst exercises a backlogged stream. |
+| Remote queue | Time and JSON bytes for a phone view of 20 queued, 100 thread and 20 skipped messages with synthetic attachments. |
+| Persistence | Time and [metered writes](../src/main/writeMeterCore.ts) for 200 changes to a 128 KiB fixture. The test reads the final version back and removes its temporary directory. |
+
+During consolidation, a Windows x64 run with Node 24.15.0 took about 1,150 ms for the largest inbox burst before batching and under 4 ms with batching. The save queue already combined 200 requests into two writes. These are isolated measurements. Compare the smoke timings separately for end-to-end effects. Timing thresholds stay out of CI because machine load and filesystem latency vary.
 
 ## Update a community checkout
 

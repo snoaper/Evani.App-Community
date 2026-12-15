@@ -10,34 +10,43 @@ export interface ChatRuntime<Input, Event> {
 // Starts can wait for admission or a model to become available. Keep messages
 // in the same inbox until the runtime starts, including pictures and ordering.
 export class ChatInbox<Input> implements AsyncIterable<Input> {
+  // Incoming messages append to queue. Flip a batch only once and pop from
+  // its end, so a burst of engine events never shifts the whole array per read.
   private queue: Input[] = []
-  private wake: ((r: IteratorResult<Input>) => void) | null = null
+  private reading: Input[] = []
+  private waiters: ((r: IteratorResult<Input>) => void)[] = []
   private closed = false
 
   push(message: Input): void {
-    if (this.wake) {
-      this.wake({ value: message, done: false })
-      this.wake = null
-    } else this.queue.push(message)
+    if (this.closed) throw new Error('The chat inbox is closed.')
+    const wake = this.waiters.shift()
+    if (wake) wake({ value: message, done: false })
+    else this.queue.push(message)
   }
 
   close(): void {
     this.closed = true
-    this.wake?.({ value: undefined, done: true })
+    for (const wake of this.waiters.splice(0)) wake({ value: undefined, done: true })
   }
 
   // Messages waiting to be read (a start held for room keeps them here).
   get size(): number {
-    return this.queue.length
+    return this.reading.length + this.queue.length
   }
 
   take(): Input[] {
-    const out = this.queue
+    const out = this.reading.length ? this.reading.reverse().concat(this.queue) : this.queue
+    this.reading = []
     this.queue = []
     return out
   }
 
   replace(test: (message: Input) => boolean, update: (message: Input) => Input): boolean {
+    const next = this.reading.findLastIndex(test)
+    if (next >= 0) {
+      this.reading[next] = update(this.reading[next])
+      return true
+    }
     const at = this.queue.findIndex(test)
     if (at < 0) return false
     this.queue[at] = update(this.queue[at])
@@ -47,9 +56,13 @@ export class ChatInbox<Input> implements AsyncIterable<Input> {
   [Symbol.asyncIterator](): AsyncIterator<Input> {
     return {
       next: () => {
-        if (this.queue.length) return Promise.resolve({ value: this.queue.shift()!, done: false })
+        if (!this.reading.length && this.queue.length) {
+          this.reading = this.queue.reverse()
+          this.queue = []
+        }
+        if (this.reading.length) return Promise.resolve({ value: this.reading.pop()!, done: false })
         if (this.closed) return Promise.resolve({ value: undefined, done: true })
-        return new Promise((resolve) => (this.wake = resolve))
+        return new Promise((resolve) => this.waiters.push(resolve))
       }
     }
   }
