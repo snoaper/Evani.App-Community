@@ -47,7 +47,7 @@ export const COLD_SEND_OPTIONS: { value: ColdSendAction; label: string; descript
 // ---- Words ----
 
 // The notice above the message box when shortening is automatic (the owner's own wording, confirmed in the brief).
-export const COLD_COMPACT_NOTE = 'You’ve been away a while. Your next message will first compact the chat (sum up the earlier conversation), then be sent.'
+export { COLD_COMPACT_NOTE } from './cacheWarmth'
 
 // In the chat itself, in order: while it runs, then when it has finished (before the reply starts).
 export const COLD_SHORTENING_NOTICE = 'Compacting the chat before sending your message…'

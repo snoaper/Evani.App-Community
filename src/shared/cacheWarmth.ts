@@ -19,7 +19,6 @@
 import { HOUR_MS, cacheState, nextMessageCost, type ContextInfo } from './context'
 import { costOf } from './usageCost'
 import type { Billing } from './cacheAware'
-import { COLD_COMPACT_NOTE } from './coldCompact'
 
 // ---- The cold-send note ----
 
@@ -120,6 +119,8 @@ export function noticeRate(unit: CostUnit, warmth: Pick<KeepWarmStatus, 'perDoll
   if (unit === 'week') return { perDollar: warmth?.perDollarWeek ?? null, window: 'week', rough: !!warmth?.weekRough }
   return { perDollar: null, window: 'session', rough: false }
 }
+
+export const COLD_COMPACT_NOTE = 'You’ve been away a while. Your next message will first compact the chat (sum up the earlier conversation), then be sent.'
 
 // The note's words: where the chat can be shortened first (coldCompact.ts) the next message does that and names no
 // price (shortening still reads the whole conversation once, so no saving is claimed); otherwise today's note.

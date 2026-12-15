@@ -1,6 +1,6 @@
 // Topics: tools, running the helpers, Codex, Tess, the repository. See types.ts.
 import { doc, entry, ref, type BibleEntry } from './types'
-import { PLAYGROUND_DEFINITION, PLAYGROUND_MAX_TOTAL_MB } from '../../../platform/protocol/harnessProtocol'
+import { PLAYGROUND_DEFINITION, PLAYGROUND_MAX_TOTAL_MB } from '../../../platform/protocol/catalog'
 import { ORIGIN_QUESTION } from '../../../platform/protocol/origin'
 import { KINDS_SHORT } from '../../../platform/protocol/uploadRules'
 import { SHOW_GAME_TOOL_NAME } from './names'
