@@ -8,7 +8,8 @@ const { createRemoteClient } = await import('../src/shared/remoteClient.ts')
 const { newKeyPair, randomId, toB64 } = await import('../src/shared/remoteProtocol.ts')
 const { createPairing } = await import('../src/main/remotePairingCore.ts')
 const { createHub } = await import('../src/main/remoteHubCore.ts')
-const { callRemote, REMOTE_CALLS, REMOTE_WRITES } = await import('../src/main/remoteApiCore.ts')
+const { callRemote, remoteEvent, RemoteRefusal, REMOTE_CALLS, REMOTE_WRITES } = await import('../src/main/remoteApiCore.ts')
+const { patternsFor, setRedactionSecrets } = await import('../src/main/secretRedact.ts')
 const { PHONE_ROUTES } = await import('../src/shared/jobPhone.ts')
 
 // One in-memory link. Defer delivery like a socket, including close after the last frame.
@@ -41,10 +42,50 @@ function connect(hub, wire) {
 }
 
 test('the phone and desktop agree on the scope of each job action', async () => {
+  assert.ok(REMOTE_WRITES.includes('chat.send'))
+  assert.ok(PHONE_ROUTES.some(route => route.remote === 'threads.message'))
   for (const { remote, scope } of PHONE_ROUTES) assert.equal(REMOTE_CALLS[remote]?.scope, scope, remote)
   for (const name of REMOTE_WRITES) {
     await assert.rejects(callRemote({}, 'view', name, []), /only view/, name)
   }
+})
+
+test('malformed, unscoped and out-of-project calls stop before invoking a service', async () => {
+  const invoked = []
+  const backend = {
+    hasProject: id => id === 'alpha',
+    projects: () => invoked.push('read'),
+    chatSend: () => invoked.push('write')
+  }
+  for (const [scope, method, args] of [
+    [null, 'projects.list', []], ['view', 'projects.list', {}], ['view', 'projects.list', ['extra']],
+    ['send', 'toString', []], ['send', 'internalOnly', []], ['send', 'chat.send', ['alpha', 'text', 'invalid']],
+    ['send', 'chat.send', ['other', 'text', 'steer']], ['send', 'chat.send', ['alpha', 'text', 'steer', true]]
+  ]) await assert.rejects(callRemote(backend, scope, method, args), RemoteRefusal)
+  assert.deepEqual(invoked, [])
+})
+
+test('remote queue reads, writes and notifications share a bounded set of public fields', async t => {
+  const secret = 'synthetic-vault-value'
+  setRedactionSecrets(patternsFor(secret), 'test')
+  t.after(() => setRedactionSecrets([], 'test'))
+  const common = { id: 'm', text: 'review ' + secret, createdAt: 1, images: [{ data: 'local-only' }], futureMetadata: 'local-only' }
+  const source = {
+    chat: [common], threads: [{ ...common, agentId: 'w', pictures: 2, state: 'queued', mode: 'queue' }],
+    skipped: [{ ...common, reason: 'duplicate', skippedAt: 2 }], threadNotes: { entries: ['local-only'] }
+  }
+  const backend = { hasProject: id => id === 'alpha', chatQueue: () => source, chatSend: () => source }
+  const view = await callRemote(backend, 'view', 'chat.queue', ['alpha'])
+  assert.deepEqual(await callRemote(backend, 'send', 'chat.send', ['alpha', 'hello', 'steer']), view)
+  assert.deepEqual(remoteEvent('queue:update', ['alpha', source], backend.hasProject).a, ['alpha', view])
+  assert.equal(remoteEvent('queue:update', ['other', source], backend.hasProject), null)
+  assert.equal(remoteEvent('internalOnly', ['alpha', source], backend.hasProject), null)
+  assert.equal(view.threads[0].pictures, 2)
+  assert.equal(view.skipped[0].reason, 'duplicate')
+  for (const section of ['chat', 'threads', 'skipped']) assert.deepEqual(view[section][0].images, [])
+  assert.doesNotMatch(JSON.stringify(view), /local-only|synthetic-vault-value/)
+  assert.equal(source.skipped[0].images[0].data, 'local-only')
+  assert.equal(source.threads[0].text, 'review ' + secret)
 })
 
 test('the shared client pairs, reconnects, and honors revocation through the real hub', async t => {
