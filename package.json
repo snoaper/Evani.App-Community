@@ -15,9 +15,10 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test --test-concurrency=2 \"tests/*.test.mjs\"",
+    "test": "node --test --test-concurrency=2 \"tests/*.test.mjs\" \"rust-shell/bridge/*.test.cjs\"",
+    "test:native": "cargo test --locked --manifest-path rust-shell/Cargo.toml -p procown -p evani-guard -- --test-threads=2",
     "smoke": "node scripts/smoke.mjs",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build && node scripts/verify-client.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.302",

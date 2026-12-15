@@ -19,7 +19,7 @@ Node should report version 24. A new clone should have no changes. If you downlo
 
 ## Build without running the app
 
-This is the path used by the community checks. It avoids dependency installation scripts. It does not install all optional runtime binaries. Run checks locally before opening a pull request. The [example GitHub Actions workflow](client-checks.yml.example) shows how to run the same checks in an isolated Windows runner. It is included as documentation and does not run automatically.
+The [community workflow](../.github/workflows/client-checks.yml) runs on pull requests, pushes to `main` and manual dispatch. The Windows build starts with these commands, which skip dependency installation scripts. Run them locally before opening a pull request.
 
 ```powershell
 npm ci --include=dev --ignore-scripts --no-audit --no-fund
@@ -29,11 +29,15 @@ npm run check
 | Command | What it checks | Success looks like |
 | --- | --- | --- |
 | `npm run typecheck` | TypeScript project and desktop bridge types | Command exits successfully without TypeScript errors |
-| `npm test` | Account-scoped model choices, proxy behavior, limits and community boundaries | Test summary reports zero failures |
+| `npm test` | Standalone client tests and Rust sidecar bridge tests in Node | Test summary reports zero failures |
 | `npm run build` | Main process, preload bridge, renderer and remote page | Compiled files under `out/` |
-| `npm run check` | All three steps in order | Last build completes and exit code is zero |
+| `npm run check` | Typecheck, tests, build and output verification | Both desktop and remote assets pass verification |
+| `npm run test:native` | Windows process ownership, dummy process trees and launcher recovery | Cargo reports zero failures |
+| `npm audit --include=dev --audit-level=high` | Registry advisories for the locked dependencies | No high or critical findings |
 
 Use `node --test tests/cloudModelManagement.test.mjs` to run a single file while iterating. These tests use synthetic responses and a loopback proxy. Never attach a real credit wallet to a test.
+
+CI also runs the [startup check](#check-startup) on Windows. The separate native job uses the stable Rust MSVC toolchain, Visual Studio C++ build tools, Windows SDK and Node 24. It builds `procown` and `evani-guard` from the checked-in Cargo lockfile. The audit job needs registry access and can change as new advisories appear. None of these jobs needs account tokens, signing keys or a deployment environment. Keep the workflow read-only and use disposable runners.
 
 ## Run the client
 
