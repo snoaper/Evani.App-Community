@@ -14,6 +14,7 @@
 // Pure: no Electron, no files (tests/threadChain.test.mjs).
 
 import { isCarryOn } from './handoffNote'
+import type { SubmittedRequest } from './submittedRequest'
 import type { AgentUsage } from './usageCost'
 
 // What a run needs for linking and grouping (AgentRun has all of it).
@@ -28,6 +29,8 @@ export interface ChainRun {
   handedOverWhy?: string // why it handed over, when Evani.App knows (e.g. "you switched it to Sonnet · medium")
   continues?: string
   continuesWhy?: string
+  submittedRequest?: SubmittedRequest | null
+  carriedOnBy?: { id: string }
 }
 
 // ---- Reading an Agent call's prompt ----
@@ -112,10 +115,20 @@ export function pickPredecessor(o: { info: CarryOnInfo; task: string; newId: str
 }
 
 // The link to store on the new run (`continues`, `continuesWhy`), or {}.
-export function linkFor(o: { prompt: string | null | undefined; task: string; newId: string; runs: readonly ChainRun[] }): { continues?: string; continuesWhy?: string } {
+export function linkFor(o: { prompt: string | null | undefined; task: string; newId: string; runs: readonly ChainRun[]; request?: SubmittedRequest | null }): { continues?: string; continuesWhy?: string } {
   const info = carryOnInfo(o.prompt)
   const before = pickPredecessor({ info, task: o.task, newId: o.newId, runs: o.runs })
   if (!before) return {}
+  // An old link can be quoted again in a later brief. Once the handover
+  // has been taken, another request must keep its own identity and review
+  // choice. A real retry within the original request can still refer back.
+  const prior = before.submittedRequest
+  if (o.request && prior && (prior.submissionId !== o.request.submissionId ||
+    prior.projectId !== o.request.projectId || prior.owner !== o.request.owner)) {
+    const claimed = before.carriedOnBy?.id
+    if ((claimed && claimed !== before.id && claimed !== o.newId) ||
+      o.runs.some(run => run.id !== o.newId && run.id !== before.id && run.continues === before.id)) return {}
+  }
   return { continues: before.id, continuesWhy: before.handedOverWhy || (before.handedOver ? MEMORY_WHY : (info.why ?? DEFAULT_WHY)) }
 }
 
@@ -230,7 +243,7 @@ export function carriedOnIds(runs: readonly ChainRun[]): Set<string> {
   // A recorded "carried on by" (src/shared/carriedOn.ts) counts too, even where the chain didn't fold it in.
   const ids = new Set(runs.map((r) => r.id))
   for (const r of runs) {
-    const by = (r as { carriedOnBy?: { id?: string } }).carriedOnBy?.id
+    const by = r.carriedOnBy?.id
     if (by && by !== r.id && ids.has(by)) out.add(r.id)
   }
   return out

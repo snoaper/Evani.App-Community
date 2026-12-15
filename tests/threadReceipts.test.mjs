@@ -12,6 +12,23 @@ const { createDirectDelivery } = await import('../src/main/threadDirectCore.ts')
 const { beforeLaunch, DeliveryRefused, UNCERTAIN_DELIVERY } = await import('../src/main/threadReceiptCore.ts')
 const { wakeTabHelper } = await import('../src/main/tabWakeCore.ts')
 const { messageLabel, sentProblem } = await import('../src/shared/threadView.ts')
+const { linkFor } = await import('../src/shared/threadChain.ts')
+
+test('a consumed handover cannot move a different request onto the earlier job', () => {
+  const request = { submissionId: 'original', owner: 'one', projectId: 'p', text: 'Task' }
+  const next = { ...request, submissionId: 'new' }
+  const before = { id: 'old', task: 'Task', startedAt: 1, endedAt: 2, handedOver: true, submittedRequest: request }
+  const successor = { id: 'child', task: 'Task', startedAt: 3, continues: 'old' }
+  const link = (runs, scope) => linkFor({ runs, task: 'Task', newId: 'later', prompt: '<continue previous_id="old">Carry on</continue>', request: scope })
+  assert.equal(link([before], next).continues, 'old', 'an outstanding handover can still be taken')
+  // Either half of the link may survive a restart, or the successor may have aged out.
+  for (const runs of [[before, successor], [{ ...before, carriedOnBy: { id: 'child' } }]]) {
+    assert.equal(link(runs, request).continues, 'old')
+    assert.deepEqual(link(runs, next), {})
+    assert.deepEqual(link(runs, { ...request, owner: 'two' }), {})
+    assert.deepEqual(link(runs, { ...request, projectId: 'other' }), {})
+  }
+})
 
 const pictures = [{ data: 'YWJjZA==', mediaType: 'image/png' }]
 const send = (c, id = 'id') => c.sendToThread('p', 'w', 'synthetic', 'steer', pictures, true, 'thread', { id })

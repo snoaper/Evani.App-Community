@@ -833,7 +833,7 @@ function applyHook(project: Project, input: any): object {
     // Stage 5 S3 (on): a start that names a task ("Task: J12·T2", run_worker_on_account `task`) carries that task
     // on, by id, whatever its words (WORKERS-014).
     const namedHead = handed?.start?.mode === 'on' && !previous ? namedHeadSafe(project.id, a.runs, handed.start) : undefined
-    const found = namedHead ? { continues: namedHead.id, continuesWhy: NAMED_TASK_WHY } : previous ? { continues: previous.id, continuesWhy: 'Continued the same original task' } : handed ? linkFor({ prompt: handed.prompt, task, newId: agentId, runs: a.runs }) : {}
+    const found = namedHead ? { continues: namedHead.id, continuesWhy: NAMED_TASK_WHY } : previous ? { continues: previous.id, continuesWhy: 'Continued the same original task' } : handed ? linkFor({ prompt: handed.prompt, task, newId: agentId, runs: a.runs, request: run.submittedRequest }) : {}
     // The orchestrator's carry-on often names the old helper only in its words, with no tag or link line (P1-R37): a
     // brief naming the exact id of a helper that handed over, that nobody carries on yet, carries it on all the same.
     const namedOld = !found.continues && handed ? namedHandover(handed.prompt, a.runs, agentId) : undefined
