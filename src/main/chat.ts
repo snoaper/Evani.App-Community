@@ -5,12 +5,12 @@
 
 import { getSessionMessages, type CanUseTool, type PermissionResult, type Query, type SDKMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import './sdkWarnings' // drops the SDK's once-per-session "canUseTool will not be invoked" line (a known, intended setup)
-import { ChatInbox } from './chatRuntime'
+import { ChatInbox, type ChatRuntime, type ChatTurnOutcome } from './chatRuntime'
 import { noteParentPlanSessionStatus } from './planSessionCore'
 import { takeDirectThreadNotes } from './threadDirectCore'
 import { takeCheckNotes } from './threadStallCore'
 import { toolGate } from './toolGate'
-import { ClaudeChatRuntime } from './claudeChatRuntime'
+import { ClaudeChatRuntime, claudeTurnOutcome } from './claudeChatRuntime'
 import { CodexChatRuntime, codexInput } from './codexChatRuntimeCore'
 import { codexContextOf, saveCodexThread, type CodexContext } from '../shared/codexConversation'
 import { noticeFor } from '../shared/rulebook'
@@ -170,7 +170,7 @@ interface Chat {
   modelHeld?: boolean
   project: Project
   query: Query | null
-  runtime?: ClaudeChatRuntime
+  runtime?: ChatRuntime<SDKUserMessage, SDKMessage>
   codex?: CodexChatRuntime
   codexStart?: AbortController
   engineHistory?: boolean
@@ -465,7 +465,7 @@ function ready(chat: Chat): void {
 // (Next steps: a step sent to it leaves the list, and comes back if the turn
 // that took it errors or is stopped; see nextStepsCore.ts).
 type SentListener = (projectId: string, text: string, options: SendOptions) => void
-type TurnEndListener = (projectId: string, outcome: 'ok' | 'error' | 'stopped') => void
+type TurnEndListener = (projectId: string, outcome: ChatTurnOutcome) => void
 var sentListeners: SentListener[]
 sentListeners ??= []
 var turnEndListeners: TurnEndListener[]
@@ -1709,7 +1709,7 @@ function handleSdkMessage(chat: Chat, m: SDKMessage): void {
         sentFinished(chat.project.id, outcome.finished)
         sentUnlinked(chat.project.id, outcome.unlinked)
       }
-      if (!chat.web) tell(turnEndListeners, chat.project.id, chat.stopping ? 'stopped' : m.subtype !== 'success' || m.is_error ? 'error' : 'ok')
+      if (!chat.web) tell(turnEndListeners, chat.project.id, claudeTurnOutcome(m, !!chat.stopping))
       const stoppedHere = chat.stopping
       chat.stopping = false
       // More turns follow by themselves while Claude Code still has messages waiting.
@@ -1828,16 +1828,15 @@ function startCodex(chat: Chat, inbox: Inbox, canUseTool: CanUseTool): void {
       const events = runtime.start()
       // The inbox also covers messages typed during account checks and startup.
       // There is one consumer; messages and images are never rebuilt or dropped.
-      void (async () => {
-        for await (const message of inbox) {
-          if (!current()) break
-          const content = message.message.content
-          const blocks: any[] = typeof content === 'string' ? [{ type: 'text', text: content }] : Array.isArray(content) ? content : []
-          try {
-            runtime.send({ id: String(message.uuid ?? randomUUID()), input: codexInput(blocks) })
-          } catch { inbox.push(message); break }
+      void inbox.forwardTo(runtime, (message) => {
+        const content = message.message.content
+        const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : Array.isArray(content) ? content : []
+        return { id: String(message.uuid ?? randomUUID()), input: codexInput(blocks) }
+      }, current).catch(() => {
+        if (current() && chat.status.readiness?.state !== 'error') {
+          setReadiness(chat, { state: 'error', reason: 'OpenAI chat could not take this message. It remains visible; try again.', since: Date.now() })
         }
-      })().catch(() => { if (current()) setReadiness(chat, { state: 'error', reason: 'OpenAI chat could not take this message. It remains visible; try again.', since: Date.now() }) })
+      })
       for await (const event of events) {
         if (!current()) break
         if (event.kind === 'ready') {
@@ -3105,8 +3104,9 @@ export async function interrupt(projectId: string, by: 'user' | 'app' = 'user'):
   noteStop(projectId)
   const chat = chats.get(projectId)
   if ((chat?.query || chat?.codex) && chat.status.busy) chat.stopping = true
-  await chat?.runtime?.interrupt()
-  await chat?.codex?.interrupt()
+  // Capture the active session before awaiting it. An engine switch in the
+  // meantime must not interrupt the replacement conversation.
+  await (chat?.runtime ?? chat?.codex)?.interrupt()
 }
 
 // `message`: what a refusal tells Claude (unset: "The user declined this."), e.g. one made while you were away.

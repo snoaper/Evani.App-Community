@@ -1,5 +1,10 @@
-// Session lifecycle shared by chat engines. Chat owns the visible items, cards
-// and listeners; a runtime owns delivery and the engine's event stream.
+// Chat owns the visible items and cards. Each engine owns its native stream.
+// Starting a live runtime twice returns the same stream. A synchronous send
+// refusal means nothing was accepted. Later failures travel through the stream
+// and are never a signal to resubmit. Interrupt leaves the session available.
+// Close is terminal and idempotent, including before start.
+export type ChatTurnOutcome = 'ok' | 'error' | 'stopped'
+
 export interface ChatRuntime<Input, Event> {
   start(): AsyncIterable<Event>
   send(message: Input): void
@@ -51,6 +56,24 @@ export class ChatInbox<Input> implements AsyncIterable<Input> {
     if (at < 0) return false
     this.queue[at] = update(this.queue[at])
     return true
+  }
+
+  // For push-based engines. A synchronous refusal leaves the original
+  // message first for take(), including its identity and attachments.
+  async forwardTo<Wire>(
+    runtime: Pick<ChatRuntime<Wire, unknown>, 'send'>,
+    encode: (message: Input) => Wire,
+    current: () => boolean
+  ): Promise<void> {
+    for await (const message of this) {
+      if (!current()) return
+      try {
+        runtime.send(encode(message))
+      } catch (error) {
+        this.reading.push(message)
+        throw error
+      }
+    }
   }
 
   [Symbol.asyncIterator](): AsyncIterator<Input> {

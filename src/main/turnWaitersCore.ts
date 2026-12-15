@@ -4,7 +4,10 @@
 // compacting before a usage pause); turnEvents.ts wires it to the real chats.
 // Pure: tests/handoffNote.test.mjs.
 
-export type TurnOutcome = 'ok' | 'error' | 'stopped' | 'timeout'
+import type { ChatTurnOutcome } from './chatRuntime'
+
+// A waiter can time out even though the engine's turn is still running.
+export type TurnOutcome = ChatTurnOutcome | 'timeout'
 
 export function createTurnWaiters() {
   const waiters = new Map<string, ((outcome: TurnOutcome) => void)[]>()
