@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { register } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 register('./ts-resolve.mjs', import.meta.url)
 const { createMessageQueueStore } = await import('../src/main/messageQueueStoreCore.ts')
@@ -253,4 +253,47 @@ test('manual recovery cannot bypass the original submission scope', t => {
   assert.throws(() => c.restoreSkipped('p', 'id'), /original conversation/)
   assert.equal(c.getQueue('p').skipped[0].restoredAt, undefined)
   assert.equal(c.getQueue('p').chat.length, 0)
+})
+
+test('real settings saves release queued entries after a quit flush or background write', { timeout: 30000 }, async t => {
+  const f = fixture(t)
+  // The Node module hook supplies the Electron stand-in. Point every profile
+  // path at this test's folder before the desktop store first initializes.
+  const { app } = await import('electron')
+  const getPath = app.getPath
+  const dir = dirname(f.file)
+  app.getPath = key => key === 'userData' ? dir : join(dir, key)
+  const store = await import('../src/main/store.ts')
+  const { saveThread } = await import('../src/main/saveThreadCore.ts')
+  const settings = () => JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))
+  const c = controller({ load: store.getMessageQueues, update: store.updateMessageQueue }, {
+    afterStateSaved: store.afterStateSaved,
+    send(project, text, images, options) {
+      assert.equal(f.saved().p.skipped[0].interrupted, true)
+      const job = { id: text, project, owner: 'test', model: 'fixture', current: 'test', estimate: 0, automatic: false }
+      store.updateState(state => {
+        state.claudeDispatches ??= []
+        state.claudeDispatches.push({ job, text, images, options, state: 'pending' })
+      })
+    }
+  })
+  const send = id => {
+    store.updateMessageQueue('p', q => q.chat.push({ ...message(id), text: id, byYou: true }))
+    c.ready('p')
+    assert.equal(f.saved().p.skipped[0].text, id)
+  }
+  try {
+    send('first')
+    await new Promise(resolve => store.afterStateSaved(resolve))
+    assert.deepEqual(f.saved(), {})
+    assert.equal(settings().claudeDispatches[0].text, 'first')
+    send('second')
+    assert.equal(store.flushState({ limitMs: 15000, quitting: true }), 'written')
+    assert.deepEqual(f.saved(), {})
+    assert.deepEqual(settings().claudeDispatches.map(row => row.text), ['first', 'second'])
+  } finally {
+    if (store.settingsSaveBehind()) store.flushState({ limitMs: 15000, quitting: true })
+    await saveThread().close()
+    app.getPath = getPath
+  }
 })
