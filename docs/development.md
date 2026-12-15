@@ -40,6 +40,8 @@ Use `node --test tests/cloudModelManagement.test.mjs` to run a single file while
 
 CI also runs the [startup check](#check-startup) on Windows. The separate native job uses the stable Rust MSVC toolchain, Visual Studio C++ build tools, Windows SDK and Node 24. It builds `procown` and `evani-guard` from the checked-in Cargo lockfile. The audit job needs registry access and can change as new advisories appear. None of these jobs needs account tokens, signing keys or a deployment environment. Keep the workflow read-only and use disposable runners.
 
+Run the native suite serially with `npm run test:native`. Its Windows owner fixtures use the same build directory. Two concurrent owners can each recognize launchers from that directory while testing process scheduling. The serial run keeps the before and after readings independent.
+
 ## Run the client
 
 Review dependency and script changes before running someone else's branch. Use a disposable VM for untrusted code. In a trusted checkout, install the runtime dependencies and start live development.
