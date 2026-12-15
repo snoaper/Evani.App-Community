@@ -15,9 +15,11 @@ interface QueueStoreDeps {
 const record = (v: unknown): v is RecordValue => !!v && typeof v === 'object' && !Array.isArray(v)
 const id = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 const pictures = (v: unknown): boolean => Array.isArray(v) && v.every(p => record(p) && id(p.mediaType) && typeof p.data === 'string')
+const flags = ['byYou', 'auto', 'check', 'checked', 'direct', 'recall', 'continueWorkerModelJob', 'continueQQTask']
 const message = (v: unknown): v is RecordValue => record(v) && id(v.id) && typeof v.text === 'string' && Number.isFinite(v.createdAt)
   && (v.owner === undefined || v.owner === 'chat' || v.owner === 'thread' || v.owner === 'phone' || v.owner === 'card')
-  && (v.byYou === undefined || typeof v.byYou === 'boolean')
+  && (v.submissionId === undefined || id(v.submissionId))
+  && flags.every(key => v[key] === undefined || typeof v[key] === 'boolean')
 
 function validQueue(q: unknown): q is MessageQueue {
   if (!record(q) || !Array.isArray(q.chat) || !Array.isArray(q.threads)) return false
@@ -26,6 +28,7 @@ function validQueue(q: unknown): q is MessageQueue {
     && (m.state === 'queued' || m.state === 'sent' || m.state === 'relayed' || m.state === 'delivered')
     && (m.images === undefined || pictures(m.images)))) return false
   if (q.skipped !== undefined && !(Array.isArray(q.skipped) && q.skipped.every(m => message(m)
+    && (m.interrupted === undefined || m.interrupted === true)
     && typeof m.reason === 'string' && Number.isFinite(m.skippedAt) && pictures(m.images)))) return false
   if (q.directThreads !== undefined && !(Array.isArray(q.directThreads) && q.directThreads.every(id))) return false
   const notes = q.threadNotes

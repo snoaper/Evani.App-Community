@@ -217,6 +217,9 @@ export interface ChatInfo {
 export interface QueueDeps {
   queues(): Record<string, MessageQueue> // stored, by project id
   update(projectId: string, change: (queue: MessageQueue) => void): void
+  // Run once the outbox changes made by send() are durable. A synchronous
+  // consumer without a separate outbox needs no callback.
+  afterStateSaved?(done: () => void): void
   chat(projectId: string): ChatInfo
   openChat(projectId: string): Promise<void>
   // A chat waiting for room to start (the session ceiling, a busy PC): start it now, for your
@@ -303,6 +306,8 @@ export function createQueue(d: QueueDeps) {
   // The queued message being checked, by project: nothing else goes from that queue meanwhile.
   const checking = new Map<string, string>()
   const delivering = new Set<string>()
+  const handingOff = new Set<string>()
+  const handoffKey = (project: string, id: string) => JSON.stringify([project, id])
 
   const stored = (projectId: string): MessageQueue => d.queues()[projectId] ?? { chat: [], threads: [] }
   const heldStartsOf = (projectId: string): HeldStartItem[] => {
@@ -312,8 +317,13 @@ export function createQueue(d: QueueDeps) {
       return []
     }
   }
+  const visible = (projectId: string): MessageQueue => {
+    const q = stored(projectId)
+    if (!q.skipped || !handingOff.size) return q
+    return { ...q, skipped: q.skipped.filter(s => !handingOff.has(handoffKey(projectId, s.id))) }
+  }
   const view = (projectId: string): MessageQueue => ({
-    ...stored(projectId),
+    ...visible(projectId),
     ...(heldStartsOf(projectId).length ? { heldStarts: heldStartsOf(projectId) } : {}),
     held: isHeld(projectId),
     ...(holdAll && projectId !== holdExcept
@@ -423,6 +433,48 @@ export function createQueue(d: QueueDeps) {
     return view(projectId)
   }
 
+  // The message queue is saved synchronously but the engine outboxes are
+  // saved in the background. Move the entry to a recoverable, non-sending
+  // position before dispatch. A crash on either side of send() leaves the
+  // existing "Send it anyway" note, with the original attachments and scope.
+  function dispatchQueued(projectId: string, item: QueuedMessage, byYou: boolean): void {
+    const key = handoffKey(projectId, item.id)
+    const held: SkippedMessage = {
+      ...item, ...(byYou ? { byYou: true } : {}), interrupted: true, skippedAt: d.now(),
+      reason: 'Delivery could not be confirmed. Check the conversation before sending again'
+    }
+    d.update(projectId, q => {
+      q.chat = q.chat.filter(m => m.id !== item.id)
+      q.skipped = [held, ...(q.skipped ?? [])]
+    })
+    handingOff.add(key)
+    const uncertain = () => {
+      handingOff.delete(key)
+      d.emit(projectId, view(projectId))
+      d.onSkipped?.(projectId, held)
+    }
+    try {
+      d.send(projectId, item.text, item.images, ...optionsOf(item, byYou))
+    } catch (error) {
+      uncertain()
+      throw error
+    }
+    const saved = () => {
+      try {
+        d.update(projectId, q => {
+          q.skipped = q.skipped?.filter(s => s.id !== item.id || !s.interrupted)
+          if (!q.skipped?.length) delete q.skipped
+        })
+        handingOff.delete(key)
+      } catch {
+        uncertain()
+      }
+    }
+    if (d.afterStateSaved) d.afterStateSaved(saved)
+    else saved()
+    d.emit(projectId, view(projectId))
+  }
+
   // Send one queued message now (it steers if Claude is working), even while everything is
   // held: you chose it, so it goes as yours (no pause holds it back again on its way). That
   // includes the restart itself (holdsYours): you pressed it, and the pause marks the plan
@@ -430,8 +482,7 @@ export function createQueue(d: QueueDeps) {
   function sendNow(projectId: string, id: string): MessageQueue {
     const item = stored(projectId).chat.find((m) => m.id === id)
     if (!item) return view(projectId)
-    d.send(projectId, item.text, item.images, ...optionsOf(item, true))
-    drop(projectId, id)
+    dispatchQueued(projectId, item, true)
     return view(projectId)
   }
 
@@ -490,8 +541,7 @@ export function createQueue(d: QueueDeps) {
       void asked.catch(() => null).then((reason) => checked(projectId, asking, reason))
       return false
     }
-    d.send(projectId, next.text, next.images, ...optionsOf(next, !!next.byYou))
-    change(projectId, (q) => (q.chat = q.chat.filter((m) => m.id !== next.id)))
+    dispatchQueued(projectId, next, !!next.byYou)
     return true
   }
 
@@ -520,9 +570,15 @@ export function createQueue(d: QueueDeps) {
   // Send it anyway: back at the front of the queue exactly as it was, not checked
   // again, and sent at once if the orchestrator is ready.
   function restoreSkipped(projectId: string, id: string): MessageQueue {
-    const s = stored(projectId).skipped?.find((x) => x.id === id && !x.restoredAt)
+    const s = visible(projectId).skipped?.find((x) => x.id === id && !x.restoredAt)
     if (!s) return view(projectId)
-    const item: QueuedMessage = { id: d.newId(), text: s.text, images: s.images, createdAt: d.now(), checked: true }
+    if (s.interrupted && s.submissionId && !sentCanDeliver(projectId, s.submissionId)) {
+      throw Error('This submission is no longer waiting in its original conversation. Check the saved chat before sending a new message.')
+    }
+    const item: QueuedMessage = {
+      ...(s.interrupted ? { ...sentAs(s), byYou: s.byYou, submissionRevision: s.submissionRevision } : {}),
+      id: d.newId(), text: s.text, images: s.images, createdAt: d.now(), checked: true
+    }
     change(projectId, (q) => {
       q.chat.unshift(item)
       const kept = q.skipped?.find((x) => x.id === id)
@@ -1093,7 +1149,12 @@ function prune(q: MessageQueue, now: number): void {
 
 // Held messages: the latest few, for a week (a day once sent anyway).
 function pruneSkipped(list: SkippedMessage[], now: number): SkippedMessage[] {
-  return list.filter((s) => now - (s.restoredAt ?? s.skippedAt) < (s.restoredAt ? KEEP_DELIVERED_MS : KEEP_SKIPPED_MS)).slice(0, MAX_SKIPPED)
+  let ordinary = 0
+  return list.filter((s) => {
+    if (s.interrupted && !s.restoredAt) return true
+    if (now - (s.restoredAt ?? s.skippedAt) >= (s.restoredAt ? KEEP_DELIVERED_MS : KEEP_SKIPPED_MS)) return false
+    return ++ordinary <= MAX_SKIPPED
+  })
 }
 
 export type MessageQueueController = ReturnType<typeof createQueue>

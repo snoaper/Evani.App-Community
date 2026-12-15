@@ -11,7 +11,7 @@ import type { WebContents } from 'electron'
 import type { MessageQueue } from '../shared/types'
 import * as chat from './chat'
 import { getActivity, onHookEvent, restoreForOwnerMessage } from './activity'
-import { findProject, getMessageQueues, updateMessageQueue } from './store'
+import { afterStateSaved, findProject, getMessageQueues, updateMessageQueue } from './store'
 import { workerFileByIdSoon } from './transcript'
 import { createLookupCache } from './lookupCacheCore'
 import { transcriptLookupKey } from './workerTranscriptCore'
@@ -126,6 +126,7 @@ export function threadWorking(projectId: string, agentId: string): boolean {
 export const queue = createQueue({
   queues: getMessageQueues,
   update: (projectId, change) => void updateMessageQueue(projectId, change),
+  afterStateSaved,
   // Stage 5 S4 (jobs.resume on): a message held by a passing problem is a wait that sends itself (WORKERS-107).
   waitsForPassing: () => resumeOn(),
   // A test copy's fake orchestrator stands in for the real one (queueCheck.ts queueTest).

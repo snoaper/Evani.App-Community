@@ -17,6 +17,33 @@
 export const SAVE_LATE_MS = 60_000
 export const SAVE_RETRY_MS = 5_000
 
+// A dependent store can release its copy only after the snapshot containing
+// the change is durable. A retry or final synchronous flush may finish first.
+export function createSaveReceipts() {
+  let version = 0
+  let saved = 0
+  const waiting = new Map<() => void, number>()
+  return {
+    changed() { version++ },
+    afterSave(done: () => void) {
+      if (saved === version) done()
+      else waiting.set(done, version)
+    },
+    snapshot() {
+      const writing = version
+      return () => {
+        if (writing <= saved) return
+        saved = writing
+        for (const [done, at] of waiting) {
+          if (at > saved) continue
+          waiting.delete(done)
+          try { done() } catch { /* a dependent store cannot undo a successful save */ }
+        }
+      }
+    }
+  }
+}
+
 export interface SaveLate {
   /** When the oldest change not yet on disk was made. */
   since: number

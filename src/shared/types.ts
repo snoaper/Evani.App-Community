@@ -1559,11 +1559,10 @@ export interface QueuedMessage {
 
 // A queued message the check held back (already done, cancelled or repeated since):
 // shown in the chat with its reason and Send it anyway, kept a few days.
-export interface SkippedMessage {
-  id: string
-  text: string
-  images: ImageAttachment[]
-  createdAt: number
+export interface SkippedMessage extends QueuedMessage {
+  // A queue-to-outbox handoff without a confirmed save. Older clients also
+  // leave it in the skipped list until the owner explicitly restores it.
+  interrupted?: true
   skippedAt: number
   reason: string
   restoredAt?: number // you pressed Send it anyway

@@ -25,7 +25,7 @@ import { togglesOf } from '../shared/modelToggles'
 import { qqRoundsOf } from '../shared/qqLoop'
 import { keepUnreadableCopy, sweepStaleTemps, writeFileAtomic, writeFileAtomicSync } from './atomicWriteCore'
 import { loadStateFile } from './stateFileCore'
-import { createSaveQueue } from './saveQueueCore'
+import { createSaveQueue, createSaveReceipts } from './saveQueueCore'
 import { QUIT_SAVE_MS, saveThread } from './saveThreadCore'
 import { applySavedSelection, parseSavedSelection, savedSelectionText } from '../shared/projectSwitch'
 import { marksOf, parseThreadMarks, withThreadMark, type ThreadMarksFile } from './threadMarksCore'
@@ -173,16 +173,20 @@ export function switchProject(id: string): AppState {
 let settingsQueued = false
 let settingsQuitting = false
 let settingsSwept = false
+const receipts = createSaveReceipts()
+export const afterStateSaved = receipts.afterSave
 const settingsText = (): string => JSON.stringify(getState(), null, 2)
 const settingsSaves = createSaveQueue<'settings'>({
   snapshot: () => settingsText(),
   write: (_key, text) => {
+    const saved = receipts.snapshot()
     if (!settingsSwept) {
       settingsSwept = true
       sweepStaleTemps(filePath()) // a crash's leftover temporary files (atomicWriteCore.ts)
     }
     return saveThread().write(filePath(), text, { durable: true }).done.then((r) => {
       if (!r.ok) throw Object.assign(new Error(r.error ?? 'not saved'), r.code ? { code: r.code } : {})
+      saved()
       return true
     })
   },
@@ -196,6 +200,7 @@ const settingsLateCheck = setInterval(() => settingsSaves.check(), 10_000)
 settingsLateCheck.unref?.()
 
 function saveState(): void {
+  receipts.changed()
   if (settingsQuitting) {
     writeStateNow(QUIT_SAVE_MS)
     return
@@ -216,9 +221,11 @@ function writeStateNow(limitMs: number): 'written' | 'failed' | 'timeout' {
   settingsQueued = false
   settingsSaves.settled('settings')
   const thread = saveThread()
+  const saved = receipts.snapshot()
   const w = thread.write(filePath(), settingsText(), { durable: true })
   const r = thread.waitSync(w.id, limitMs)
-  if (r !== 'written') logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
+  if (r === 'written') saved()
+  else logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
   return r
 }
 

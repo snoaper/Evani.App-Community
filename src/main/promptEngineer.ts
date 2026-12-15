@@ -857,8 +857,15 @@ function sentEdits() {
     },
     // Its message-queue entry, or its send still waiting for its turn (pending, or going out now). A send
     // marked 'uncertain' is never replayed by itself (claudeDispatchCore.ts), so it holds nothing.
-    stillQueued: (r) => queue.getQueue(r.projectId).chat.some((m) => m.submissionId === r.id) ||
-      (getState().claudeDispatches ?? []).some((row) => row.state !== 'uncertain' && (row.job.id === `chat:${r.id}` || row.options?.submissionId === r.id)),
+    stillQueued: (r) => {
+      const q = queue.getQueue(r.projectId)
+      const state = getState()
+      const matches = (row: NonNullable<typeof state.claudeDispatches>[number]) =>
+        row.state !== 'uncertain' && (row.job.id === `chat:${r.id}` || row.options?.submissionId === r.id)
+      return q.chat.some(m => m.submissionId === r.id) ||
+        !!q.skipped?.some(m => m.interrupted && !m.restoredAt && m.submissionId === r.id) ||
+        !!state.claudeDispatches?.some(matches) || !!state.appOutbox?.some(matches)
+    },
     steer: async (r, text, revision, images) => {
       const why = pauseGate.blocked('worker', r.projectId)
       if (why) throw Error(why)

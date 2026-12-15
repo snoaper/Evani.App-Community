@@ -8,6 +8,7 @@ register('./ts-resolve.mjs', import.meta.url)
 const { createMessageQueueStore } = await import('../src/main/messageQueueStoreCore.ts')
 const { createQueue } = await import('../src/main/queue.ts')
 const { writeFileAtomicSync } = await import('../src/main/atomicWriteCore.ts')
+const { createSaveReceipts } = await import('../src/main/saveQueueCore.ts')
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'evani-queue-'))
@@ -131,4 +132,125 @@ test('direct helper input interrupted in flight is held across restarts until ex
   const c = controller(f.open(), { direct })
   await c.retryThreadMessage('p', 'id')
   assert.deepEqual(sent, [['p', 'w', ['id']]])
+})
+
+test('only a durable snapshot covering a change can release its receipts', () => {
+  const receipts = createSaveReceipts()
+  const released = []
+  receipts.afterSave(() => released.push('already saved'))
+  receipts.changed()
+  const first = receipts.snapshot()
+  receipts.afterSave(() => released.push('first'))
+  receipts.changed()
+  receipts.afterSave(() => released.push('second'))
+  first()
+  assert.deepEqual(released, ['already saved', 'first'])
+  const slow = receipts.snapshot()
+  receipts.changed()
+  receipts.afterSave(() => released.push('quit'))
+  receipts.snapshot()() // final synchronous save overtakes a slow callback
+  slow()
+  assert.deepEqual(released, ['already saved', 'first', 'second', 'quit'])
+})
+
+test('a queued message stays recoverable until the matching outbox save completes', t => {
+  const f = fixture(t)
+  f.seed({ p: { ...queue(), chat: [message('a'), message('b')] } })
+  const receipts = createSaveReceipts()
+  const delivered = []
+  const c = controller(f.open(), {
+    send: () => {
+      // Simulate a restart at the exact handoff, before the next store has saved.
+      const disk = f.open().load().p
+      assert.equal(disk.skipped[0].interrupted, true)
+      assert.ok(!disk.chat.some(m => m.id === disk.skipped[0].id))
+      delivered.push(disk.skipped[0].id)
+      receipts.changed()
+    },
+    afterStateSaved: receipts.afterSave
+  })
+  c.ready('p')
+  const older = receipts.snapshot()
+  assert.deepEqual(c.getQueue('p').chat.map(m => m.id), ['b'])
+  c.restoreSkipped('p', 'a') // still handing off, so an early tap does nothing
+  assert.deepEqual(delivered, ['a'])
+  c.sendNow('p', 'b')
+  assert.deepEqual(delivered, ['a', 'b'])
+  assert.equal(f.saved().p.skipped.length, 2)
+  older()
+  assert.deepEqual(f.saved().p.skipped.map(m => m.id), ['b'])
+  receipts.snapshot()()
+  assert.deepEqual(f.saved(), {})
+})
+
+test('an interrupted handoff needs an explicit restore and preserves its attachments and origin', t => {
+  const f = fixture(t)
+  f.seed({ p: { chat: [{ ...message(), byYou: true, owner: 'phone', workerModelJob: 'binding' }], threads: [] } })
+  const sent = []
+  const before = controller(f.open(), { send: (...args) => sent.push(args), afterStateSaved: () => {} })
+  before.ready('p')
+  const after = controller(f.open(), { send: (...args) => sent.push(args) })
+  after.ready('p')
+  assert.equal(sent.length, 1)
+  const [held] = after.getQueue('p').skipped
+  assert.match(held.reason, /Check the conversation/)
+  after.restoreSkipped('p', held.id)
+  after.restoreSkipped('p', held.id)
+  after.ready('p')
+  assert.equal(sent.length, 2)
+  assert.deepEqual(sent[1], sent[0])
+  assert.equal(f.saved().p.skipped[0].restoredAt, 200)
+  assert.equal(f.saved().p.chat.length, 0)
+})
+
+test('a failed reservation never sends, and a failed final save cannot replay a send', t => {
+  for (const failAt of [1, 2]) {
+    const f = fixture(t)
+    f.seed({ p: queue() })
+    let writes = 0, sends = 0, notes = 0
+    const store = f.open({ write(file, text) {
+      if (++writes === failAt) throw Error('disk full')
+      writeFileAtomicSync(file, text)
+    } })
+    const c = controller(store, { send: () => sends++, onSkipped: () => notes++ })
+    if (failAt === 1) {
+      assert.throws(() => c.sendNow('p', 'id'), /disk full/)
+      assert.equal(sends, 0)
+      assert.deepEqual(c.getQueue('p').chat, queue().chat)
+      assert.deepEqual(f.saved().p, queue())
+    } else {
+      c.ready('p')
+      c.ready('p')
+      controller(f.open()).ready('p')
+      assert.equal(sends, 1)
+      assert.equal(notes, 1)
+      assert.equal(f.saved().p.skipped[0].id, 'id')
+    }
+  }
+})
+
+test('a thrown dispatch keeps the uncertain message and never resends it automatically', t => {
+  const f = fixture(t)
+  f.seed({ p: queue() })
+  const notes = []
+  const c = controller(f.open(), {
+    send: () => { throw Error('engine unavailable') },
+    onSkipped: (project, m) => notes.push([project, m.id])
+  })
+  assert.throws(() => c.sendNow('p', 'id'), /engine unavailable/)
+  assert.deepEqual(notes, [['p', 'id']])
+  const after = controller(f.open())
+  after.ready('p')
+  assert.equal(after.getQueue('p').skipped[0].byYou, true)
+})
+
+test('manual recovery cannot bypass the original submission scope', t => {
+  const f = fixture(t)
+  f.seed({ p: { chat: [], threads: [], skipped: [{
+    ...message(), interrupted: true, skippedAt: 1, reason: 'unconfirmed', submissionId: 'stale'
+  }] } })
+  const c = controller(f.open())
+  assert.throws(() => c.restoreSkipped('p', 'id'), /original conversation/)
+  assert.equal(c.getQueue('p').skipped[0].restoredAt, undefined)
+  assert.equal(c.getQueue('p').chat.length, 0)
 })
