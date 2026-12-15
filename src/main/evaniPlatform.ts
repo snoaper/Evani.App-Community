@@ -19,6 +19,7 @@
 //     tools and the card the user clicks (evaniToolsCore.ts).
 
 import { app, BrowserWindow, ipcMain, powerMonitor, safeStorage, shell } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import { noteCloudRead } from './cloudCredits'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -439,7 +440,7 @@ function registerEvaniTools(): void {
   onAskList((list) => {
     void preview.prune(new Set(list.filter((r) => r.state === 'pending' && r.source === 'evani' && r.key).map((r) => r.key!)))
   })
-  app.on('will-quit', () => void preview.stopAll())
+  onServiceQuit('library previews', () => preview.stopAll())
   const desk: EvaniToolDesk = createEvaniToolDesk({
     preview,
     client: getClient,

@@ -27,6 +27,7 @@
 // Nothing here logs mail contents, addresses or sign-in details.
 
 import { app, dialog, type WebContents } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createImportManager, type GraphCtx, type ImportManager } from './mailImportCore'
@@ -369,8 +370,8 @@ export function registerMailImport(wiring: MailImportWiring): void {
   handle('mail:archiveList', (projectId: string, accountId: string, folder: string, query: string, offset: number) => listOrSearch(id(projectId, accountId), folder, query, offset))
   handle('mail:archiveMessage', (projectId: string, accountId: string, messageId: number) => messageView(id(projectId, accountId), messageId))
   handle('mail:archiveSaveAttachment', (projectId: string, accountId: string, messageId: number, attachmentId: string) => saveAttachment(id(projectId, accountId), messageId, attachmentId))
-  app.on('will-quit', () => {
-    void manager?.shutdown()
+  onServiceQuit('mail imports', () => manager?.shutdown())
+  onServiceQuit('mail archives', () => {
     for (const a of archives.values()) a.close()
     archives.clear()
   })

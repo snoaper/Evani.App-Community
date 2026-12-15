@@ -15,6 +15,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { app, type WebContents } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import { USAGE_EVERY_MS, USAGE_FIRST_GAP_MS, USAGE_LEASE_MS, USAGE_LINGER_MS, unknownCell, type QueueUsageView, type UsageCell } from '../shared/queueUsage'
 import { computerQueueView } from './computerQueue'
 import { cpuPercentBetween, cpuTimesOf, type CpuTimes } from './resourceCheckCore'
@@ -290,5 +291,5 @@ let wired = false
 export function setupQueueUsage(): void {
   if (wired) return
   wired = true
-  try { app.on('will-quit', stopWatching) } catch { /* not in an app (tests) */ }
+  onServiceQuit('queue monitoring', stopWatching)
 }

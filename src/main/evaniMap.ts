@@ -6,6 +6,7 @@
 // data folder; never inside a project folder. The process is ended by its PID when the app closes.
 
 import { app, type WebContents } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import path from 'node:path'
 import { EMPTY_MAP_STATUS, evaniMapSettingsOf, MAP_QUERY_KINDS, type MapQuery, type MapUpdate } from '../shared/evaniMap'
 import { diskScanOf } from './diskClean'
@@ -214,7 +215,7 @@ export function registerEvaniMap(handle: Handle): void {
 
   // The shown project's files changed (files.ts watches them already): an open map reads again soon.
   onWatchedFilesChanged((projectId) => desk?.changed(projectId))
-  app.on('will-quit', () => {
+  onServiceQuit('project map', () => {
     desk?.stop()
     desk = null
   })

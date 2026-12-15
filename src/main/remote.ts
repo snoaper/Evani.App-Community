@@ -41,6 +41,7 @@ import { createHub, type Hub, type RemoteTransportInfo } from './remoteHubCore'
 import { REMOTE_EVENTS, RemoteRefusal, callRemote, maskSecretShapes, remoteEvent, type RemoteBackend } from './remoteApiCore'
 import { phoneExtrasMode, phoneHello, phoneSeen, phoneTimeline, phoneWatch, setPhonePcBuild } from './jobPhone'
 import { queueCommands } from './queueCommands'
+import { onServiceQuit } from './serviceShutdown'
 import { createRemoteServer, pageBuildOf, pageBuiltAtOf, type RemoteServer } from './remoteServer'
 import { createPhonePages } from './phonePages'
 import { autoRefreshKey, shouldAutoRefresh } from './phonePagesCore'
@@ -1394,13 +1395,11 @@ export function registerRemote(): void {
         .then(() => sendView())
     } else sendView()
   })
-  app.on('will-quit', () => {
-    watch(false)
-    hub?.closeAll()
-    void stopRelay()
-    void dropLan()
-    void transport?.stop()
-  })
+  onServiceQuit('remote watcher', () => watch(false))
+  onServiceQuit('remote connections', () => hub?.closeAll())
+  onServiceQuit('remote relay', () => stopRelay())
+  onServiceQuit('remote LAN', () => dropLan())
+  onServiceQuit('remote server', () => transport?.stop())
 }
 
 // ---- The safety net's phone check (safetyGate.ts; the hidden smoke test only) ----
