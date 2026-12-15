@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { AppState, ArchivedChange, PermissionModeName, Project } from '../shared/types'
 import type { NextStepsState, ThreadMark } from '../shared/types'
-import type { MessageQueue } from '../shared/types'
+import { createMessageQueueStore } from './messageQueueStoreCore'
 import type { SchedulesFile } from '../shared/types'
 import { DEFAULT_VIEWER_SETTINGS, type ViewerProjectData } from '../shared/viewer'
 import { DEFAULT_REPLY_DETAIL, replyDetailOf } from '../shared/replyDetail'
@@ -422,39 +422,9 @@ export function setThreadMark(projectId: string, agentId: string, mark: ThreadMa
 // ---- Queued and thread messages (userData/message-queue.json, see queue.ts) ----
 // Messages held until the orchestrator is ready, and messages for threads.
 
-type MessageQueueFile = Record<string, MessageQueue> // project id -> its queue
-
-let messageQueues: MessageQueueFile | null = null
-const messageQueueFile = () => path.join(app.getPath('userData'), 'message-queue.json')
-
-function loadMessageQueues(): MessageQueueFile {
-  if (!messageQueues) {
-    try {
-      messageQueues = JSON.parse(fs.readFileSync(messageQueueFile(), 'utf8'))
-    } catch {
-      keepUnreadableCopy(messageQueueFile()) // your queued messages, kept before an empty queue is saved over them
-      messageQueues = {}
-    }
-  }
-  return messageQueues!
-}
-
-// Every project's queue (the stored objects; change them with updateMessageQueue).
-export function getMessageQueues(): MessageQueueFile {
-  return loadMessageQueues()
-}
-
-// Change one project's queue in place, then write it to disk.
-export function updateMessageQueue(projectId: string, change: (queue: MessageQueue) => void): MessageQueue {
-  const all = loadMessageQueues()
-  const entry = all[projectId] ?? { chat: [], threads: [] }
-  change(entry)
-  if (entry.chat.length || entry.threads.length || entry.skipped?.length || entry.threadNotes?.entries.length || entry.directThreads?.length) all[projectId] = entry
-  else delete all[projectId]
-  // `held` and `checking` are worked out live, not stored.
-  writeFileAtomicSync(messageQueueFile(), JSON.stringify(all, (key, value) => (key === 'held' || key === 'checking' ? undefined : value)))
-  return entry
-}
+const messageQueues = createMessageQueueStore(() => path.join(app.getPath('userData'), 'message-queue.json'), { log: logStateEvent })
+export const getMessageQueues = messageQueues.load
+export const updateMessageQueue = messageQueues.update
 
 // ---- Schedules (userData/schedules.json, see scheduler.ts) ----
 // Each schedule and its run history.
