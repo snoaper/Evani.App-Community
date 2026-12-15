@@ -29,9 +29,10 @@ npm run check
 | Command | What it checks | Success looks like |
 | --- | --- | --- |
 | `npm run typecheck` | TypeScript project and desktop bridge types | Command exits successfully without TypeScript errors |
+| `npm run architecture` | [Runtime imports and cycles](architecture.md#check-dependency-direction) | No platform boundary violations |
 | `npm test` | Standalone client tests and Rust sidecar bridge tests in Node | Test summary reports zero failures |
 | `npm run build` | Main process, preload bridge, renderer and remote page | Compiled files under `out/` |
-| `npm run check` | Typecheck, tests, build and output verification | Both desktop and remote assets pass verification |
+| `npm run check` | Typecheck, architecture, tests, build and output verification | Both desktop and remote assets pass verification |
 | `npm run test:native` | Windows process ownership, dummy process trees and launcher recovery | Cargo reports zero failures |
 | `npm audit --include=dev --audit-level=high` | Registry advisories for the locked dependencies | No high or critical findings |
 
