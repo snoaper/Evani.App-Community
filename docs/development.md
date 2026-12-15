@@ -33,14 +33,20 @@ npm run check
 | `npm test` | Standalone client tests and Rust sidecar bridge tests in Node | Test summary reports zero failures |
 | `npm run build` | Main process, preload bridge, renderer and remote page | Compiled files under `out/` |
 | `npm run check` | Typecheck, architecture, tests, build and output verification | Both desktop and remote assets pass verification |
-| `npm run test:native` | Windows process ownership, dummy process trees and launcher recovery | Cargo reports zero failures |
+| `npm run scan:source` | Tracked source and configuration files in a Git checkout | No flagged file types or credential patterns |
+| `npm run test:native` | Rust workspace unit tests and Windows ownership integration tests | Cargo reports zero failures |
+| `npm run test:webview` | Offscreen Windows WebView2 checks on local pages | Each of the five standalone checks passes |
 | `npm audit --include=dev --audit-level=high` | Registry advisories for the locked dependencies | No high or critical findings |
 
 Use `node --test tests/cloudModelManagement.test.mjs` to run a single file while iterating. These tests use synthetic responses and a loopback proxy. Never attach a real credit wallet to a test.
 
-CI also runs the [startup check](#check-startup) on Windows. The separate native job uses the stable Rust MSVC toolchain, Visual Studio C++ build tools, Windows SDK and Node 24. It builds `procown` and `evani-guard` from the checked-in Cargo lockfile. The audit job needs registry access and can change as new advisories appear. None of these jobs needs account tokens, signing keys or a deployment environment. Keep the workflow read-only and use disposable runners.
+CI also runs the [startup check](#check-startup) on Windows. The separate native job uses the stable Rust MSVC toolchain, Visual Studio C++ build tools, Windows SDK and Node 24. It builds the shell, process owner, launcher, admin helper and screen strip from the checked-in Cargo lockfile. The installer popup is optional in the Community tree. The audit job needs registry access and can change as new advisories appear. None of these jobs needs account tokens, signing keys or a deployment environment. Keep the workflow read-only and use disposable runners.
 
 Run the native suite serially with `npm run test:native`. Its Windows owner fixtures use the same build directory. Two concurrent owners can each recognize launchers from that directory while testing process scheduling. The serial run keeps the before and after readings independent.
+
+The five WebView2 tests are opt-in. Use `npm run test:webview` on a Windows desktop with the WebView2 runtime. It builds the test binary once and gives each check a separate event loop and temporary profile. Results go under `rust-shell/.tmp-wv2` and `rust-shell/.tmp-keep-running`. Run `cargo check --locked --manifest-path rust-shell/Cargo.toml --workspace --all-targets` for a compile-only pass. With cargo-audit installed, `cargo audit --file rust-shell/Cargo.lock` checks the native dependency graph.
+
+The [source check](../scripts/scan-source.mjs) uses Evani's project-sync credential rules on tracked source files in the working tree. It reports paths and rule names only. Check untracked files before adding them. Inspect matches privately and avoid posting the values. The check does not scan Git history or replace manual review.
 
 ## Run the client
 

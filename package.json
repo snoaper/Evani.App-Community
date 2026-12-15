@@ -16,9 +16,11 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "architecture": "node scripts/architecture.mjs",
+    "scan:source": "node scripts/scan-source.mjs",
     "bench": "node scripts/bench-client.mjs",
     "test": "node --test --test-concurrency=2 \"tests/*.test.mjs\" \"rust-shell/bridge/*.test.cjs\"",
-    "test:native": "cargo test --locked --manifest-path rust-shell/Cargo.toml -p procown -p evani-guard -- --test-threads=1",
+    "test:native": "cargo test --locked --manifest-path rust-shell/Cargo.toml --workspace --lib --bins --test ownership -- --test-threads=1",
+    "test:webview": "node scripts/test-webview.mjs",
     "smoke": "node scripts/smoke.mjs",
     "check": "npm run typecheck && npm run architecture && npm test && npm run build && node scripts/verify-client.mjs"
   },
