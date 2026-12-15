@@ -31,6 +31,7 @@ function validQueue(q: unknown): q is MessageQueue {
   if (!q.chat.every(m => message(m) && pictures(m.images))) return false
   if (!q.threads.every(m => message(m) && id(m.agentId) && (m.mode === 'steer' || m.mode === 'queue')
     && (m.state === 'queued' || m.state === 'sent' || m.state === 'relayed' || m.state === 'delivered')
+    && (m.replyToStopAt == null || Number.isFinite(m.replyToStopAt))
     && (m.receipt === undefined || (validReceipt(m.receipt)
       && (m.receipt.phase === 'dispatching' ? m.state === 'queued' && m.waitingFor === 'retry'
         : m.receipt.phase === 'sent' ? (m.state === 'sent' || m.state === 'relayed' || (m.state === 'queued' && m.waitingFor === 'retry'))

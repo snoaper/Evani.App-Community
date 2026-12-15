@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { register } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,12 +10,38 @@ const { createMessageQueueStore } = await import('../src/main/messageQueueStoreC
 const { createQueue } = await import('../src/main/queue.ts')
 const { createDirectDelivery } = await import('../src/main/threadDirectCore.ts')
 const { beforeLaunch, DeliveryRefused, UNCERTAIN_DELIVERY } = await import('../src/main/threadReceiptCore.ts')
+const { wakeTabHelper } = await import('../src/main/tabWakeCore.ts')
 const { messageLabel, sentProblem } = await import('../src/shared/threadView.ts')
 
 const pictures = [{ data: 'YWJjZA==', mediaType: 'image/png' }]
 const send = (c, id = 'id') => c.sendToThread('p', 'w', 'synthetic', 'steer', pictures, true, 'thread', { id })
 const row = c => c.getQueue('p').threads[0]
 const working = () => ({ title: 'fixture', working: false })
+
+test('a custom tab never starts a second helper after an unconfirmed direct or replacement launch', async () => {
+  for (const full of [false, true]) {
+    const launches = []
+    const fail = route => beforeLaunch({ id: route, begin: target => launches.push(target) }, async guard => {
+      guard.begin(route)
+      throw Error('temporary file write failed')
+    })
+    const result = await wakeTabHelper('w', {
+      tokens: async () => full ? 100 : 0, threshold: 10,
+      deliver: () => fail('direct'), startFresh: () => fail('replacement')
+    })
+    assert.deepEqual(result, { ok: false, error: UNCERTAIN_DELIVERY })
+    assert.deepEqual(launches, [full ? 'replacement' : 'direct'])
+  }
+})
+
+test('a tab can still use a replacement for a known missing conversation', async () => {
+  const result = await wakeTabHelper('w', {
+    tokens: async () => null,
+    deliver: async () => { throw new DeliveryRefused('no session', true) },
+    startFresh: async () => ({ agentId: 'w2', started: true })
+  })
+  assert.deepEqual(result, { ok: true, carriedBy: 'w2' })
+})
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'evani-receipts-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -28,10 +55,41 @@ function fixture(t) {
     transcriptSize: () => 0, transcriptFrom: () => null,
     ...overrides
   })
-  return { open, disk, queue }
+  return { dir, open, disk, queue }
 }
 
 for (const engine of ['claude', 'codex']) {
+  // Windows can hold even a finished process open beyond 15 s. Bound the
+  // process wait separately from the delivery assertions on its files.
+  test(engine + ' recovers durable receipts after abrupt process exit at each boundary', { timeout: 500_000 }, async t => {
+    for (const cut of ['queued', 'accepted', 'sent', 'acknowledged', 'completed']) {
+      const f = fixture(t)
+      const child = spawnSync(process.execPath, ['tests/fixtures/queueCrash.mjs', f.dir, engine, cut],
+        { windowsHide: true, encoding: 'utf8', timeout: 90_000 })
+      assert.equal(child.status, 73, cut + ' — ' + (child.error?.message ?? child.stderr))
+      const log = join(f.dir, 'accepted')
+      const accepted = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []
+      const snapshot = f.disk()
+      assert.equal(snapshot.receipt?.phase, cut === 'queued' ? undefined : cut === 'accepted' ? 'dispatching' : cut)
+      assert.equal(snapshot.receipt?.id, accepted[0])
+      let resumes = 0, replacements = 0
+      const after = f.queue({
+        direct: async () => { ++resumes; return { state: 'sent' } },
+        fresh: async () => { ++replacements; return null }
+      })
+      await after.resumeThreads('p')
+      await after.ready('p')
+      after.retryWaiting('p')
+      assert.equal(resumes + accepted.length, 1, cut)
+      assert.equal(replacements, 0)
+      if (cut === 'accepted' || cut === 'sent') {
+        assert.equal(row(after).waitingFor, 'retry')
+        assert.deepEqual(row(after).images, pictures)
+      }
+      if (cut === 'acknowledged' || cut === 'completed') assert.equal(row(after).state, 'delivered')
+    }
+  })
+
   test(engine + ' crash during resume, after send, after acknowledgement and after completion', async t => {
     const f = fixture(t)
     let calls = 0, replacements = 0
@@ -111,12 +169,72 @@ test('a failed reservation stops the handoff and leaves the unsent message avail
     if (++writes === 2) throw Error('cannot save reservation')
     return store.update(p, fn)
   } }, store)
-  await assert.rejects(send(c), /reservation/)
+  // The initial enqueue already succeeded. An error here must not give
+  // the caller a fresh draft or a reason to start a second helper.
+  await send(c)
   assert.equal(sent, 0)
   assert.equal(f.disk().receipt, undefined)
   assert.deepEqual(f.disk().images, pictures)
-  await f.queue({ direct }).resumeThreads('p')
+  assert.equal(f.disk().waitingFor, 'retry')
+  const after = f.queue({ direct })
+  await after.resumeThreads('p')
+  assert.equal(sent, 0)
+  await after.retryThreadMessage('p', 'id')
   assert.equal(sent, 1)
+})
+
+test('a later Stop wins over an earlier message, even on restart, but a new owner reply may lift that exact stop', async t => {
+  const f = fixture(t)
+  let end, lifted = 0, calls = 0, replacements = 0
+  const adapter = createDirectDelivery({
+    run: () => ({ id: 'w', task: 'synthetic', worker: 'fixture', endedAt: 1, end }),
+    working: () => false, pictures: () => ['image'],
+    liftStop: () => { ++lifted; end = undefined },
+    resumeClaude: async (project, run, text, current, attempt) => { attempt.begin(run.id); ++calls }
+  })
+  const open = () => f.queue({
+    run: () => ({ ...working(), stoppedAt: end?.at }),
+    direct: (p, a, messages, current, attempt) => beforeLaunch(attempt, guard => adapter(p, a, messages, current, guard)),
+    fresh: async () => { ++replacements; return null }
+  })
+  const first = open()
+  first.setHoldAll(true)
+  await send(first)
+  end = { kind: 'stopped', by: 'user', at: row(first).createdAt }
+  const after = open()
+  await after.resumeThreads('p')
+  await after.ready('p')
+  assert.equal(lifted, 0)
+  assert.equal(calls, 0)
+  assert.equal(replacements, 0)
+  assert.equal(row(after).waitingFor, 'retry')
+  await send(after, 'later')
+  assert.equal(lifted, 1)
+  assert.equal(calls, 1)
+  assert.equal(row(after).waitingFor, 'retry')
+})
+
+test('a stop during an asynchronous end check cannot be lifted on the next ready event', async t => {
+  const f = fixture(t)
+  let end, calls = 0
+  const adapter = createDirectDelivery({
+    run: () => ({ id: 'w', worker: 'fixture', endedAt: 1, end }),
+    working: () => false, pictures: () => ['image'],
+    liftStop: () => { end = undefined; ++calls },
+    releaseEnd: async () => { end = { kind: 'stopped', by: 'user', at: 400 } },
+    resumeClaude: async () => { ++calls }
+  })
+  const c = f.queue({
+    direct: (p, a, messages, current, attempt) => beforeLaunch(attempt, guard => adapter(p, a, messages, current, guard)),
+    fresh: async () => { ++calls; return null }
+  })
+  await send(c)
+  await c.ready('p')
+  c.retryWaiting('p')
+  await c.resumeThreads('p')
+  assert.equal(calls, 0)
+  assert.equal(c.resumeMessageCount('p'), 0)
+  assert.match(row(c).deliveryError, /stopped/i)
 })
 
 for (const failing of ['first', 'all', 'emit']) {

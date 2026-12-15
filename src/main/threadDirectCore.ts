@@ -56,16 +56,19 @@ export function createDirectDelivery(d: DirectDeliveryDeps) {
   return async (projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean = () => true, attempt?: ThreadAttempt): Promise<DirectResult | null> => {
     const run = d.run(projectId, agentId)
     if (!run) return null
-    // A research helper that has finished its report isn't resumed (its session can't take more work):
-    // the message stays queued with a plain notice to start a fresh helper instead.
-    if (run.worker === RESEARCHER && run.endedAt) throw new DeliveryRefused(FINISHED_HELPER_NOTICE, true)
     // A Stop holds (stopHold.ts): a message from anyone but the owner waits, with the reason, and never resumes it; the
     // owner's own reply lifts his stop first. Checked again just before it resumes (the stop may come meanwhile).
     if (stopHolds(run)) {
-      if (!ownersOwnReply(messages)) throw new Error(`${stopRefusal(run) ?? STOP_HOLDS} This message waits until then.`)
+      const stoppedAt = run.end!.at
+      const replyToThisStop = messages.some(m => (m.owner === 'thread' || m.owner === 'phone')
+        && (m.replyToStopAt === undefined ? m.createdAt > stoppedAt : m.replyToStopAt === stoppedAt))
+      if (!replyToThisStop) throw new DeliveryRefused(`${stopRefusal(run) ?? STOP_HOLDS} This message waits until then.`)
       d.liftStop?.(projectId, agentId)
       if (stopHolds(d.run(projectId, agentId) ?? run)) throw new Error(`${STOP_NOT_LIFTED} Your message is still queued.`)
     }
+    // A finished researcher cannot take another turn. Check the stop before
+    // offering an owner message to a replacement of the same kind.
+    if (run.worker === RESEARCHER && run.endedAt) throw new DeliveryRefused(FINISHED_HELPER_NOTICE, true)
     const codex = !!run.codexThreadId || /^codex\b/i.test(run.model ?? '')
     if (d.working(projectId, run)) return { state: 'queued', reason: codex || messages.every((m) => m.mode === 'queue') ? 'finish' : 'step' }
     const images = d.pictures(messages, { projectId, agentId })
@@ -78,7 +81,7 @@ export function createDirectDelivery(d: DirectDeliveryDeps) {
     // The owner's own reply picks it back up in its own conversation: a leftover claim of its earlier session never holds
     // it (2026-11-22, a customer's "Stopped before finishing" and "partly delivered" threads: his "finish it" did nothing).
     if (!codex && ownersOwnReply(messages)) await d.releaseEnd?.(projectId, run)
-    if (!live()) throw new DeliveryRefused('The task was stopped or changed while delivery was preparing.')
+    if (!live()) throw new DeliveryRefused(stopRefusal(d.run(projectId, agentId) ?? run) ?? 'The messages changed while delivery was preparing.')
     if (codex) await d.resumeCodex(projectId, run, text, images, live, attempt)
     else await d.resumeClaude(projectId, run, text, live, attempt)
     return { state: 'sent', resumed: true }

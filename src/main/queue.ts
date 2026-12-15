@@ -232,7 +232,7 @@ export interface QueueDeps {
   // Save pictures for a worker to open (thread messages): their paths. Without it they still reach the orchestrator.
   savePictures?(images: ImageAttachment[], owner?: { projectId: string; job?: string; agentId?: string }): string[]
   // A thread's title and whether its worker is working right now.
-  run(projectId: string, agentId: string): { title: string; working: boolean; paused?: boolean } | null
+  run(projectId: string, agentId: string): { title: string; working: boolean; paused?: boolean; stoppedAt?: number } | null
   direct?(projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean, attempt: ThreadAttempt): Promise<DirectResult | null>
   // The owner's messages to a helper whose conversation truly can't be reached (threadDirect.ts startFresh):
   // a fresh helper of the same type starts with its notes and these messages. Resolves to the run that has
@@ -731,6 +731,7 @@ export function createQueue(d: QueueDeps) {
       throw error
     }
     const attempt: ThreadAttempt = { id, begin(target) {
+      if (d.run(projectId, agentId)?.stoppedAt !== undefined) throw new DeliveryRefused('The helper was stopped. Restore it before retrying.')
       if (!current()) throw new DeliveryRefused('The messages changed while delivery was preparing.')
       // A new helper can reply before the promise announcing its ID resolves.
       if (target !== agentId) d.update(projectId, q => {
@@ -770,6 +771,7 @@ export function createQueue(d: QueueDeps) {
     }
     const message: ThreadMessage = { id: o.id || d.newId(), agentId, text, mode, state: 'queued', createdAt: d.now(), ...(images.length ? { images } : {}), ...(byYou || owner ? { byYou: true } : {}), ...(owner ? { owner } : {}), ...(o.recall ? { recall: true } : {}) }
     if (o.id && stored(projectId).threads.some(m => m.id === message.id)) return view(projectId)
+    if (owner === 'thread' || owner === 'phone') message.replyToStopAt = d.run(projectId, agentId)?.stoppedAt ?? null
     if (byYou || owner) {
       try { d.restoreForOwner?.(projectId, agentId) } catch { /* the message still goes */ }
     }
@@ -780,7 +782,22 @@ export function createQueue(d: QueueDeps) {
       q.threads.push(message)
       prune(q, d.now())
     })
-    if (added) await relayWaiting(projectId, agentId)
+    if (added) {
+      try { await relayWaiting(projectId, agentId) }
+      catch {
+        // The enqueue already committed. Rejecting now would restore the
+        // draft (or trigger the caller's own fallback) alongside that copy.
+        const pending = stored(projectId).threads.find(m => m.id === message.id && m.state === 'queued' && !m.receipt)
+        if (pending) {
+          try {
+            await changeAsync(projectId, q => {
+              const unsent = q.threads.find(m => m.id === message.id && m.state === 'queued' && !m.receipt)
+              if (unsent) Object.assign(unsent, { waitingFor: 'retry', deliveryError: 'The message is saved. Delivery could not start. Check the profile and retry.' })
+            })
+          } catch { notify(projectId) } // The original, unsent entry is still durable.
+        }
+      }
+    }
     return view(projectId)
   }
 
@@ -807,7 +824,7 @@ export function createQueue(d: QueueDeps) {
   // that launch independently, including an explicit follow-up from the UI.
   async function carryOn(projectId: string, agentId: string, ids: string[], why: string): Promise<boolean> {
     const all = stored(projectId).threads.filter(m => ids.includes(m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
-    if (!d.fresh || !all.length) return false
+    if (!d.fresh || !all.length || d.run(projectId, agentId)?.stoppedAt !== undefined) return false
     const again = all.filter(m => m.freshFrom)
     const handed = again.length ? await toOrchestrator(projectId, agentId, again, why) : false
     const mine = all.filter(m => !m.freshFrom)
@@ -862,7 +879,7 @@ export function createQueue(d: QueueDeps) {
   // only if all the messages are the owner's own words.
   async function toOrchestrator(projectId: string, agentId: string, messages: ThreadMessage[], why: string): Promise<boolean> {
     const run = d.run(projectId, agentId)
-    if (run?.working) return false
+    if (run?.working || run?.stoppedAt !== undefined) return false
     const mine = stored(projectId).threads.filter(m => messages.some(x => x.id === m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
     if (!mine.length) return false
     const title = run?.title || 'thread'
@@ -1075,6 +1092,7 @@ export function createQueue(d: QueueDeps) {
 
   // Harness-only delivery to the addressed Claude helper, at its next tool step.
   function takeThreadInput(projectId: string, agentId: string): string | null {
+    if (d.saving?.(projectId) || d.run(projectId, agentId)?.stoppedAt !== undefined) return null
     const mine = stored(projectId).threads.filter(m => m.agentId === agentId && m.direct && m.mode === 'steer' && m.waitingFor === 'step' && eligible(projectId, m))
     if (!mine.length) return null
     const images = mine.flatMap((m) => m.images ?? [])
@@ -1144,6 +1162,7 @@ export function createQueue(d: QueueDeps) {
   }
 
   function takeThreadNotes(projectId: string): string | null {
+    if (d.saving?.(projectId)) return null
     const text = threadNotesText(stored(projectId).threadNotes)
     if (text) change(projectId, (q) => { delete q.threadNotes })
     return text
@@ -1163,6 +1182,7 @@ export function createQueue(d: QueueDeps) {
   async function retryOne(projectId: string, id: string, followUp: boolean): Promise<MessageQueue> {
     const m = stored(projectId).threads.find(m => m.id === id && m.state === 'queued' && m.waitingFor === 'retry')
     if (!m || delivering.has(handoffKey(projectId, m.agentId))) return view(projectId)
+    const stop = d.run(projectId, m.agentId)?.stoppedAt ?? null
     if (followUp && m.receipt) throw Error(UNCERTAIN_DELIVERY)
     if (followUp && reaches(m)) {
       const key = handoffKey(projectId, m.agentId)
@@ -1174,6 +1194,7 @@ export function createQueue(d: QueueDeps) {
     await changeAsync(projectId, q => {
       const retry = q.threads.find(x => x.id === id && x.agentId === m.agentId && x.state === 'queued' && x.waitingFor === 'retry')
       if (retry && retry.receipt?.id === m.receipt?.id) {
+        if (retry.owner === 'thread' || retry.owner === 'phone') retry.replyToStopAt = stop
         delete retry.receipt
         delete retry.waitingFor
         delete retry.deliveryError

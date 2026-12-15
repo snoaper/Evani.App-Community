@@ -148,7 +148,10 @@ export const queue = createQueue({
   restoreForOwner: (projectId, agentId) => void restoreForOwnerMessage(projectId, agentId),
   run: (projectId, agentId) => {
     const run = getActivity(projectId).runs.find((r) => r.id === agentId)
-    return run ? { title: run.task, paused: run.paused, working: threadWorking(projectId, agentId) } : null
+    return run ? {
+      title: run.task, paused: run.paused, working: threadWorking(projectId, agentId),
+      stoppedAt: run.end?.kind === 'stopped' && !run.end.restored ? run.end.at : undefined
+    } : null
   },
   // At once when the file is known (one stat, as before); otherwise later (queue.ts awaits it before sending), the look
   // running off the blocking path and its answer kept for the delivery checks that follow.

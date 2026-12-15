@@ -7,6 +7,8 @@ export class DeliveryRefused extends Error {
   constructor(reason: string, missing = false) { super(reason); this.missing = missing }
 }
 
+export class DeliveryUnconfirmed extends Error {}
+
 export interface ThreadAttempt {
   id: string
   begin(target: string): void
@@ -20,7 +22,7 @@ export async function beforeLaunch<T>(attempt: ThreadAttempt, prepare: (guard: T
       launched = true
     } })
   } catch (error) {
-    if (launched) throw new Error('The launch result is unknown.', { cause: error })
+    if (launched) throw new DeliveryUnconfirmed(UNCERTAIN_DELIVERY, { cause: error })
     if (error instanceof DeliveryRefused) throw error
     throw new DeliveryRefused(error instanceof Error ? error.message : String(error))
   }

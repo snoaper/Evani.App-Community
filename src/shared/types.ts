@@ -1602,6 +1602,9 @@ export interface ThreadMessage {
   relayedAt?: number
   deliveredAt?: number
   receipt?: ThreadReceipt
+  // Only the stop the owner replied to may be lifted. A later Stop wins
+  // even if the message spent time in a disk write or a retry queue.
+  replyToStopAt?: number | null
   byYou?: boolean // you wrote it (QueuedMessage.byYou): relayed even while a pause holds the rest
   // The owner typed it in Evani.App (or answered a card): it carries the owner's last word, and where
   // it was typed (src/shared/ownerWord.ts). Unset: Evani.App's own notice, no owner authority.
