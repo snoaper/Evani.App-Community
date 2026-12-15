@@ -91,6 +91,14 @@ Run `npm run bench` with Node 24 before and after a change, on the same machine 
 
 During consolidation, a Windows x64 run with Node 24.15.0 took about 1,150 ms for the largest inbox burst before batching and under 4 ms with batching. The save queue already combined 200 requests into two writes. These are isolated measurements. Compare the smoke timings separately for end-to-end effects. Timing thresholds stay out of CI because machine load and filesystem latency vary.
 
+Use `npm run bench:queue` for the [project queue benchmark](../scripts/bench-queue.mjs). It migrates disposable queues, then times nine edits per size with 0–16 MiB of pictures. It separates time spent submitting the write from elapsed time to durability. An additional metered edit and handoff check the files written. The same-project case keeps the pictures in the edited project.
+
+The `initial` rows cover the first asynchronous save of 16 or 64 MiB of new images and the first change in an existing legacy profile. Compare the synchronous opening cost, time to return control, longest preparation turn and total durable time separately. The legacy file must still be read and validated on opening. Synchronous worker hooks that consume text immediately keep a small synchronous commit before returning that text.
+
+After `npm run build`, use `npm run bench:startup -- 5` for five launches with fresh headless profiles. The [startup probe](../scripts/bench-startup.cjs) opens a sample project, types a synthetic character, checks that Send becomes enabled and switches panels without sending. `launchToComposer` includes process startup. `composer` starts at renderer navigation. `inputToEnabled` measures the React update and `inputToFrame` includes the next animation frame. A hidden window can have different frame scheduling from a visible one. File counts and uncompressed bytes refer to the JavaScript referenced by the desktop HTML.
+
+Use `npm run bench:startup -- 5 --intent` to simulate 120 ms of pointer hover before each panel click. Panel timings start at the click. Compare this with the direct-click run. A repeated Files open exercises the already mounted view.
+
 ## Update a community checkout
 
 Quit the running community instance. Check `git status --short`. If you have local changes, save them on your own branch before updating. For a clean clone of the public repository, run the following in the project folder.
