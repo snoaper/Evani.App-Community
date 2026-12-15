@@ -194,7 +194,7 @@ export const RECALL_NEW_ANSWER =
   'So basically, we send the updated answer back to the job so that it adapts... what this does is it starts to job back up, if it’s finished, it starts to job back up, ' +
   'if the job is still going, then obviously it just intervenes, and it says, look, this answer that you got earlier, we need to adapt it, and you need to take this as the desired instruction.”'
 
-export const OWNER_ENTRIES: readonly BibleEntry[] = [
+export const OWNER_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'RULES-01', core: 'Every new rule goes into its Evani Bible topic file (src/shared/bible/) with an id, audiences, origin, core line and detail; elsewhere only point to it.', topic: 'owner', title: 'Every rule lives in the Evani Bible',
     summary: 'A new standing rule, from the owner or anyone else, goes into the Bible with its id, audiences, origin, core line and detail; prompt code, CLAUDE.md, AGENTS.md, tool descriptions, docs and memory notes only point to it.',
@@ -316,4 +316,4 @@ export const OWNER_ENTRIES: readonly BibleEntry[] = [
     source: ref('src/shared/bible/owner.ts#LAYOUT_WIDTHS_NOTE'), text: LAYOUT_WIDTHS_NOTE, rulebookId: 'layout-widths',
     origin: 'owner, 24 Oct (CLAUDE.md)', enforcedBy: [ref('tests/viewportMatrix.test.mjs'), ref('scripts/viewport-matrix.mjs')]
   })
-]
+])()

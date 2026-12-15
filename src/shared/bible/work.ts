@@ -219,7 +219,7 @@ export const VERIFIED_RESULT_RULE =
 export const UI_THEME_RULE =
   'When adding functionality, update the controls people need to find and use it. Match the project’s designed theme, typography, spacing, control states and motion. Reuse its components and colour variables. Check screenshots and exercise the changed flow with the surrounding interface at supported sizes and in every supported theme.'
 
-export const WORK_ENTRIES: readonly BibleEntry[] = [
+export const WORK_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'WORK-29', topic: 'work', title: 'Interface consistency',
     core: 'Update the UI with each feature. Match the designed theme and check interactions and screenshots across themes.',
@@ -419,4 +419,4 @@ export const WORK_ENTRIES: readonly BibleEntry[] = [
     origin: 'owner, 16 Nov 2026, brief "Job artefact lifecycle and clean-up verdicts": "this is a one-stop register… it needs to be robust"; his card answer the same day, "Yes, delete them for good" (no Recycle Bin), and his chat message the same day, relayed by the orchestrator: a heartbeat for each running job, a short never-delete list that always wins, a 7-day waiting list with a record of every deleted file, a once-a-day sweep that skips anything in use and can safely run again, and a warning when a project\'s job files pass a size limit; owner, 9 Dec 2026 (brief "Autonomous disk clean-up redesign"): "when projects are being created, and when AI is making things, they have rules that tell them they should say, this should be removed… after a while, and we can do reviews on those projects", his confirmed defaults: one record kept by Evani.App and saved to disk, 30 days after the job finished when a job gave no date, and removed things held 2 days when there is room. Owner, 13 Dec 2026, removed the 50 GB working-copy cap because storage totals must not stop work.',
     enforcedBy: [ref('src/main/workspaceRouterCore.ts#createWorkspaceAdmission'), ref('src/main/fileRegisterCore.ts#closeJob'), ref('src/main/fileRegisterLifeCore.ts#createRegisterLife'), ref('src/shared/fileRegister.ts#rootWhy'), ref('src/main/fileRegisterTool.ts#fileRegisterTools'), doc('docs/artefact-lifecycle.md', 'The file register')]
   })
-]
+])()

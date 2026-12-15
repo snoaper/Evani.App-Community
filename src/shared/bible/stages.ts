@@ -356,7 +356,7 @@ export const QQ_REVIEWER_RETRY_RULE =
   '(issues found) is handled as before; a reviewer that can\'t be chosen at all (its model switched off, its account gone) and one that skipped a view keep their own cards. ' +
   'The owner\'s words (11 Nov 2026): "this should not have had to ask me i don\'t think ?"; and on 10 Nov (QQ-15): "if you can\'t take a picture then tell the  Orchestrator and ask for help".'
 
-export const STAGES_ENTRIES: readonly BibleEntry[] = [
+export const STAGES_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'STAGE-01', topic: 'stages', title: 'The per-prompt stage note: once, and again when it changes',
     summary: 'A helper gets the stage note (research, concept, QQloop state) with its first step and again only when its content changes or its conversation is compacted, not on every tool step.',
@@ -528,4 +528,4 @@ export const STAGES_ENTRIES: readonly BibleEntry[] = [
     origin: 'owner, 20 Nov 2026 ("We get too many of these, basically… we would go back to the earlier version, cut it where it went wronged, so it doesn\'t go that way again"; his answer on repeats: "Keep trying until the rounds run out (but make the instructions more drastic)")',
     enforcedBy: [ref('src/shared/qqVisual.ts#qqVisualApply'), ref('src/shared/qqVisual.ts#qqVisualBestSoFar'), ref('src/shared/qqVisual.ts#qqDeadEndsText'), ref('src/shared/qqVisual.ts#qqDrasticText')]
   })
-]
+])()

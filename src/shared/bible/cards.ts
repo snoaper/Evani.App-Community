@@ -327,7 +327,7 @@ export const PUBLISH_SWITCH_NOW = (free: boolean): string =>
     ? 'Publishing something live now goes ahead without asking: this project is on Bypass and the owner switched off its ask. Publish and deploy without a card or a question (ASK-25).'
     : 'Publishing something live asks the owner again now: the switch is back on, or this work is not on Bypass. Evani.App shows its card when a publish step runs; don\'t publish another way (ASK-25).'
 
-export const CARDS_ENTRIES: readonly BibleEntry[] = [
+export const CARDS_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'ASK-01', core: 'Use only ask_user. Ask one plain question, recommend an option and spare users logs and code.', topic: 'cards', title: 'How a helper asks the user',
     summary: 'Ask the user only through ask_user: plain words, one clear question, a recommended option with a one-line reason.',
@@ -529,4 +529,4 @@ export const CARDS_ENTRIES: readonly BibleEntry[] = [
     origin: 'owner, chat, 2026-11-27 ("Make sure that when an AI asks permission to access a website, it\'s at the domain level.")',
     enforcedBy: [ref('src/shared/siteDomain.ts#siteDomain'), ref('src/main/permissionRegisterCore.ts#grantMatchOf'), ref('src/main/cardDeskCore.ts#actionKeyOf'), ref('src/shared/plainPermission.ts#plainPermission'), ref('src/shared/chrome.ts#siteNameOf'), ref('src/main/browserSiteCore.ts#createBrowserSites'), ref('tests/siteDomain.test.mjs')]
   })
-]
+])()

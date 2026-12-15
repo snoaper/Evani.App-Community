@@ -693,7 +693,7 @@ export const optionalTabsText = (list: string): string =>
 export const gameLoadedReply = (game: string, project: string): string =>
   `I've loaded ${game} in the Evani.dev tab of ${project}. If you'd prefer it in your default browser, let me know.`
 
-export const TOOLS_ENTRIES: readonly BibleEntry[] = [
+export const TOOLS_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'TOOL-01', core: "Use only tools this session advertises, by exact name and schema; read results, images and isError before claiming success; a denial or Stop stays binding.", topic: 'tools', title: 'Where Evani.App’s tools are listed',
     summary: 'Evani.App’s tools are listed once, with when to use each; a helper reads that guide instead of guessing tool names.',
@@ -1033,4 +1033,4 @@ export const TOOLS_ENTRIES: readonly BibleEntry[] = [
     audiences: ['codex-helper'], needs: ['patchTool'],
     source: ref('src/shared/bible/tools.ts#CODEX_PATCH_RULE'), text: CODEX_PATCH_RULE, rulebookId: 'patch-edits', origin: 'design audit'
   })
-]
+])()

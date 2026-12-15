@@ -87,7 +87,7 @@ export const orchestratorMapNote = (mapPath: string): string =>
   `\n- The project map (${mapPath}) tells workers where things live and how to run, test and build; they read it first. ` +
   `If you notice it's out of date (moved or new areas, changed commands), have a low-effort worker update it: same sections, at most ${MAP_MAX_WORDS} words.`
 
-export const REPORTS_ENTRIES: readonly BibleEntry[] = [
+export const REPORTS_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'REP-01', core: "End with a ~150-word plain report starting \"What's different:\", \"What to check:\", \"What it means:\", then changes, checks and every file changed.", topic: 'reports', title: 'The report a helper ends with',
     summary: 'The final message is a short plain report; for the user three labelled lines (What’s different, What to check, What it means), then what changed, how it was verified, the files.',
@@ -140,4 +140,4 @@ export const REPORTS_ENTRIES: readonly BibleEntry[] = [
     origin: 'owner, chat, 2026-12-04 ("Look at whether Evani.App\'s workers could save a short lesson after each finished job and reuse it in later jobs of the same project, without running tasks extra times. follow the premis of Google-research Harness 2 from git hub"; his card: "Report, then build a first version you can switch on", lessons "Used straight away")',
     enforcedBy: [ref('src/shared/lessonMemory.ts')]
   })
-]
+])()

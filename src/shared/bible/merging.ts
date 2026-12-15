@@ -160,7 +160,7 @@ export function blockReason(failing: boolean): string {
     : `Evani.App (TEST-02): you changed files, but no check has passed since your last change. ${DONE_GATE_REASON}`
 }
 
-export const MERGING_ENTRIES: readonly BibleEntry[] = [
+export const MERGING_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'MERGE-01', core: "Fix failures on your branch, coordinate shared causes, verify affected checks, pass test:quick, then merge locally (MERGE-04 where available). Confirm on main. Never push.", topic: 'merging', title: 'Merge on green',
     summary: 'A helper on its own branch or worktree merges into the main working branch as soon as its checks pass: rebase, re-check if anything changed, merge locally, name the merge commit. A passing background run of the check (after the last change, same check, not --list or --no-types) counts, judged from its real exit code and output. No approval, no push. This replaces “commit only when asked”.',
@@ -219,4 +219,4 @@ export const MERGING_ENTRIES: readonly BibleEntry[] = [
     source: ref('src/shared/bible/repo.ts#REPO_FLAKY_RETRY'), text: REPO_FLAKY_RETRY, origin: 'owner, 9 Nov (card: “Stop busy-PC false alarms”)',
     enforcedBy: [ref('scripts/flakyRetry.mjs'), ref('scripts/test.mjs'), ref('src/shared/flakyTests.ts'), ref('tests/flakyRetry.test.mjs')]
   })
-]
+])()
