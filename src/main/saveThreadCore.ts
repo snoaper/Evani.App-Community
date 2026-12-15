@@ -47,7 +47,9 @@ export interface SaveWrite {
   done: Promise<SaveResult>
 }
 
-export type SavePart = { file: string } & ({ text: string } | { json: unknown })
+export type SavePart = { file: string } & (
+  { text: string } | { json: unknown } | { chunks: Uint8Array<ArrayBuffer>[] } | { copyFrom: string; bytes: number }
+)
 export interface BatchWrite extends SaveWrite {
   // A result for this batch alone, even if several writes have failed since.
   wait(ms: number): WaitResult
@@ -89,10 +91,16 @@ function writeOne(m) {
   let created = false
   try {
     fs.mkdirSync(path.dirname(m.file), { recursive: true, mode: 0o700 })
-    const fd = fs.openSync(temp, 'wx', 0o600)
+    if ('copyFrom' in m) {
+      fs.copyFileSync(m.copyFrom, temp, fs.constants.COPYFILE_EXCL)
+      created = true
+    }
+    const fd = created ? fs.openSync(temp, 'r+') : fs.openSync(temp, 'wx', 0o600)
     created = true
     try {
-      fs.writeFileSync(fd, 'json' in m ? JSON.stringify(m.json) : m.text)
+      if (m.chunks) {
+        for (const chunk of m.chunks) fs.writeFileSync(fd, chunk)
+      } else if (!('copyFrom' in m)) fs.writeFileSync(fd, 'json' in m ? JSON.stringify(m.json) : m.text)
       if (m.durable) fs.fsyncSync(fd)
     } finally {
       fs.closeSync(fd)
@@ -188,13 +196,13 @@ export function createSaveThread(opts: SaveThreadOptions = {}): SaveThread {
     return w
   }
 
-  function submit(file: string, payload: object, status?: Int32Array): SaveWrite {
+  function submit(file: string, payload: object, status?: Int32Array, transfers: ArrayBuffer[] = []): SaveWrite {
     const id = ++nextId
     const promise = new Promise<SaveResult>(resolve => waiting.set(id, { file, resolve, status }))
     try {
       worker ??= start()
       worker.ref()
-      worker.postMessage({ id, ...payload, status })
+      worker.postMessage({ id, ...payload, status }, transfers)
     } catch (e) {
       if (status) Atomics.store(status, 0, -1)
       waiting.get(id)?.resolve({ ok: false, ms: 0, error: String((e as Error)?.message ?? e) })
@@ -211,9 +219,21 @@ export function createSaveThread(opts: SaveThreadOptions = {}): SaveThread {
     },
     writeBatch(parts, retire = []) {
       if (!parts.length) throw Error('A save batch needs a commit record.')
-      if (writeMeterOn()) for (const part of parts) meterWrite(part.file, 'text' in part ? part.text : JSON.stringify(part.json))
+      const transfers: ArrayBuffer[] = []
+      for (const part of parts) {
+        if ('chunks' in part) {
+          let bytes = 0
+          for (const chunk of part.chunks) {
+            transfers.push(chunk.buffer)
+            bytes += chunk.byteLength
+          }
+          meterWrite(part.file, bytes)
+        } else if (writeMeterOn()) {
+          meterWrite(part.file, 'text' in part ? part.text : 'bytes' in part ? part.bytes : JSON.stringify(part.json))
+        }
+      }
       const status = new Int32Array(new SharedArrayBuffer(4))
-      const job = submit(parts[parts.length - 1].file, { parts, retire }, status)
+      const job = submit(parts[parts.length - 1].file, { parts, retire }, status, transfers)
       return { ...job, wait(ms) {
         if (!Atomics.load(status, 0)) Atomics.wait(status, 0, 0, Math.max(0, ms))
         const code = Atomics.load(status, 0)

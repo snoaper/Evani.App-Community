@@ -18,6 +18,50 @@ const samples = 9
 const writer = createSaveThread()
 const round = ms => +ms.toFixed(3)
 const median = xs => round([...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)])
+
+// Measure the preparation of previously unseen images, not just edits
+// after the image index is warm. Opening a legacy file is timed separately.
+async function firstSave(mib, legacy) {
+  const temp = mkdtempDisposableSync(join(tmpdir(), 'evani-queue-first-'))
+  try {
+    const file = join(temp.path, 'message-queue.json')
+    const images = Array.from({ length: mib / 4 }, (_, i) => ({
+      mediaType: 'image/png', data: String.fromCharCode(65 + i).repeat(4 * 1024 * 1024)
+    }))
+    const item = message('one', images)
+    if (legacy) writeFileSync(file, JSON.stringify({ target: queue(item) }))
+    let posted = false
+    const store = createMessageQueueStore(() => file, { writer: { writeBatch(parts, retire) {
+      const job = writer.writeBatch(parts, retire)
+      posted = true
+      return job
+    } } })
+    const opened = performance.now()
+    store.load()
+    const start = performance.now()
+    const save = store.updateAsync('target', q => {
+      if (legacy) q.chat[0].text = 'edit'
+      else q.chat.push(item)
+    }).finally(() => { posted = true })
+    const returned = performance.now()
+    let prev = returned, turns = 0, longest = returned - start
+    while (!posted) {
+      await tick()
+      const now = performance.now()
+      longest = Math.max(longest, now - prev)
+      prev = now
+      turns++
+    }
+    await save
+    const durable = performance.now()
+    assert.ok(turns > 0)
+    assert.deepEqual(createMessageQueueStore(() => file).load().target.chat[0].images, images)
+    return {
+      attachmentMiB: mib, legacy, openMs: round(start - opened), submitMs: round(returned - start),
+      preparationTurns: turns, longestPreparationTurnMs: round(longest), durableMs: round(durable - start)
+    }
+  } finally { temp.remove() }
+}
 async function measure(mib, sameProject = false) {
   const temp = mkdtempDisposableSync(join(tmpdir(), 'evani-queue-bench-'))
   try {
@@ -78,5 +122,7 @@ try {
   const rows = []
   for (const mib of [0, 2, 8, 16]) rows.push(await measure(mib))
   rows.push(await measure(16, true))
-  console.log(JSON.stringify({ node: process.version, os: process.platform, samplesPerSize: samples, rows }, null, 2))
+  const initial = []
+  for (const mib of [16, 64]) for (const legacy of [false, true]) initial.push(await firstSave(mib, legacy))
+  console.log(JSON.stringify({ node: process.version, os: process.platform, samplesPerSize: samples, rows, initial }, null, 2))
 } finally { await writer.close() }

@@ -45,20 +45,51 @@ function mapPictures<T, U>(queue: MessageQueue, convert: (p: T) => U) {
   }
 }
 
-export function projectRecord(dir: string, projectId: string, queue: MessageQueue, previous?: ImageIndex) {
+// A single submission can have twenty pictures. Encode bounded pieces so
+// the event loop can run between them. The writer takes ownership of these
+// dedicated buffers, never the originals used for a later retry.
+const SLICE = 256 * 1024
+const encoder = new TextEncoder()
+function* pack(data: string) {
+  const hash = createHash('sha256')
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  for (let from = 0; from < data.length;) {
+    let to = Math.min(from + SLICE, data.length)
+    const last = data.charCodeAt(to - 1)
+    if (to < data.length && last >= 0xd800 && last <= 0xdbff) to--
+    const chunk = encoder.encode(data.slice(from, to))
+    hash.update(chunk)
+    chunks.push(chunk)
+    from = to
+    yield
+  }
+  return { blob: hash.digest('hex'), chunks }
+}
+
+export function* projectRecord(dir: string, projectId: string, queue: MessageQueue, background: boolean, previous?: ImageIndex) {
   const key = projectKey(projectId)
   const parts: SavePart[] = []
   const images: ImageIndex = new Map()
   const imageFile = (blob: string) => path.join(dir, key + '-' + blob + '.b64')
+  for (const list of [queue.chat, queue.threads, queue.skipped ?? []]) {
+    for (const row of list) for (const { data } of row.images ?? []) {
+      if (images.has(data)) continue
+      const existing = previous?.get(data)
+      if (existing) images.set(data, existing)
+      else if (background) {
+        const { blob, chunks } = yield* pack(data)
+        parts.push({ file: imageFile(blob), chunks })
+        images.set(data, blob)
+      } else {
+        const blob = digest(data)
+        parts.push({ file: imageFile(blob), text: data })
+        images.set(data, blob)
+      }
+    }
+  }
   const saved = mapPictures<ImageAttachment, StoredPicture>(queue, picture => {
     const { data, ...rest } = picture
-    let blob = images.get(data) ?? previous?.get(data)
-    if (!blob) {
-      blob = digest(data)
-      parts.push({ file: imageFile(blob), text: data })
-    }
-    images.set(data, blob)
-    return { ...rest, blob }
+    return { ...rest, blob: images.get(data)! }
   })
   const retire: string[] = []
   if (previous) for (const [data, blob] of previous) if (!images.has(data)) retire.push(imageFile(blob))

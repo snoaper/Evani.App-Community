@@ -2,6 +2,7 @@
 // migration or a temporary copy. It may contain work that was already sent.
 import fs from 'node:fs'
 import path from 'node:path'
+import { setImmediate as yieldTurn } from 'node:timers/promises'
 import type { ImageAttachment, MessageQueue } from '../shared/types'
 import { keepUnreadableCopy, writeFileAtomicSync } from './atomicWriteCore'
 import { validReceipt } from './threadReceiptCore'
@@ -75,10 +76,21 @@ function populated(q: MessageQueue): boolean {
 }
 
 interface Pending {
-  job: BatchWrite
+  wait(ms: number): WaitResult
   done: Promise<void>
   finish(ok: boolean): void
 }
+
+interface QueueWrite {
+  parts: SavePart[]
+  retire: string[]
+  publish(): void
+  draft: MessageQueue
+}
+
+// Keep new-image preparation cooperative. Ordinary edits have no new
+// images, and post their small snapshot to the writer in the same turn.
+const SLICE_MS = 4
 
 export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps = {}) {
   const write = deps.write ?? writeFileAtomicSync
@@ -86,7 +98,7 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
   let queues: Queues | undefined
   let blocked = false
   let generation: string | undefined
-  let legacy: string | undefined
+  let legacyBytes: number | undefined
   const damaged = new Set<string>()
   const indexes = new Map<string, ImageIndex>()
   const pending = new Map<string, Pending>()
@@ -133,6 +145,7 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
       const stat = fs.lstatSync(marker, { throwIfNoEntry: false })
       if (!stat && !fs.existsSync(root)) return (queues = all)
       if (!stat?.isFile()) throw Error('Missing or inaccessible queue marker.')
+      legacyBytes = stat.size
       text = fs.readFileSync(marker, 'utf8')
     } catch {
       blocked = true
@@ -169,11 +182,11 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
       }
       note('queue-damaged', invalid)
     }
-    legacy = text
+    if (text === '{}') legacyBytes = 0
     return (queues = all)
   }
 
-  function prepare(projectId: string, change: (q: MessageQueue) => void) {
+  function* prepare(projectId: string, change: (q: MessageQueue) => void, background: boolean): Generator<void, QueueWrite> {
     const all = load()
     if (!id(projectId)) throw Error('A project ID is required.')
     if (blocked || damaged.has(projectKey(projectId))) throw Error('The saved message queue is unavailable. Check the profile and restart Evani before queuing more work.')
@@ -190,21 +203,22 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
       // If the very first write is interrupted there is still an explicit
       // empty legacy store. A later *missing* marker is an error, never a
       // reason to dispatch an abandoned generation.
-      if (legacy === undefined) parts.push({ file: marker, text: '{}' })
-      if (legacy && legacy !== '{}') parts.push({ file: path.join(dir, 'legacy.json'), text: legacy })
+      if (legacyBytes === undefined) parts.push({ file: marker, text: '{}' })
+      if (legacyBytes) parts.push({ file: path.join(dir, 'legacy.json'), copyFrom: marker, bytes: legacyBytes })
       for (const [other, q] of Object.entries(all)) if (other !== projectId) {
-        const sibling = projectRecord(dir, other, q)
+        const sibling = yield* projectRecord(dir, other, q, background)
         parts.push(...sibling.parts)
         refs.set(other, sibling.images)
+        if (background) yield
       }
     }
-    const updated = projectRecord(dir, projectId, draft, indexes.get(projectId))
+    const updated = yield* projectRecord(dir, projectId, draft, background, indexes.get(projectId))
     parts.push(...updated.parts)
     refs.set(projectId, updated.images)
     if (!generation) parts.push({ file: marker, json: queueMarker(next) })
     function publish() {
       generation = next
-      legacy = undefined
+      legacyBytes = undefined
       for (const [key, index] of refs) {
         if (index.size) indexes.set(key, index)
         else indexes.delete(key)
@@ -226,8 +240,27 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
     // based on the previous *committed* snapshot. Unrelated projects don't
     // have to wait to prepare their saves once migration has committed.
     while (active(projectId)) await active(projectId)!.done
-    const tx = prepare(projectId, change)
-    const job = (deps.writer ?? saveThread()).writeBatch(tx.parts, tx.retire)
+    const steps = prepare(projectId, change, true)
+    let tx: QueueWrite
+    let job: BatchWrite | undefined
+    // Both the async loop and the bounded quit flush can advance this
+    // iterator. Only the first to reach its end ever submits a batch.
+    function advance(until: number) {
+      if (job) return job
+      do {
+        const step = steps.next()
+        if (step.done) {
+          tx = step.value
+          return job = (deps.writer ?? saveThread()).writeBatch(tx.parts, tx.retire)
+        }
+      } while (performance.now() < until)
+      return undefined
+    }
+    function wait(ms: number): WaitResult {
+      const end = performance.now() + ms
+      const submitted = job ?? (ms > 0 ? advance(end) : undefined)
+      return submitted?.wait(Math.max(0, end - performance.now())) ?? 'timeout'
+    }
     function finish(ok: boolean) {
       if (pending.get(projectId) !== task) return
       pending.delete(projectId)
@@ -235,19 +268,26 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
       if (ok) tx.publish()
       else note('queue-save-failed', 1)
     }
-    const done = job.done.then(result => {
-      finish(result.ok)
-      if (!result.ok) throw Error('Could not save your message queue. Check available disk space and profile access.')
-    })
-    const task = { job, done, finish }
+    async function persist() {
+      // Return to the sender after the first piece. A quit in that gap can
+      // still drain the same iterator and submit its batch synchronously.
+      let submitted = advance(performance.now())
+      while (!submitted) {
+        await yieldTurn()
+        submitted = advance(performance.now() + SLICE_MS)
+      }
+      if (!(await submitted.done).ok) throw Error('Could not save your message queue. Check available disk space and profile access.')
+    }
+    const done = persist().then(() => finish(true), error => { finish(false); throw error })
+    const task = { wait, done, finish }
     pending.set(projectId, task)
     if (!generation) migrating = task
     await done
-    return tx.draft
+    return tx!.draft
   }
 
   function settle(task: Pending, ms: number): WaitResult {
-    const result = task.job.wait(ms)
+    const result = task.wait(ms)
     if (result !== 'timeout') task.finish(result === 'written')
     return result
   }
@@ -257,9 +297,14 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
   function update(projectId: string, change: (q: MessageQueue) => void): MessageQueue {
     const prior = active(projectId)
     if (prior && settle(prior, 50) !== 'written') throw Error('The previous queue save is still pending or failed. Try again.')
-    const tx = prepare(projectId, change)
+    const step = prepare(projectId, change, false).next()
+    if (!step.done) throw Error('Unexpected asynchronous queue preparation.')
+    const tx = step.value
     try {
-      for (const part of tx.parts) write(part.file, 'text' in part ? part.text : JSON.stringify(part.json))
+      for (const part of tx.parts) {
+        if ('chunks' in part) throw Error('Unexpected asynchronous attachment.')
+        write(part.file, 'text' in part ? part.text : 'copyFrom' in part ? fs.readFileSync(part.copyFrom, 'utf8') : JSON.stringify(part.json))
+      }
     } catch (error) {
       note('queue-save-failed', 1)
       throw error

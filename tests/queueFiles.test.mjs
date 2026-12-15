@@ -128,6 +128,40 @@ test('a failed asynchronous save cannot publish an edit or delete the previous a
   assert.equal(store.saving('p'), undefined)
 })
 
+test('a large image yields before posting, then a quit flush posts it once and a later edit wins', async t => {
+  const f = fixture(t)
+  let submissions = 0
+  const store = f.open({ writer: { writeBatch(parts, retire) {
+    submissions++
+    return f.writer.writeBatch(parts, retire)
+  } } })
+  const data = 'Q'.repeat(16 * 1024 * 1024)
+  const update = store.updateAsync('p', q => q.chat.push(row('large', data)))
+  assert.equal(submissions, 0)
+  assert.equal(store.flush(0), 'timeout')
+  assert.equal(store.flush(30000), 'written')
+  assert.equal(submissions, 1)
+  assert.equal(f.open().load().p.chat[0].images[0].data, data)
+  store.update('p', q => { q.chat[0].text = 'after the flush' })
+  await update
+  assert.equal(submissions, 1)
+  assert.equal(f.open().load().p.chat[0].text, 'after the flush')
+  assert.equal(f.images('p').length, 1)
+})
+
+test('the legacy archive is byte-identical after an asynchronous upgrade with multiple attachments', async t => {
+  const f = fixture(t)
+  const data = 'B'.repeat(1024 * 1024)
+  const source = { a: queue('a', data), b: queue('b', data) }
+  const original = JSON.stringify(source, null, 2) + '\n'
+  writeFileSync(f.marker, original)
+  const store = f.open()
+  await store.updateAsync('a', q => { q.chat[0].text = 'changed' })
+  assert.equal(readFileSync(join(f.folder(), 'legacy.json'), 'utf8'), original)
+  assert.deepEqual(f.open().load().b, source.b)
+  assert.equal(f.open().load().a.chat[0].text, 'changed')
+})
+
 test('a blocked worker keeps the old visible snapshot until commit and releases quit receipts in order', async t => {
   const testGate = new SharedArrayBuffer(4)
   const gate = new Int32Array(testGate)
