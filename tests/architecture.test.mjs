@@ -30,3 +30,23 @@ test('source analysis distinguishes runtime cycles, lazy links and type-only imp
     'platform/protocol/sign.ts -> node:crypto'
   ])
 })
+
+test('the chat and queue initialize without their callers, and optional desktop features stay deferred', async () => {
+  const main = 'src/main/chat.ts', queue = 'src/main/queueControl.ts', desktop = 'src/renderer/src/main.tsx'
+  const graph = inspectImports(await collectImports([main, queue, desktop]))
+  const reachable = root => {
+    const modules = new Set([root])
+    for (const file of modules) for (const dep of graph.imports[file]) modules.add(dep)
+    return modules
+  }
+  const app = reachable(desktop)
+  const chat = reachable(main)
+  assert.ok(app.has('src/renderer/src/components/ChatPanel.tsx'))
+  for (const name of ['SettingsDialog', 'GitPanel', 'FilesPanel', 'WorkflowsPanel', 'DesignPanel', 'TranscriptViewer', 'CapacityDashboard', 'MarkdownReader', 'HighlightedCode']) {
+    const file = 'src/renderer/src/components/' + name + '.tsx'
+    assert.ok(graph.imports[file], 'Missing feature ' + name)
+    assert.ok(!app.has(file), name + ' loaded with the chat')
+  }
+  for (const file of ['src/main/codexChat.ts', 'src/main/queueControl.ts', 'src/main/accounts.ts']) assert.ok(!chat.has(file), file)
+  assert.deepEqual(graph.cycles.filter(group => group.includes(main) || group.includes(queue)), [])
+})

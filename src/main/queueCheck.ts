@@ -18,7 +18,6 @@ import path from 'node:path'
 import type { AgentRun, ChatItem, ImageAttachment, QueuedMessage, SkippedMessage } from '../shared/types'
 import { checkQueued, type CheckEvidence, type CheckOutcome } from './queueCheckCore'
 import { rewriteArgs } from './askUserCore'
-import { runModel } from './runModel'
 import { getActivity } from './activity'
 import * as chat from './chat'
 import { repo } from './git'
@@ -125,6 +124,7 @@ function stubModel(): ((system: string, prompt: string) => Promise<string>) | nu
 function realModel(projectId: string, timeoutMs: number): ((system: string, prompt: string) => Promise<string>) | null {
   if (headless) return null
   return async (system, prompt) => {
+    const { runModel } = await import('./runModel')
     const raw = await runModel({ kind: 'Queued message check', args: rewriteArgs(settingsFile(), system), cwd: findProject(projectId).path, timeoutMs, input: prompt })
     const result = JSON.parse(raw)
     recordHelperUsage(projectId, 'queued message check', result) // the Costs tab counts it

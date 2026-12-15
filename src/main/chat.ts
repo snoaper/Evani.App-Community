@@ -16,7 +16,6 @@ import { codexContextOf, saveCodexThread, type CodexContext } from '../shared/co
 import { noticeFor } from '../shared/rulebook'
 import { startPacketMode } from './startPacketMode'
 import { oneStartOn } from './oneStartMode'
-import { openCodexChat } from './codexChat'
 import { readEngineHistory, saveEngineHistory } from './chatEngineHistory'
 import { noteCodexChatUsage, readCodexUsage } from './providerAccounts'
 import type { WebContents } from 'electron'
@@ -49,7 +48,6 @@ import { fileHasText } from './transcriptSearchCore'
 import { connect as netConnect } from 'node:net'
 import { DEFAULT_ACCOUNT, accountOf, historyOptions } from './accountDirs'
 import { STARTUP_TIMEOUT_MS, STARTUP_TIMEOUT_REASON, holdsMessages, readinessFromAccount, readinessFromFailure, claudeAuthFailure, CLAUDE_AUTH_RECONNECT } from './launcherCore'
-import { noteAccountAuthFailure, noteAccountAuthenticated, accountNeedsReconnect } from './accounts'
 import { chromeChatStarted, chromeChatStopped, chromeInit, chromePermission, chromeToolLabel } from './chrome'
 import { SPEND_ASK, spendVerdict } from '../shared/moneyGuard'
 import { pushVerdict } from '../shared/pushGuard'
@@ -111,7 +109,7 @@ import { claudeFallbackFor } from './modelFallbackNow'
 import { accountModelToggles, togglesOf, modelAllowed, modelEffortOn, enforceChoice, requireModelAllowed, modelMode } from '../shared/modelToggles'
 import { applyOrchestratorDefault } from '../shared/modelDefaults'
 import { isAssistant } from '../shared/assistant'
-import { getProviderModelGroups } from './providerModelSettings'
+import type { ProviderModelGroup } from '../shared/providerModelSettings'
 import { isSideBySide, startsOnOpen } from './sideBySide'
 import { startupGate } from './startupGateCore'
 import { anotherAppNextToThis, chatOpenElsewhere } from './sessionGuard'
@@ -146,6 +144,23 @@ import { setPublishModeSource } from './publishSwitch'
 import { ASK_FIRST_MODE, isGeminiAskFirst, jobMode } from '../shared/askFirst'
 // The project's own work folders (helpers' worktrees, the dev work folder) count as the project for its steps' cards.
 import './workFolders'
+
+// Account changes need the chat lifecycle. Supply the four reverse calls
+// from the desktop entry so importing chat never starts the account or
+// provider controllers. Keep each lookup live across account changes.
+interface ChatAccounts {
+  groups(): ProviderModelGroup[]
+  needsReconnect(id: string): boolean
+  authenticated(id: string): void
+  rejected(id: string): void
+}
+let accountSource: ChatAccounts | undefined
+export function setChatAccounts(source: ChatAccounts): void { accountSource = source }
+function chatAccounts(): ChatAccounts {
+  if (!accountSource) throw Error('The chat account service is not ready.')
+  return accountSource
+}
+const getProviderModelGroups = () => chatAccounts().groups()
 
 const MAX_TOOL_TEXT = 4000
 const HISTORY_LIMIT = 400
@@ -363,17 +378,19 @@ function watchChatModels(chat: Chat): void {
 function moveOffModel(chat: Chat, off: string): boolean {
   if (chat.web || (!chat.query && !chat.codex)) return false
   let route: ReturnType<typeof resolveOrchestrator>
+  let groups: ProviderModelGroup[]
   try {
     const p = liveProject(chat.project)
     if (chat.userModel && modelMode(chat.userModel) === 'off') { chat.userModel = undefined; chat.userModelKey = undefined }
-    route = resolveOrchestrator(getState().settings, p, getProviderModelGroups(), { userModel: chatUserModel(p.id) })
+    groups = getProviderModelGroups()
+    route = resolveOrchestrator(getState().settings, p, groups, { userModel: chatUserModel(p.id) })
   } catch {
     return false
   }
   const to = route.model
   if (!to || to === off || modelMode(to) === 'off') return false
   if (chat.pendingModel && modelMode(chat.pendingModel) === 'off') chat.pendingModel = undefined
-  const name = (id: string) => getProviderModelGroups().flatMap((g) => g.models).find((m) => m.id === id)?.name || id
+  const name = (id: string) => groups.flatMap((g) => g.models).find((m) => m.id === id)?.name || id
   chat.modelHeld = false
   sendStatus(chat, { model: to })
   if (chat.query) {
@@ -411,11 +428,12 @@ function requireChatModel(chat: Chat, model = chat.status.model): void {
   const state = getState()
   const p = state.projects.find((p) => p.id === chat.project.id) ?? chat.project
   if (!model) return
-  const route = resolveOrchestrator(state.settings, p, getProviderModelGroups(), { userModel: chatUserModel(p.id) })
+  const groups = getProviderModelGroups()
+  const route = resolveOrchestrator(state.settings, p, groups, { userModel: chatUserModel(p.id) })
   // No running session: its next start picks the model the box shows (never one that is off; resolveOrchestrator
   // above refuses only when none is on), not the one it last ran on.
   if (!chat.query && !chat.codex && model === chat.status.model) return
-  const group = getProviderModelGroups().find(g => g.engine === (route.engine === 'own' ? 'custom' : route.engine === 'codex' ? 'openai' : 'claude') && (g.id === route.account || g.aliases?.includes(route.account)))
+  const group = groups.find(g => g.engine === (route.engine === 'own' ? 'custom' : route.engine === 'codex' ? 'openai' : 'claude') && (g.id === route.account || g.aliases?.includes(route.account)))
   const policy = accountModelToggles(togglesOf(state.settings), group?.modelModes, group?.disabledModelEfforts)
   if (!modelAllowed(model, route.model === model && route.userSelected, policy) || route.effort && !modelEffortOn(policy, model, route.effort)) throw new Error(`${model} or its effort is unavailable for this account in Settings > Chat & agents > Models.`)
 }
@@ -433,21 +451,17 @@ export function setChatUi(webContents: WebContents): void {
 // Claude Code has answered, signed in (see readiness below).
 // The queue (queue.ts) sends what you queued then.
 type ReadyListener = (projectId: string) => void
-// These callbacks can be registered by cyclic imports before chat's body runs.
-// Hoisted storage and ??= preserve early registrations without deferring them.
-var readyListeners: ReadyListener[]
-readyListeners ??= []
+const readyListeners: ReadyListener[] = []
 export function onChatReady(listener: ReadyListener): void {
-  (readyListeners ??= []).push(listener)
+  readyListeners.push(listener)
 }
 
 // Others that want to know when a live turn has ended normally with nothing
 // else to follow (unlike onChatReady, not when it has just started), e.g. to
 // see whether its final reply asks you something (attention.ts, with lastReply).
-var replyDoneListeners: ((projectId: string) => void)[]
-replyDoneListeners ??= []
+const replyDoneListeners: ((projectId: string) => void)[] = []
 export function onReplyDone(listener: (projectId: string) => void): void {
-  (replyDoneListeners ??= []).push(listener)
+  replyDoneListeners.push(listener)
 }
 
 function ready(chat: Chat): void {
@@ -466,15 +480,13 @@ function ready(chat: Chat): void {
 // that took it errors or is stopped; see nextStepsCore.ts).
 type SentListener = (projectId: string, text: string, options: SendOptions) => void
 type TurnEndListener = (projectId: string, outcome: ChatTurnOutcome) => void
-var sentListeners: SentListener[]
-sentListeners ??= []
-var turnEndListeners: TurnEndListener[]
-turnEndListeners ??= []
+const sentListeners: SentListener[] = []
+const turnEndListeners: TurnEndListener[] = []
 export function onMessageSent(listener: SentListener): void {
-  (sentListeners ??= []).push(listener)
+  sentListeners.push(listener)
 }
 export function onTurnEnd(listener: TurnEndListener): void {
-  (turnEndListeners ??= []).push(listener)
+  turnEndListeners.push(listener)
 }
 function tell<A extends unknown[]>(listeners: ((...args: A) => void)[], ...args: A): void {
   for (const listener of listeners) {
@@ -664,10 +676,9 @@ export function chatReadiness(projectId: string): ClaudeReadiness {
   return chats.get(projectId)?.status.readiness ?? IDLE
 }
 
-var readinessListeners: ((projectId: string, readiness: ClaudeReadiness) => void)[]
-readinessListeners ??= []
+const readinessListeners: ((projectId: string, readiness: ClaudeReadiness) => void)[] = []
 export function onReadinessChange(listener: (projectId: string, readiness: ClaudeReadiness) => void): void {
-  (readinessListeners ??= []).push(listener)
+  readinessListeners.push(listener)
 }
 
 function setReadiness(chat: Chat, readiness: ClaudeReadiness): void {
@@ -698,7 +709,7 @@ function setReadiness(chat: Chat, readiness: ClaudeReadiness): void {
 
 function rejectedClaudeAuth(chat: Chat, error: unknown): boolean {
   if (chat.ownModel || !claudeAuthFailure(error)) return false
-  noteAccountAuthFailure(accountOf(chat.project))
+  chatAccounts().rejected(accountOf(chat.project))
   setReadiness(chat, readinessFromFailure(error, Date.now()))
   return true
 }
@@ -709,7 +720,7 @@ function checkReady(chat: Chat, q: Query): void {
   // or the owner presses Stop (REPO-46). A sign-in Evani.App already knows is refused shows the sign-in card instead.
   const timer = setTimeout(() => {
     if (chat.query !== q || chat.status.readiness?.state !== 'starting') return
-    if (!chat.ownModel && accountNeedsReconnect(accountOf(chat.project))) {
+    if (!chat.ownModel && chatAccounts().needsReconnect(accountOf(chat.project))) {
       setReadiness(chat, { state: 'error', signedOut: true, reason: CLAUDE_AUTH_RECONNECT, since: Date.now() })
       return
     }
@@ -721,7 +732,7 @@ function checkReady(chat: Chat, q: Query): void {
       if (chat.query !== q) return
       // On a model of the user's own there is no Claude sign-in to check: it answered, so it's ready.
       if (chat.ownModel) return ownModelReady(chat)
-      if (accountNeedsReconnect(accountOf(chat.project))) {
+      if (chatAccounts().needsReconnect(accountOf(chat.project))) {
         setReadiness(chat, { state: 'error', signedOut: true, reason: CLAUDE_AUTH_RECONNECT, since: Date.now() })
         return
       }
@@ -998,10 +1009,9 @@ function flushStream(chat: Chat): void {
 }
 
 // An orchestrator started or ended a turn (engineRestart.ts keeps the list of busy ones on disk).
-var busyListeners: ((projectId: string, busy: boolean) => void)[]
-busyListeners ??= []
+const busyListeners: ((projectId: string, busy: boolean) => void)[] = []
 export function onBusyChange(listener: (projectId: string, busy: boolean) => void): void {
-  (busyListeners ??= []).push(listener)
+  busyListeners.push(listener)
 }
 
 function sendStatus(chat: Chat, changes: Partial<ChatStatus>): void {
@@ -1358,24 +1368,21 @@ export function userMessage(projectId: string, quote?: string): { id: string; te
 
 // Others that add items to a chat when it's first opened (after its history),
 // e.g. the cards of questions still waiting for you after a restart.
-var openedListeners: ((projectId: string) => void)[]
-openedListeners ??= []
+const openedListeners: ((projectId: string) => void)[] = []
 export function onChatOpened(listener: (projectId: string) => void): void {
-  (openedListeners ??= []).push(listener)
+  openedListeners.push(listener)
 }
 
 // Thread tidy (threadTidy.ts): Claude Code's word on how each task started or ended,
 // and an orchestrator's session ending (its workers end with it).
 export type TaskEvent = { kind: 'started' | 'ended'; taskId: string; status?: string; summary?: string; description?: string; reason?: string }
-var taskListeners: ((projectId: string, e: TaskEvent) => void)[]
-taskListeners ??= []
+const taskListeners: ((projectId: string, e: TaskEvent) => void)[] = []
 export function onTaskEvent(listener: (projectId: string, e: TaskEvent) => void): void {
-  (taskListeners ??= []).push(listener)
+  taskListeners.push(listener)
 }
-var endedListeners: ((projectId: string) => void)[]
-endedListeners ??= []
+const endedListeners: ((projectId: string) => void)[] = []
 export function onChatEnded(listener: (projectId: string) => void): void {
-  (endedListeners ??= []).push(listener)
+  endedListeners.push(listener)
 }
 
 // The running orchestrator of a project (null if it isn't running), e.g. to
@@ -1700,7 +1707,7 @@ function handleSdkMessage(chat: Chat, m: SDKMessage): void {
       const stopped = chat.stopping || m.subtype !== 'success' || authRejected || (!!chat.status.readiness?.signedOut && !authenticatedResult)
       const authRestored = authenticatedResult && chat.status.readiness?.signedOut
       if (authenticatedResult) {
-        noteAccountAuthenticated(accountOf(chat.project))
+        chatAccounts().authenticated(accountOf(chat.project))
       }
       if (!chat.web && !retrying) {
         sentLinked(chat.project.id, observeSentReply(chat, m))
@@ -1806,8 +1813,10 @@ function startCodex(chat: Chat, inbox: Inbox, canUseTool: CanUseTool): void {
     return true
   }
   chat.ended = (async () => {
-    let opened: Awaited<ReturnType<typeof openCodexChat>> | undefined
+    let opened: Awaited<ReturnType<typeof import('./codexChat').openCodexChat>> | undefined
     try {
+      const { openCodexChat } = await import('./codexChat')
+      if (!current()) return
       const account = project.chatAccount!
       let previous = project.codexSessionIds?.[account]
       opened = await openCodexChat(project, canUseTool, previous ? '' : chat.switchContext ?? '', controller.signal, chat.canUseTool, chat.items, (threadId, createdAt) => {
@@ -2681,8 +2690,9 @@ export async function openChat(project: Project, web?: WebChat, how: { start?: b
     if (saved) {
       const before = JSON.stringify(saved)
       const tried = JSON.parse(before) as Project
-      applyOrchestratorDefault(tried, getState().settings, getProviderModelGroups())
-      if (JSON.stringify(tried) !== before) updateState((s) => { const p = s.projects.find((p) => p.id === project.id); if (p) applyOrchestratorDefault(p, s.settings, getProviderModelGroups()) })
+      const groups = getProviderModelGroups()
+      applyOrchestratorDefault(tried, getState().settings, groups)
+      if (JSON.stringify(tried) !== before) updateState((s) => { const p = s.projects.find((p) => p.id === project.id); if (p) applyOrchestratorDefault(p, s.settings, groups) })
     }
     project = liveProject(project)
   }
@@ -2819,9 +2829,8 @@ export interface SendOptions {
 // Messages an orchestrator's turn has taken in, by their ids (Claude's user_message_uuid(s), an OpenAI chat's
 // "seen" and "done"): the outbox marks them delivered (claudeDispatchCore.ts).
 type InputsTakenListener = (projectId: string, ids: string[]) => void
-var inputsTakenListeners: InputsTakenListener[]
-inputsTakenListeners ??= []
-export function onInputsTaken(listener: InputsTakenListener): void { (inputsTakenListeners ??= []).push(listener) }
+const inputsTakenListeners: InputsTakenListener[] = []
+export function onInputsTaken(listener: InputsTakenListener): void { inputsTakenListeners.push(listener) }
 function inputsTaken(chat: Chat, frame: { parent_tool_use_id?: string | null; user_message_uuid?: string; user_message_uuids?: string[] }): void {
   if (chat.web || frame.parent_tool_use_id) return
   const ids = [...(frame.user_message_uuids ?? []), ...(frame.user_message_uuid ? [frame.user_message_uuid] : [])]
@@ -2829,16 +2838,14 @@ function inputsTaken(chat: Chat, frame: { parent_tool_use_id?: string | null; us
 }
 
 // Your own message went to this project's orchestrator (SendOptions.byYou).
-var byYouListeners: Array<(projectId: string) => void>
-byYouListeners ??= []
+const byYouListeners: Array<(projectId: string) => void> = []
 export function onByYouSent(listener: (projectId: string) => void): void {
-  (byYouListeners ??= []).push(listener)
+  byYouListeners.push(listener)
 }
 
 // While Restart & update is pending, a message to an orchestrator goes into its saved message
 // queue (pauseControl.ts registers it): true if it took it.
-// No initializer: an early registration must survive chat's evaluation.
-var pauseQueue: ((projectId: string, text: string, images: ImageAttachment[], as: SentAs) => boolean) | null
+let pauseQueue: ((projectId: string, text: string, images: ImageAttachment[], as: SentAs) => boolean) | null = null
 export function setPauseQueue(fn: typeof pauseQueue): void {
   pauseQueue = fn
 }
@@ -4260,10 +4267,9 @@ export type PermissionEvent =
   | { kind: 'asked'; itemId: string; agentId: string; label: string; detail: string; step: SafetyStep; options?: string[]; suggest?: PermissionSuggestion; desk?: { job: string; action: string; outward: Outward | null }; ownerOnly?: true; ownerClick?: true; spendStep?: true; pushStep?: true; ownerStep?: 'send' | 'signin' | 'delete' | 'hold' | 'outside'; keyKind?: 'read' | 'broad' | 'write'; keyNames?: string[]; ceoTool?: string }
   | { kind: 'settled'; itemId: string }
   | { kind: 'stopped' }
-var permissionListeners: ((projectId: string, event: PermissionEvent) => void)[]
-permissionListeners ??= []
+const permissionListeners: ((projectId: string, event: PermissionEvent) => void)[] = []
 export function onPermissionEvent(listener: (projectId: string, event: PermissionEvent) => void): void {
-  (permissionListeners ??= []).push(listener)
+  permissionListeners.push(listener)
 }
 function permissionEvent(projectId: string, event: PermissionEvent): void {
   for (const listener of permissionListeners) {

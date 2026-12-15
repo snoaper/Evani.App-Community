@@ -14,7 +14,6 @@ import path from 'node:path'
 import type { QueuedMessage } from '../shared/types'
 import { TITLE_SYSTEM, cleanModelTitle, needsModelTitle, titlePrompt } from '../shared/queuedTitle'
 import { rewriteArgs } from './askUserCore'
-import { runModel } from './runModel'
 import { findProject, getMessageQueues } from './store'
 import { recordHelperUsage } from './projectCosts'
 import { headless } from './health'
@@ -57,6 +56,7 @@ function stubAsk(): Ask | null {
 const realAsk: Ask | null = headless
   ? null
   : async (projectId, text) => {
+      const { runModel } = await import('./runModel')
       const raw = await runModel({ kind: 'Waiting message title', args: rewriteArgs(settingsFile(), TITLE_SYSTEM), cwd: findProject(projectId).path, timeoutMs: TITLE_TIMEOUT_MS, input: titlePrompt(text) })
       const result = JSON.parse(raw)
       recordHelperUsage(projectId, 'waiting message title', result) // the Costs tab counts it

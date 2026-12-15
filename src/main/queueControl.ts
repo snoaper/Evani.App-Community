@@ -23,7 +23,6 @@ import { requestTitle, sweepTitles } from './queueTitle'
 import { savePictures } from './messagePictures'
 import { startNowMessage, toolGate } from './toolGate'
 import { startNowShown } from '../shared/heldLabels'
-import { deliverDirectThread, startFresh } from './threadDirect'
 import { setDirectThreadBridge } from './threadDirectCore'
 import { ownSessionWorkers } from './ownSessionWorkers'
 import { resumeOn } from './jobResumeMode'
@@ -54,13 +53,9 @@ function tellQueue(projectId: string, text: string, event: 'queued' | 'removed')
 }
 
 // Others that want to go on when the orchestrator is ready for more (Next steps' send line).
-// stepSendQueue registers at module time and sits in an import cycle with this
-// file, so the storage is hoisted (var) and created on first use, like chat.ts's.
-// eslint-disable-next-line no-var
-var readyListeners: ((projectId: string) => void)[]
-readyListeners ??= []
+const readyListeners: ((projectId: string) => void)[] = []
 export function onQueueReady(listener: (projectId: string) => void): void {
-  (readyListeners ??= []).push(listener)
+  readyListeners.push(listener)
 }
 function tellReady(projectId: string): void {
   for (const listener of readyListeners) {
@@ -73,15 +68,12 @@ function tellReady(projectId: string): void {
 }
 
 // Others that follow a thread message after it was sent (a recalled answer's record: askUserControl.ts, OWN-14).
-// Hoisted and created on first use, like readyListeners above.
-// eslint-disable-next-line no-var
-var updateListeners: ((projectId: string, queue: MessageQueue) => void)[]
-updateListeners ??= []
+const updateListeners: ((projectId: string, queue: MessageQueue) => void)[] = []
 export function onQueueUpdate(listener: (projectId: string, queue: MessageQueue) => void): void {
-  (updateListeners ??= []).push(listener)
+  updateListeners.push(listener)
 }
 function tellUpdate(projectId: string, q: MessageQueue): void {
-  for (const listener of updateListeners ?? []) {
+  for (const listener of updateListeners) {
     try {
       listener(projectId, q)
     } catch {
@@ -141,10 +133,17 @@ export const queue = createQueue({
     queueTest ? queueTest.send(projectId, text, images) : chat.sendMessage(findProject(projectId), text, images, options),
   savePictures,
   direct: (projectId, agentId, messages, current, attempt) => queueTest ? Promise.resolve(null)
-    : beforeLaunch(attempt, guard => deliverDirectThread(projectId, agentId, messages, current, guard)),
+    : beforeLaunch(attempt, async guard => {
+      const { deliverDirectThread } = await import('./threadDirect')
+      if (!current()) throw Error('The messages changed while delivery was preparing.')
+      return deliverDirectThread(projectId, agentId, messages, current, guard)
+    }),
   // The owner's words to a helper that can't be reached: a fresh helper of the same type (docs/owner-last-word.md).
   fresh: (projectId, agentId, messages, why, attempt) => queueTest ? Promise.resolve(null)
-    : beforeLaunch(attempt, guard => startFresh(projectId, agentId, messages, why, { attempt: guard })),
+    : beforeLaunch(attempt, async guard => {
+      const { startFresh } = await import('./threadDirect')
+      return startFresh(projectId, agentId, messages, why, { attempt: guard })
+    }),
   helperLive: (projectId, agentId) => ownSessionWorkers(projectId).includes(agentId),
   restoreForOwner: (projectId, agentId) => void restoreForOwnerMessage(projectId, agentId),
   run: (projectId, agentId) => {

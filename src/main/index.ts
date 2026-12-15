@@ -335,6 +335,13 @@ import { registerShred } from './shred'
 import { closePopoutsFor, focusPopout, forwardToPopouts, isPopoutSender, isProjectShown, listPopouts, openPopout, popoutOfSender, setPopoutHost, setPopoutProject } from './popoutWindows'
 import { POPOUT_MIN } from '../shared/popoutWindows'
 
+chat.setChatAccounts({
+  groups: getProviderModelGroups,
+  needsReconnect: accounts.accountNeedsReconnect,
+  authenticated: accounts.noteAccountAuthenticated,
+  rejected: accounts.noteAccountAuthFailure
+})
+
 // The Viewer tab's asset protocol has to be registered before the app is ready (see viewer.ts).
 viewer.setupViewerProtocol()
 

@@ -22,9 +22,8 @@ import type { ChatEffort } from '../shared/types'
 import { rememberChatOrchestrator, resolveOrchestrator } from '../shared/accountOrchestrator'
 import type { ProviderModelGroup } from '../shared/providerModelSettings'
 
-// Registered by providerModelSettings. Hoisted storage survives registration through
-// the startup import cycle, without introducing catalog -> accounts -> chat -> catalog.
-var orchestratorGroups: (() => ProviderModelGroup[]) | undefined
+// Registered by providerModelSettings so a catalog read needs no account controller import.
+let orchestratorGroups: (() => ProviderModelGroup[]) | undefined
 export function setOrchestratorGroups(read: () => ProviderModelGroup[]): void { orchestratorGroups = read }
 
 const cacheFile = () => path.join(app.getPath('userData'), 'model-catalog.json')
