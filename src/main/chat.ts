@@ -95,7 +95,7 @@ import { KEY_NOT_BY_USER, KEY_REFUSED, keyCardOf, keySuggestFacts, type FolderKe
 import { createPermissionLedger, joinCard, permissionAskFor, permissionItemId } from './permissionDedupeCore'
 import { createRetryGrants, retryKey, RETRY_NOTE } from './retryGrantCore'
 import { notePluginInit } from './plugins'
-import { noteToolUse } from './mcpShared'
+import { noteToolUse } from './toolUsage'
 import { shieldLeadingSlashTag } from './slashRegistry'
 import { timeSdkMessage } from './timeSplit'
 import { queueSdkMessage, setQueueTaskStopper } from './computerQueue'

@@ -15,6 +15,7 @@ import { FIX_DONT_ASK_PROMPT_NOTE } from './fixDontAsk'
 import { AUTO_TAG } from './away'
 import { threadOf, type ChainRun } from './threadChain'
 import { qqNotCheckedLine, qqVisualStatus } from './qqVisual'
+import { normalizedIssue as norm, qqSameQuestion, qqWorkerIssue } from './qqIssues'
 import { qqMakerOf } from './qqReviewerSwitch'
 import { qqModeLine } from './qqMode'
 import { QQ_ACCEPTED_CLOSED_TEXT, qqAcceptedLine, qqIsAcceptedAsIs } from './qqAcceptAsIs'
@@ -322,22 +323,7 @@ const slimIssue = (i: QQIssue) => ({ id: i.id, severity: i.severity, area: i.are
 
 // What the builder is told: the same, plus the gap item by item when the reviewer gave it.
 export const qqHasGap = (i: Pick<QQIssue, 'expectation' | 'delivered' | 'gap' | 'evidence'>): boolean => !!(i.expectation || i.delivered || i.gap || i.evidence)
-export function qqWorkerIssue(i: QQIssue) {
-  return {
-    id: i.id,
-    severity: i.severity,
-    area: i.area,
-    ...(i.expectation ? { expectation: i.expectation } : {}),
-    ...(i.delivered ? { delivered: i.delivered } : {}),
-    ...(i.gap ? { gap: i.gap } : {}),
-    ...(i.evidence ? { evidence: i.evidence } : {}),
-    problem: i.problem,
-    expected: i.expected,
-    verify: i.verify,
-    ...(i.reasoning ? { reasoning: i.reasoning } : {}),
-    ...(i.correction ? { correction: i.correction } : {})
-  }
-}
+export { qqSameQuestion, qqWorkerIssue } from './qqIssues'
 const GAP_HINT = 'For each issue with a gap: expectation = the ask it misses, delivered = what the reviewer saw, gap = the difference, evidence = what it would expect to see once met. Make the evidence true.'
 
 // ---- The loop's state on the builder's run (AgentRun.qq) ----
@@ -472,22 +458,8 @@ export const qqReviewing = (s: QQState): QQState => ({ ...s, stage: 'reviewing' 
 // Aspects named so far and not reviewed yet (by any review, partial or full).
 export const qqUnreviewed = (s: Pick<QQState, 'aspects'>): string[] => Object.entries(s.aspects).filter(([, v]) => !v).map(([k]) => k)
 
-const norm = (t: string) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const sameIssue = (a: QQIssue, b: QQIssue) => a.id === b.id || norm(a.problem) === norm(b.problem)
 
-// The same question to the owner, however it's worded: the same words once normalised, or most of the
-// shorter one's content words in the other (a rough stem: "rocks"/"rock", "lighting"/"light"). A reviewer
-// words a question afresh each round; matching only exact words asked the owner twice.
-const STOP = new Set(['the', 'and', 'for', 'are', 'was', 'with', 'that', 'this', 'its', 'too', 'not', 'but', 'has', 'have', 'from', 'into', 'than', 'then', 'should', 'would', 'could', 'make', 'made', 'more', 'less', 'very', 'any', 'all', 'one', 'there', 'their', 'they', 'them', 'what', 'when', 'which', 'while', 'will', 'can', 'does', 'did', 'been', 'being', 'also', 'only', 'just', 'still', 'now', 'use', 'used', 'uses', 'user', 'owner'])
-const stem = (w: string) => w.replace(/(ings|ing|ed|es|s)$/, '') || w
-const words = (t: string): Set<string> => new Set(norm(t).split(' ').filter((w) => w.length >= 3 && !STOP.has(w)).map(stem))
-export function qqSameQuestion(a: string, b: string): boolean {
-  if (!norm(a) || !norm(b)) return false
-  if (norm(a) === norm(b)) return true
-  const x = words(a), y = words(b)
-  const shared = [...x].filter((w) => y.has(w)).length
-  return shared >= 2 && shared / Math.min(x.size, y.size) >= 0.6
-}
 const askedBefore = (asked: string[], ...texts: (string | undefined)[]) => asked.some((p) => texts.some((t) => !!t && qqSameQuestion(p, t)))
 
 // The aspects with a reply's added: reviewed once stays reviewed; the same aspect under another

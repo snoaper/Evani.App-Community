@@ -3,7 +3,7 @@
 // Read at most every 10 seconds (the usage sampler asks every 2).
 
 import { enginePidsByRun, readHostFiles, readSavedSessions } from './helperHostClientCore'
-import { hostDir } from './helperHost'
+import { hostDir } from './helperHostKept'
 import type { HostRecord } from './procFamilyCore'
 
 const EVERY_MS = 10_000

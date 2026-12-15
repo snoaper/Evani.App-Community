@@ -28,7 +28,7 @@ import { QQ_ASK_KEY_PREFIX, qqReviewDetail, qqDetailText } from '../shared/qqRev
 import { qqDecisionBatch } from '../shared/qqFindings'
 import { qqCardAction, qqFixAgainText, qqKeptText, qqKeptVersion, qqOwnerCard, qqUndoText, qqVisualRetakeText, qqWithCallCaptures, type QQOwnerCardWords } from '../shared/qqVisual'
 import { qqChoicesFrom } from './qqReviewChoices'
-import { accountCandidates } from './tess'
+import { accountCandidates } from './accountCandidates'
 import { listProviderAccounts } from './providerAccounts'
 import { updateState } from './store'
 import { qqReviewerRouter } from './qqReviewerRoute'

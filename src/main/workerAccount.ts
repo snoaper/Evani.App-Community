@@ -131,7 +131,7 @@ import { raisedNotice, raisedReason, requestRefOf, rootCauseDesk } from './rootC
 import { confirmedCodexChoice, userWorkerAccount, userWorkerModel } from '../shared/modelDefaults'
 import { chosenModelNoRoom, chosenWorkerRefusal, ownerChosenWorker, startedOnLine, workerModelId } from '../shared/chosenWorker'
 import { chosenByUser } from '../shared/rightSize'
-import { accountCandidates } from './tess'
+import { accountCandidates } from './accountCandidates'
 import { usagePauses } from './usagePauseControl'
 import { usageReference } from './nextsteps'
 import { providerSessionFor, providerViews, type ProviderSession } from './modelProviderTool'
