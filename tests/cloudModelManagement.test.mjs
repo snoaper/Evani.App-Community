@@ -6,9 +6,25 @@ import { createHash, randomUUID } from 'node:crypto'
 import { register } from 'node:module'
 register('./ts-resolve.mjs', import.meta.url)
 const { createEvaniCloudConnections, cloudAccountId } = await import('../src/main/evaniCloudConnection.ts')
-const { providerModelGroups, withCloudChoices } = await import('../src/shared/providerModelSettings.ts')
+const { providerModelGroups, withCloudChoices, withModelUsage } = await import('../src/shared/providerModelSettings.ts')
 const { resolveOrchestrator } = await import('../src/shared/accountOrchestrator.ts')
 const { checkOwnModel } = await import('../src/shared/ownModel.ts')
+
+test('adding Settings usage labels preserves the model routing data and first-seen order', () => {
+  const catalog = { source: 'builtin', models: [{ id: 'm', name: 'Model', efforts: ['medium', 'high'] }] }
+  const accounts = [{ id: 'default', status: 'signed-in' }, { id: 'second', status: 'signed-out' }]
+  const groups = providerModelGroups(catalog, accounts, [], [])
+  const uses = ['A', 'B', 'A', 'C'].map(label => ({ model: 'm', label }))
+  const listed = withModelUsage(groups, [...uses, { model: 'other', label: 'unrelated' }])
+  assert.equal(listed.length, 2)
+  assert.deepEqual(listed.map(g => g.eligible), [true, false])
+  for (const [i, group] of listed.entries()) {
+    assert.deepEqual(group.models[0].inUse, ['A', 'B', 'C'])
+    assert.deepEqual(groups[i].models[0].inUse, [])
+    assert.deepEqual({ ...group, models: group.models.map(m => ({ ...m, inUse: [] })) }, groups[i])
+  }
+  assert.deepEqual(providerModelGroups(catalog, accounts, [], [], uses), listed)
+})
 const language = id => ({ id, label: id, role: 'worker', capabilities: ['language', 'orchestration'], state: 'ready', price: null })
 const catalogue = () => ({ schemaVersion: 1, service: { state: 'ready', message: 'Synthetic verified catalogue' }, wallet: { state: 'available', availableCredits: 5, reservedCredits: 0, unit: 'credits' }, commerce: { state: 'ready', purchaseEnabled: false, message: '', packs: [] }, models: [language('alpha'), language('beta'), { id: 'image', label: 'Image', role: 'generator', capabilities: ['image'], state: 'ready', price: { credits: 1, unit: 'request' } }, { id: 'vision', label: 'Vision processor', role: 'processor', capabilities: ['vision'], state: 'unavailable', reason: 'Verified deployment is missing.', price: null }] })
 function fixture(t) {
