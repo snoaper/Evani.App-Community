@@ -170,7 +170,9 @@ mod win {
 }
 
 #[cfg(windows)]
-pub use win::{ensure, resolve};
+pub use win::ensure;
+#[cfg(all(windows, update_card_assets))]
+pub use win::resolve;
 
 #[cfg(not(windows))]
 pub fn ensure(_interactive: bool, _bootstrapper: &Path) -> bool {

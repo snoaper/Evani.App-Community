@@ -1,4 +1,12 @@
 fn main() {
+    // The Community checkout has no installer popup assets. Use the existing
+    // no-card path there. A tree with the popup directory still checks every
+    // embedded file at compile time, including on an incomplete release build.
+    println!("cargo:rustc-check-cfg=cfg(update_card_assets)");
+    println!("cargo:rerun-if-changed=../../scripts");
+    if std::path::Path::new("../../scripts/update-popup").is_dir() {
+        println!("cargo:rustc-cfg=update_card_assets");
+    }
     // The pinned Node's file name is per target (config.rs, Tauri's externalBin naming).
     println!("cargo:rustc-env=EVANI_TARGET_TRIPLE={}", std::env::var("TARGET").unwrap_or_default());
     println!("cargo:rerun-if-changed=../node-pin.json");

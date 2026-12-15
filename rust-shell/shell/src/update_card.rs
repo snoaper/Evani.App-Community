@@ -393,7 +393,7 @@ pub struct Card {
 
 /// Starts the card for an update into `folder` (from new_folder). None if it
 /// couldn't start: the update goes ahead without it.
-#[cfg(windows)]
+#[cfg(all(windows, update_card_assets))]
 pub fn start(folder: &Path, version: &str, restart: bool) -> Option<Card> {
     let started = (|| -> Result<Card, String> {
         let me = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -433,7 +433,7 @@ pub fn start(folder: &Path, version: &str, restart: bool) -> Option<Card> {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(all(windows, update_card_assets)))]
 pub fn start(_folder: &Path, _version: &str, _restart: bool) -> Option<Card> {
     None
 }
@@ -487,12 +487,12 @@ pub fn run_if_asked() {
         return;
     }
     // Every other argument is ignored: all the card needs is beside it.
-    #[cfg(windows)]
+    #[cfg(all(windows, update_card_assets))]
     card::run();
     std::process::exit(0);
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, update_card_assets))]
 mod card {
     use super::*;
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
