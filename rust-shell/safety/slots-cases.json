@@ -1,0 +1,18 @@
+{
+  "maxFailedLaunches": 2,
+  "cases": [
+    { "name": "first launch", "op": "decide", "expect": { "action": "launch" } },
+    { "name": "one interrupted launch", "op": "decide", "state": { "launches": { "failedInARow": 1 } }, "expect": { "action": "launch" } },
+    { "name": "at threshold", "op": "decide", "state": { "launches": { "failedInARow": 2 } }, "expect": { "action": "emergency" } },
+    { "name": "above threshold", "op": "decide", "state": { "launches": { "failedInARow": 3 } }, "expect": { "action": "emergency" } },
+    { "name": "malformed previous counter", "op": "decide", "state": { "launches": { "failedInARow": -1 } }, "expect": { "action": "launch" } },
+    { "name": "first failure", "op": "ended", "args": { "outcome": "failed" }, "expect": { "failedInARow": 1 } },
+    { "name": "success resets counter", "op": "ended", "args": { "outcome": "ok" }, "state": { "launches": { "failedInARow": 1 } }, "expect": { "failedInARow": 0 } },
+    { "name": "neutral exit preserves count", "op": "ended", "args": { "outcome": "neutral" }, "state": { "launches": { "failedInARow": 1 } }, "expect": { "failedInARow": 1 } },
+    { "name": "consecutive failure", "op": "ended", "args": { "outcome": "failed" }, "state": { "launches": { "failedInARow": 1 } }, "expect": { "failedInARow": 2 } },
+    { "name": "no pending build", "op": "started", "args": { "build": { "fingerprint": "a" } }, "expect": { "pendingAttempts": null } },
+    { "name": "pending build retried", "op": "started", "args": { "build": { "fingerprint": "b" } }, "state": { "pending": { "build": { "fingerprint": "b" }, "attempts": 1 } }, "expect": { "pendingAttempts": 2 } },
+    { "name": "different build", "op": "started", "args": { "build": { "fingerprint": "a" } }, "state": { "pending": { "build": { "fingerprint": "b" }, "attempts": 1 } }, "expect": { "pendingAttempts": 1 } },
+    { "name": "emergency recovery", "op": "resolved", "args": { "how": "safe mode" }, "state": { "emergency": { "why": "startup" }, "launches": { "failedInARow": 2 } }, "expect": { "failedInARow": 0 } }
+  ]
+}

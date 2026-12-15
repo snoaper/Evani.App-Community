@@ -951,7 +951,15 @@ mod tests {
     #[test]
     fn matches_the_slow_reference_walk() {
         let (_t, outside, root) = tree();
-        let job = Job { roots: vec![root.to_string_lossy().into()], marks: vec![root.join("a").to_string_lossy().into(), root.join("a").join("b").join("c").to_string_lossy().into()], depth: 1, repo_depth: 3, threads: 4, interval_ms: 20 };
+        let job = Job {
+            roots: vec![root.to_string_lossy().into()],
+            marks: vec![root.join("a").to_string_lossy().into(), root.join("a").join("b").join("c").to_string_lossy().into()],
+            depth: 1,
+            repo_depth: 3,
+            threads: 4,
+            interval_ms: 20,
+            ..Job::default()
+        };
         let cancel = AtomicBool::new(false);
         let mut ticks = 0;
         let o = scan(&job, &cancel, |_| ticks += 1);
@@ -1078,7 +1086,8 @@ mod tests {
 
     #[test]
     fn a_job_says_its_priority_and_an_old_one_keeps_background_mode() {
-        let old: Job = serde_json::from_str(r#"{"roots":["C:\x"],"depth":1}"#).unwrap();
+        let old: Job = serde_json::from_str(r#"{"roots":["C:\\x"],"depth":1}"#).unwrap();
+        assert_eq!(old.roots, [r"C:\x"]);
         assert_eq!(old.priority, "", "a job without it: background mode, as before");
         let low: Job = serde_json::from_str(r#"{"roots":[],"priority":"low","somethingNew":1}"#).unwrap();
         assert_eq!(low.priority, "low");
