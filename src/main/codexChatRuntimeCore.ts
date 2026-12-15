@@ -8,7 +8,7 @@ import type { ChatItem } from '../shared/types'
 import type { CodexModel, CodexUsage } from '../shared/providers'
 import { allowedModelEffort } from '../shared/modelToggles'
 import { codexCapacity, codexCapacityFailure, mergeCodexUsage } from '../shared/codexUsage'
-import { ChatInbox, type ChatRuntime, type ChatTurnOutcome } from './chatRuntime'
+import { ChatInbox, RuntimeRequests, type ChatRuntime, type ChatTurnOutcome } from './chatRuntime'
 import { CODEX_STARTUP_TIMEOUT_MS, MODEL_LIST_MAX_PAGES, parseCodexAccount, parseCodexModelPages, parseCodexRateLimits } from './codexAppServerCore'
 import { chatHookTrustEdits } from './codexOrchestratorCore'
 import { DELEGATION_REQUIRED } from './orchestratorExecutionCore'
@@ -188,7 +188,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
   private usageRevision = 0
   private pending = new Map<number, { resolve: (result: any) => void; reject: (error?: Error) => void; timer: ReturnType<typeof setTimeout>; method: string; clientId?: string }>()
   private reconciledReplies = new Map<number, string>()
-  private requests = new Map<string | number, AbortController>()
+  private requests = new RuntimeRequests()
   private next = 0
   private closed = false
   private started = false
@@ -363,13 +363,8 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
     }
   }
 
-  private cancelTurnRequests(): void {
-    for (const request of this.requests.values()) request.abort()
-    this.requests.clear()
-  }
-
   private clearTransportRequests(): void {
-    this.cancelTurnRequests()
+    this.requests.clear()
     for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject() }
     this.pending.clear()
     this.reconciledReplies.clear()
@@ -720,7 +715,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
 
   async pause(): Promise<void> {
     this.paused = true
-    for (const controller of this.requests.values()) controller.abort()
+    this.requests.interrupt()
     await this.interrupt()
   }
 
@@ -769,7 +764,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
     if (this.completedTurns.has(turn.id)) return
     // Permission cards and questions belong to this turn. A later turn on
     // the same transport may reuse a request ID.
-    this.cancelTurnRequests()
+    this.requests.clear()
     const authFailure = turn.status === 'failed' && codexAuthFailure(turn.error)
     const capacityFailure = turn.status === 'failed' && !authFailure && codexCapacityFailure(String(turn.error?.message ?? ''))
     if (capacityFailure) this.noteCapacityFailure()
@@ -851,7 +846,6 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         this.write({ id: message.id, error: { code: -32000, message: 'This turn is not active.' } })
         return
       }
-      if (this.requests.has(message.id)) return this.protocolHold('duplicate-request-id', message)
       if (this.deps.checkEvent && !this.deps.checkEvent(message.method, p)) return this.hold('OpenAI chat was held because Evani.App couldn’t confirm a step’s safety check.')
       void this.serverRequest(message.id, message.method, p)
       return
@@ -1015,10 +1009,10 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
 
   private async serverRequest(id: string | number, method: string, p: any): Promise<void> {
     const context = { id, method }
-    const controller = new AbortController()
+    const request = this.requests.begin(id)
+    if (!request) return this.protocolHold('duplicate-request-id', context)
     const child = this.child
-    this.requests.set(id, controller)
-    const current = () => this.child === child && !this.closed && this.requests.get(id) === controller
+    const current = () => this.child === child && !this.closed && request.current()
     try {
       let result: unknown
       if (this.deps.protectedProfile && (method === 'item/commandExecution/requestApproval' || method === 'item/fileChange/requestApproval')) {
@@ -1032,16 +1026,16 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         const item = this.items.get(p.itemId)
         const command = p.command ?? item?.command
         if (typeof command !== 'string') return this.protocolHold('missing-approval-command', context, item)
-        const allowed = await this.deps.approve('Bash', { command, cwd: p.cwd ?? this.deps.cwd }, p.itemId, controller.signal)
+        const allowed = await this.deps.approve('Bash', { command, cwd: p.cwd ?? this.deps.cwd }, p.itemId, request.signal)
         result = { decision: allowed ? 'accept' : 'decline' }
       } else if (method === 'item/fileChange/requestApproval') {
         const item = this.items.get(p.itemId)
         if (item?.type !== 'fileChange' || !Array.isArray(item.changes) || !item.changes.length) return this.protocolHold('missing-approval-changes', context, item)
         let allowed = true
         for (const change of item.changes) {
-          if (!current() || controller.signal.aborted) { allowed = false; break }
+          if (!current() || request.signal.aborted) { allowed = false; break }
           if (typeof change.path !== 'string') return this.protocolHold('invalid-approval-path', context, item)
-          if (!await this.deps.approve('Write', { file_path: change.path, content: change.diff ?? '', change: change.kind }, `${p.itemId}-${change.path}`, controller.signal)) { allowed = false; break }
+          if (!await this.deps.approve('Write', { file_path: change.path, content: change.diff ?? '', change: change.kind }, `${p.itemId}-${change.path}`, request.signal)) { allowed = false; break }
         }
         result = { decision: allowed ? 'accept' : 'decline' }
       } else if (method === 'item/permissions/requestApproval') {
@@ -1049,7 +1043,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         result = { permissions: {}, scope: 'turn' }
       } else if (method === 'item/tool/requestUserInput') {
         if (!Array.isArray(p.questions)) return this.protocolHold('invalid-user-questions', context)
-        result = { answers: await this.deps.ask(p.questions, controller.signal) }
+        result = { answers: await this.deps.ask(p.questions, request.signal) }
       } else if (method === 'mcpServer/elicitation/request') {
         // URL/form elicitation is not an Evani.App approval. Refuse instead of
         // accepting a remote form or letting it replace the existing cards.
@@ -1059,14 +1053,14 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         return this.protocolHold('unsupported-request', context)
       }
       if (!current()) return
-      if (!controller.signal.aborted) this.write({ id, result })
+      if (!request.signal.aborted) this.write({ id, result })
       else this.write({ id, error: { code: -32000, message: 'Turn interrupted.' } })
     } catch {
       if (!current()) return
-      if (controller.signal.aborted) return this.write({ id, error: { code: -32000, message: 'Turn interrupted.' } })
+      if (request.signal.aborted) return this.write({ id, error: { code: -32000, message: 'Turn interrupted.' } })
       this.write({ id, error: { code: -32000, message: 'Evani.App could not approve this step.' } })
       this.hold('OpenAI chat is held because its approval check did not finish safely.')
-    } finally { if (this.requests.get(id) === controller) this.requests.delete(id) }
+    } finally { request.finish() }
   }
 
   private now(): number { return this.deps.now?.() ?? Date.now() }

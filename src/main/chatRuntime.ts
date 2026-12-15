@@ -12,6 +12,45 @@ export interface ChatRuntime<Input, Event> {
   close(): void
 }
 
+// Engine-initiated requests (questions and approvals) last at most one turn.
+// A numeric or string ID may be reused later. An old callback must never
+// answer or remove a newer request with the same ID.
+export class RuntimeRequests {
+  private active = new Map<number | string, AbortController>()
+
+  get size(): number {
+    return this.active.size
+  }
+
+  begin(id: number | string) {
+    const previous = this.active.get(id)
+    if (previous) {
+      this.active.delete(id)
+      previous.abort()
+      return null // ambiguous ID, refuse both
+    }
+    const controller = new AbortController()
+    this.active.set(id, controller)
+    const current = () => this.active.get(id) === controller
+    return {
+      signal: controller.signal,
+      current,
+      finish: () => { if (current()) this.active.delete(id) }
+    }
+  }
+
+  // An interrupt still permits a cancellation reply. Once a turn ends or
+  // its transport is gone, even that reply belongs to an obsolete session.
+  interrupt(): void {
+    for (const controller of this.active.values()) controller.abort()
+  }
+
+  clear(): void {
+    this.interrupt()
+    this.active.clear()
+  }
+}
+
 // Starts can wait for admission or a model to become available. Keep messages
 // in the same inbox until the runtime starts, including pictures and ordering.
 export class ChatInbox<Input> implements AsyncIterable<Input> {
