@@ -42,6 +42,21 @@ export const CODEX_MXC_GLOB_DEPTH = 4
 // MXC's first Windows builds (24H2 26100, 25H2 26200; each needs its .9278 update, which the check finds out).
 const MXC_MIN_BUILD = 26100
 
+// Only the hidden conformance worker may use the stand-in configuration.
+// The ordinary Windows checks use the same decision at admission and after
+// the asynchronous profile check. A text-only helper cannot run commands.
+export function codexExecutionRequirements(o: {
+  platform: string
+  mode: 'work' | 'read' | 'text'
+  chat: boolean
+  smokeTest: boolean
+  standIn: boolean
+}) {
+  const smoke = o.smokeTest && o.standIn && !o.chat && o.mode === 'work'
+  const protectedWindows = o.platform === 'win32' && !smoke && (o.chat || o.mode !== 'text')
+  return { smoke, protectedWindows }
+}
+
 // Credential files inside the project (the safety list's "credentials" rule, procown policy.rs):
 // denied to read and write. `.env.example` and the like stay readable (a deny glob can't be undone
 // by a narrower allow), so only the usual secret .env names are listed.

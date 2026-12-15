@@ -6,6 +6,8 @@ Include the version or commit, operating system, affected component, expected be
 
 ## Trust boundaries
 
+The [execution guide](docs/execution.md) maps desktop and phone callers, engine permissions, process ownership and verification tests.
+
 - Treat community builds as software from the people who built them. Use a disposable profile for review and keep release credentials out of contributor environments.
 - Cloud operations use the signed-in account. The hosted service makes authorization, pricing and wallet decisions. A view, local setting or displayed balance cannot grant hosted credit.
 - Official releases are distributed separately. This project has no production deployment or signing workflow.
