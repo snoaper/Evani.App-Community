@@ -838,6 +838,11 @@ async function restart(projectId: string, id: string, kind: RestartKind, step?: 
     const m = [...q.threads].reverse().find((x) => x.agentId === d.id && x.text === d.brief)
     let delivery: RepairDelivery
     if (!m || m.state !== 'queued') delivery = { state: 'sent' }
+    else if (m.receipt) {
+      // The worker may already be carrying out the brief. Neither withdraw
+      // the evidence nor recommend a second launch.
+      return { text: `Delivery to ${d.id} is unconfirmed. Keep the original request in Threads and check the helper before retrying. Do not start a replacement.`, isError: true }
+    }
     else if (m.waitingFor === 'retry' || m.deliveryError) {
       // Taken back, so it can't arrive late on top of the next rung.
       queue.removeThreadMessage(projectId, m.id)

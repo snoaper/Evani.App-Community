@@ -220,6 +220,7 @@ export async function helperHost(): Promise<HostConnection | null> {
 }
 
 export interface HostedMeta {
+  threadAttempt?: string
   projectId: string
   runId: string
   sessionId: string
@@ -266,7 +267,7 @@ export function hostClaude(options: Options, conn: HostConnection, meta: HostedM
   const owned = guardedSession(options, { project: meta.project, projectId: meta.projectId, runId: meta.runId })
   const sid = `${meta.runId}-${randomBytes(3).toString('hex')}`
   options.spawnClaudeCodeProcess = (o: SpawnOptions): SpawnedProcess => {
-    const base = { kind: 'worker', engine: 'claude', projectId: meta.projectId, runId: meta.runId, sessionId: meta.sessionId, worker: meta.worker }
+    const base = { kind: 'worker', engine: 'claude', projectId: meta.projectId, runId: meta.runId, sessionId: meta.sessionId, worker: meta.worker, threadAttempt: meta.threadAttempt }
     const spawn = { ...program(o.command), args: o.args, cwd: o.cwd, env: o.env }
     // An Evani Cloud model: its proxy address becomes a relay, so after a restart it reaches the proxy's new port, with
     // the proxy's new token for it (attachClaude).
@@ -311,7 +312,7 @@ export interface HostedCodex {
 }
 
 // Prepared before its start: the relays, then a start the run's `start()` hands to its runner.
-export async function hostCodex(conn: HostConnection, o: { exe: string; args: string[]; env: Record<string, string>; cwd: string; runtime: boolean; meta: { projectId: string; runId: string; worker: string; threadId?: string; mcpFingerprint?: string } }): Promise<HostedCodex> {
+export async function hostCodex(conn: HostConnection, o: { exe: string; args: string[]; env: Record<string, string>; cwd: string; runtime: boolean; meta: { projectId: string; runId: string; worker: string; threadId?: string; mcpFingerprint?: string; threadAttempt?: string } }): Promise<HostedCodex> {
   const r = await relayCodexAddresses(conn, o.env, o.args, CODEX_NAMES)
   const sid = `${o.meta.runId}-${randomBytes(3).toString('hex')}`
   return {

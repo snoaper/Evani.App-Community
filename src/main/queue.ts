@@ -39,14 +39,13 @@
 // Send it anyway (restoreSkipped) puts it back exactly as it was.
 //
 // Plain logic with everything it touches passed in, so it runs in Node tests
-// without Electron (tests/queue.test.mjs). queueControl.ts wires it up.
-// Type-only imports, no runtime ones.
-
-import type { HeldStartItem, ImageAttachment, MessageQueue, QueuedMessage, SendMode, SkippedMessage, ThreadMessage } from '../shared/types'
+// without Electron (tests/messageQueue.test.mjs). queueControl.ts wires it up.
+import { randomUUID } from 'node:crypto'
+import type { HeldStartItem, ImageAttachment, MessageQueue, QueuedMessage, SendMode, SkippedMessage, ThreadMessage, ThreadReceipt } from '../shared/types'
+import { acknowledge, awaitingReceipt, complete, DeliveryRefused, forgetPictures, matches, reserve, UNCERTAIN_DELIVERY, type ThreadAttempt } from './threadReceiptCore.ts'
 import { addThreadNote, deliveryFailureKind, directInputText, threadNotesText, type DirectResult } from './threadDirectCore.ts'
 import { deliveryWait } from '../shared/jobResume.ts'
 import { neutraliseOwnerMarks, type OwnerVia } from '../shared/ownerWord.ts'
-import { FINISHED_HELPER_NOTICE } from '../shared/researchDelivered.ts'
 import { sentRemoved, sentCanDeliver } from './sentMessageBridge.ts'
 import { BUNDLE_CHECK_PREFIX, BUNDLE_HOLD_PREFIX } from '../shared/claudePlacement.ts'
 
@@ -231,13 +230,13 @@ export interface QueueDeps {
   savePictures?(images: ImageAttachment[], owner?: { projectId: string; job?: string; agentId?: string }): string[]
   // A thread's title and whether its worker is working right now.
   run(projectId: string, agentId: string): { title: string; working: boolean; paused?: boolean } | null
-  direct?(projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean): Promise<DirectResult | null>
+  direct?(projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean, attempt: ThreadAttempt): Promise<DirectResult | null>
   // The owner's messages to a helper whose conversation truly can't be reached (threadDirect.ts startFresh):
   // a fresh helper of the same type starts with its notes and these messages. Resolves to the run that has
   // them now: `started` (a new run, they're on their way) or not (an unfinished run already carrying it on,
   // or the helper itself working again: they go to that one). Null: no fresh route for this helper (the
   // orchestrator gets them, toOrchestrator). Throws: none could start now (Retry stays, with the reason).
-  fresh?(projectId: string, agentId: string, messages: ThreadMessage[], why: string): Promise<{ agentId: string; started: boolean } | null>
+  fresh?(projectId: string, agentId: string, messages: ThreadMessage[], why: string, attempt: ThreadAttempt): Promise<{ agentId: string; started: boolean } | null>
   helperLive?(projectId: string, agentId: string): boolean
   // The owner wrote to this thread (its box, the phone, a card they answered): their own deliberate step, so a thread
   // archived by anyone but them comes back (every other archive holds against background events,
@@ -306,6 +305,7 @@ export function createQueue(d: QueueDeps) {
   // The queued message being checked, by project: nothing else goes from that queue meanwhile.
   const checking = new Map<string, string>()
   const delivering = new Set<string>()
+  const activeAttempts = new Set<string>()
   const handingOff = new Set<string>()
   const handoffKey = (project: string, id: string) => JSON.stringify([project, id])
 
@@ -318,7 +318,12 @@ export function createQueue(d: QueueDeps) {
     }
   }
   const visible = (projectId: string): MessageQueue => {
-    const q = stored(projectId)
+    let q = stored(projectId)
+    if (activeAttempts.size) q = { ...q, threads: q.threads.map(m => {
+      if (!m.receipt || !activeAttempts.has(m.receipt.id) || m.state !== 'queued') return m
+      const { waitingFor, deliveryError, ...preparing } = m
+      return preparing
+    }) }
     if (!q.skipped || !handingOff.size) return q
     return { ...q, skipped: q.skipped.filter(s => !handingOff.has(handoffKey(projectId, s.id))) }
   }
@@ -336,9 +341,12 @@ export function createQueue(d: QueueDeps) {
     ...(isHeld(projectId) && !holdsYours(projectId) ? { yoursGo: true } : {}),
     ...(checking.has(projectId) ? { checking: checking.get(projectId) } : {})
   })
+  const notify = (projectId: string) => {
+    try { d.emit(projectId, view(projectId)) } catch { /* A closed window cannot undo an accepted message. */ }
+  }
   const change = (projectId: string, fn: (q: MessageQueue) => void) => {
     d.update(projectId, fn)
-    d.emit(projectId, view(projectId))
+    notify(projectId)
   }
 
   // ---- The orchestrator ----
@@ -602,6 +610,45 @@ export function createQueue(d: QueueDeps) {
 
   // ---- Threads ----
 
+  // Retry only the metadata write. A receipt that can't be advanced stays
+  // durably held for review. Never report a failure to a caller that might
+  // respond to it by sending the same request to another helper.
+  function record(projectId: string, fn: (q: MessageQueue) => void): boolean {
+    for (let tries = 0; tries < 2; tries++) {
+      try { change(projectId, fn); return true } catch { /* the store records failures */ }
+    }
+    notify(projectId)
+    return false
+  }
+
+  function reserveBatch(projectId: string, agentId: string, messages: ThreadMessage[], route: ThreadReceipt['route']) {
+    const ids = new Set(messages.map(m => m.id))
+    const receipt: ThreadReceipt = { id: randomUUID(), route, phase: 'dispatching', startedAt: d.now() }
+    const { id } = receipt
+    const batch = (q: MessageQueue) => q.threads.filter(m => ids.has(m.id) && m.agentId === agentId && m.state === 'queued')
+    const pending = (q: MessageQueue) => batch(q).filter(m => m.receipt?.id === id && m.receipt.phase === 'dispatching')
+    const current = () => pending(stored(projectId)).length === ids.size
+    d.update(projectId, q => {
+      const rows = batch(q)
+      if (rows.length !== ids.size) throw Error('The messages changed before delivery.')
+      for (const m of rows) reserve(m, receipt)
+    })
+    activeAttempts.add(id)
+    const attempt: ThreadAttempt = { id, begin(target) {
+      if (!current()) throw new DeliveryRefused('The messages changed while delivery was preparing.')
+      // A new helper can reply before the promise announcing its ID resolves.
+      if (target !== agentId) d.update(projectId, q => {
+        for (const m of pending(q)) m.receipt = { ...receipt, target }
+      })
+    } }
+    function settle(fn?: (q: MessageQueue, rows: ThreadMessage[]) => void): boolean {
+      activeAttempts.delete(id)
+      if (!fn || !pending(stored(projectId)).length) { notify(projectId); return false }
+      return record(projectId, q => fn(q, pending(q)))
+    }
+    return { attempt, current, settle }
+  }
+
   // `byYou`: typed in the thread's box (relayed even while a pause holds the rest).
   // `owner`: the owner typed it (the thread's box, or a card they answered): it carries their last word.
   // `o.recall`: the owner's new answer to a decision made while he was away (OWN-14, src/shared/awayRecall.ts): his own
@@ -613,6 +660,7 @@ export function createQueue(d: QueueDeps) {
       owner = undefined
     }
     const message: ThreadMessage = { id: o.id || d.newId(), agentId, text, mode, state: 'queued', createdAt: d.now(), ...(images.length ? { images } : {}), ...(byYou || owner ? { byYou: true } : {}), ...(owner ? { owner } : {}), ...(o.recall ? { recall: true } : {}) }
+    if (o.id && stored(projectId).threads.some(m => m.id === message.id)) return view(projectId)
     if (byYou || owner) {
       try { d.restoreForOwner?.(projectId, agentId) } catch { /* the message still goes */ }
     }
@@ -631,83 +679,91 @@ export function createQueue(d: QueueDeps) {
     change(projectId, (q) => {
       const removed = q.threads.find((m) => m.id === id)
       q.threads = q.threads.filter((m) => m.id !== id)
-      if (removed?.direct && removed.state === 'queued') {
-        q.threadNotes = addThreadNote(q.threadNotes, { agentId: removed.agentId, title: d.run(projectId, removed.agentId)?.title || 'thread', said: removed.text, outcome: 'Chris cancelled this queued message before delivery.' })
+      if (removed?.direct && removed.state === 'queued' && !removed.receipt) {
+        q.threadNotes = addThreadNote(q.threadNotes, { agentId: removed.agentId, title: d.run(projectId, removed.agentId)?.title || 'thread', said: removed.text, outcome: 'The owner cancelled this queued message before delivery.' })
         if (!q.threads.some((m) => m.agentId === removed.agentId && m.direct)) q.directThreads = q.directThreads?.filter((agentId) => agentId !== removed.agentId)
       }
     })
     return view(projectId)
   }
 
-  // The owner's messages to a helper whose conversation can't be reached (docs/owner-last-word.md): a fresh
-  // helper of the same type starts with its notes and these messages (QueueDeps.fresh), and they move to
-  // it, with one plain line in the thread. No fresh route, or it couldn't start: they stay queued with the
-  // reason and Retry, as before. Running twice for the same messages is harmless (they're moved once).
+  // A confirmed missing conversation can take the replacement route. Reserve
+  // that launch independently, including an explicit follow-up from the UI.
   async function carryOn(projectId: string, agentId: string, ids: string[], why: string): Promise<boolean> {
-    const owners = () => stored(projectId).threads.filter((m) => ids.includes(m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued')
-    const all = owners()
+    const all = stored(projectId).threads.filter(m => ids.includes(m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
     if (!d.fresh || !all.length) return false
-    // Already handed to a fresh helper that couldn't take them either: never yet another one (no loop of
-    // fresh starts); the orchestrator gets them instead.
-    const again = all.filter((m) => m.freshFrom)
-    const handed = again.length ? toOrchestrator(projectId, agentId, again.map((m) => m.id), why) : false
-    const mine = all.filter((m) => !m.freshFrom)
+    const again = all.filter(m => m.freshFrom)
+    const handed = again.length ? toOrchestrator(projectId, agentId, again, why) : false
+    const mine = all.filter(m => !m.freshFrom)
     if (!mine.length) return handed
-    let next: { agentId: string; started: boolean } | null = null
+    const batch = reserveBatch(projectId, agentId, mine, 'replacement')
+    let next: { agentId: string; started: boolean } | null
     try {
-      next = await d.fresh(projectId, agentId, mine, why)
+      next = await d.fresh(projectId, agentId, mine, why, batch.attempt)
     } catch (e) {
-      change(projectId, (q) => {
-        for (const m of q.threads) if (mine.some((x) => x.id === m.id)) Object.assign(m, { waitingFor: 'retry', deliveryError: `${why} A fresh helper couldn't be started either: ${(e as Error).message}` })
+      if (e instanceof DeliveryRefused) batch.settle((_, rows) => {
+        for (const m of rows) {
+          delete m.receipt
+          m.deliveryError = `${why} A fresh helper couldn't be started either: ${e.message}`
+        }
       })
-      return handed
+      else batch.settle()
+      return true
     }
-    // No fresh route for this helper (its kind isn't one this project starts): the orchestrator handles them.
-    if (!next) return toOrchestrator(projectId, agentId, mine.map((m) => m.id), why) || handed
-    // It is working again: they wait for it as usual and go when it finishes.
-    if (next.agentId === agentId) {
-      change(projectId, (q) => {
-        for (const m of q.threads) if (mine.some((x) => x.id === m.id) && m.state === 'queued') Object.assign(m, { waitingFor: 'finish', deliveryError: undefined })
+    if (!next) {
+      const released = batch.settle((_, rows) => {
+        for (const m of rows) { delete m.receipt; m.deliveryError = why }
       })
+      if (released) toOrchestrator(projectId, agentId, mine, why)
       return true
     }
     const to = next
-    const moved = new Set(owners().map((m) => m.id))
-    if (!moved.size) return false
-    const title = d.run(projectId, agentId)?.title || 'thread'
-    change(projectId, (q) => {
-      q.threadNotes = addThreadNote(q.threadNotes, { agentId, title, said: 'The owner wrote to this helper after it had finished.', outcome: to.started ? `It couldn't be reached (${why}), so a fresh helper (${to.agentId}) carried on with its notes and the owner's message.` : `It couldn't be reached (${why}); its message went to the helper already carrying it on (${to.agentId}).` })
+    batch.settle((q, rows) => {
+      if (to.agentId !== agentId) {
+        q.threadNotes = addThreadNote(q.threadNotes, { agentId, title: d.run(projectId, agentId)?.title || 'thread', said: 'The owner wrote to this helper after it had finished.', outcome: to.started ? `It couldn't be reached (${why}), so a fresh helper (${to.agentId}) carried on with its notes and the owner's message.` : `It couldn't be reached (${why}); its message went to the helper already carrying it on (${to.agentId}).` })
+      }
       if (to.started) q.directThreads = [...new Set([...(q.directThreads ?? []), to.agentId])]
-      for (const m of q.threads) if (moved.has(m.id)) {
-        Object.assign(m, { agentId: to.agentId, freshFrom: agentId, waitingFor: undefined, deliveryError: undefined, autoRetries: undefined })
+      for (const m of rows) {
+        if (to.agentId !== agentId) { m.freshFrom = agentId; m.agentId = to.agentId }
+        delete m.waitingFor
+        delete m.deliveryError
+        delete m.autoRetries
         if (to.started) {
+          m.receipt = { ...m.receipt!, target: to.agentId, phase: 'sent' }
           Object.assign(m, { state: 'sent', sentAt: d.now(), resumed: true, direct: true })
-          if (m.images?.length) { m.pictures = m.images.length; delete m.images }
+          // Keep the pictures until this new helper acknowledges them.
+        } else {
+          delete m.receipt
+          if (to.agentId === agentId) m.waitingFor = 'finish'
         }
       }
     })
-    if (!to.started) void relayWaiting(projectId, to.agentId).catch(() => {})
+    if (!to.started && to.agentId !== agentId) void relayWaiting(projectId, to.agentId).catch(() => {})
     return true
   }
 
-  // The owner's words to a helper no fresh helper can take (docs/owner-last-word.md): the orchestrator gets
-  // them, with the owner's header, to act on itself, through the chat queue (it waits for a busy turn and
-  // for holds like any message you send). Their thread shows they went to the orchestrator.
-  function toOrchestrator(projectId: string, agentId: string, ids: string[], why: string): boolean {
+  // A second replacement would loop. The original owner header is permitted
+  // only if all the messages are the owner's own words.
+  function toOrchestrator(projectId: string, agentId: string, messages: ThreadMessage[], why: string): boolean {
     const run = d.run(projectId, agentId)
     if (run?.working) return false
-    const mine = stored(projectId).threads.filter((m) => ids.includes(m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued')
+    const mine = stored(projectId).threads.filter(m => messages.some(x => x.id === m.id) && m.agentId === agentId && reaches(m) && m.state === 'queued' && !m.receipt)
     if (!mine.length) return false
     const title = run?.title || 'thread'
-    const texts = mine.map((m) => m.text)
-    // The owner's header only when every one is his own words: a recalled answer (OWN-14) never gets it.
-    const owner = mine.every((m) => m.owner) ? mine[0].owner : undefined
-    send(projectId, unreachablePrompt(title, agentId, texts, why), mine.flatMap((m) => m.images ?? []), 'queue', { byYou: true, ...(owner ? { owner } : {}), as: { thread: title, shown: texts.join('\n\n') } })
-    const moved = new Set(mine.map((m) => m.id))
-    change(projectId, (q) => {
-      for (const m of q.threads) if (moved.has(m.id)) {
-        Object.assign(m, { state: 'delivered', sentAt: d.now(), deliveredAt: d.now(), direct: true, toOrchestrator: true, waitingFor: undefined, deliveryError: undefined, autoRetries: undefined })
-        if (m.images?.length) { m.pictures = m.images.length; delete m.images }
+    const texts = mine.map(m => m.text)
+    const owner = mine.every(m => m.owner) ? mine[0].owner : undefined
+    const batch = reserveBatch(projectId, agentId, mine, 'orchestrator')
+    try {
+      send(projectId, unreachablePrompt(title, agentId, texts, why), mine.flatMap(m => m.images ?? []), 'queue', { byYou: true, ...(owner ? { owner } : {}), as: { thread: title, shown: texts.join('\n\n') } })
+    } catch {
+      batch.settle()
+      return true
+    }
+    batch.settle((_, rows) => {
+      for (const m of rows) {
+        acknowledge(m, agentId, d.now())
+        m.toOrchestrator = true
+        delete m.autoRetries
       }
     })
     return true
@@ -717,7 +773,7 @@ export function createQueue(d: QueueDeps) {
   // helper: tried again by itself when the orchestrator is ready or a helper ends, up to three times; then
   // Retry stays (a plain reason on the message).
   const AUTO_RETRIES = 3
-  const canRetryPassing = (m: ThreadMessage, cap: number) => reaches(m) && m.state === 'queued' && m.waitingFor === 'retry'
+  const canRetryPassing = (m: ThreadMessage, cap: number) => !m.receipt && reaches(m) && m.state === 'queued' && m.waitingFor === 'retry'
     && !!m.deliveryError && (m.autoRetries ?? 0) < cap && deliveryFailureKind(m.deliveryError) === 'transient'
   function retryPassing(projectId: string): void {
     const cap = d.waitsForPassing?.() ? Infinity : AUTO_RETRIES
@@ -737,7 +793,7 @@ export function createQueue(d: QueueDeps) {
   // (2026-10-25: four Broadside3D restarts held at start-up stayed "Queued" with Retry.)
   const ROOM_RETRY_MS = 5 * 60_000
   const roomTried = new Map<string, number>()
-  const roomHeldNow = (m: ThreadMessage) => m.state === 'queued' && m.waitingFor === 'retry' && !!m.deliveryError
+  const roomHeldNow = (m: ThreadMessage) => !m.receipt && m.state === 'queued' && m.waitingFor === 'retry' && !!m.deliveryError
     && (m.deliveryError.startsWith(BUNDLE_HOLD_PREFIX) || m.deliveryError.startsWith(BUNDLE_CHECK_PREFIX))
   // Only fresh input or a retry the queue can actually deliver should wake a
   // session after an update. A manual Retry stays on the thread, unchanged.
@@ -750,7 +806,7 @@ export function createQueue(d: QueueDeps) {
     let count = paused ? q.chat.filter(m => m.byYou).length : q.chat.length
     for (const m of q.threads) {
       if (paused && !m.byYou) continue
-      if (m.state === 'queued' && (m.waitingFor !== 'retry' || roomHeldNow(m) || canRetryPassing(m, cap))) count++
+      if (!m.receipt && m.state === 'queued' && (m.waitingFor !== 'retry' || roomHeldNow(m) || canRetryPassing(m, cap))) count++
     }
     return count
   }
@@ -772,101 +828,130 @@ export function createQueue(d: QueueDeps) {
     return due.length
   }
 
-  // Relay the thread messages that can go now: steers at once, queued ones once
-  // their worker isn't working. While held, only your own go.
+  const eligible = (projectId: string, m: ThreadMessage) => !m.receipt && m.state === 'queued' && m.waitingFor !== 'retry'
+    && !heldNow(projectId, !!m.byYou) && (m.byYou || !d.run(projectId, m.agentId)?.paused)
+
+  // A single owner from preparation through the last save, including the
+  // legacy relay's asynchronous open and transcript lookup. Re-read each
+  // worker's queue after earlier awaits, since another pass may have run.
   async function relayWaiting(projectId: string, onlyAgent?: string): Promise<void> {
-    const held = isHeld(projectId)
-    if (held && holdsYours(projectId) && !d.direct) return
-    const due = stored(projectId).threads.filter((m) => m.state === 'queued' && m.waitingFor !== 'retry' && (!onlyAgent || m.agentId === onlyAgent) && (m.byYou || (!held && !d.run(projectId, m.agentId)?.paused)))
-    for (const agentId of [...new Set(due.map((m) => m.agentId))]) {
-      const deliveryKey = `${projectId}\n${agentId}`
-      if (delivering.has(deliveryKey)) continue
-      const run = d.run(projectId, agentId)
-      const working = !!run?.working
-      let go = due.filter((m) => m.agentId === agentId && (!!d.direct || m.mode === 'steer' || !working))
+    const due = () => stored(projectId).threads.filter(m => (!onlyAgent || m.agentId === onlyAgent) && eligible(projectId, m))
+    for (const agentId of new Set(due().map(m => m.agentId))) {
+      const key = handoffKey(projectId, agentId)
+      if (delivering.has(key)) continue
+      const go = due().filter(m => m.agentId === agentId)
       if (!go.length) continue
-      if (d.direct) {
-        delivering.add(deliveryKey)
-        try {
-          const result = await d.direct(projectId, agentId, go, () => go.every((sent) => stored(projectId).threads.some((m) => m.id === sent.id && m.state === 'queued')))
-          if (result) {
-            const ids = new Set(go.map((m) => m.id))
-            change(projectId, (q) => {
-              q.directThreads = [...new Set([...(q.directThreads ?? []), agentId])]
-              for (const m of q.threads) if (ids.has(m.id)) {
-                if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title: run?.title || 'thread', said: m.text, outcome: result.state === 'queued' ? (result.reason === 'step' ? 'Queued for its next tool step.' : 'Queued until it finishes, then resumed directly.') : 'Sent directly.' })
-                Object.assign(m, { direct: true, state: result.state, resumed: result.resumed, waitingFor: result.state === 'queued' ? (result.reason === 'step' ? 'step' : 'finish') : undefined, deliveryError: undefined, ...(result.state === 'sent' ? { sentAt: d.now() } : {}) })
-              }
-            })
-            continue
-          }
-        } catch (e) {
-          // Keep the original, attachments included, with a visible retry reason.
-          const raw = (e as Error).message
-          // Stage 5 S4: a passing problem reads as the wait it is ("Waiting for the internet: it sends itself …").
-          const wait = d.waitsForPassing?.() && deliveryFailureKind(raw) === 'transient' ? deliveryWait(raw) : null
-          const why = wait && !raw.includes(wait) ? `${raw} ${wait}` : raw
-          change(projectId, (q) => {
-            for (const m of q.threads) if (go.some((x) => x.id === m.id)) {
-              if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title: run?.title || 'thread', said: m.text, outcome: `Queued: ${why}` })
-              Object.assign(m, { direct: true, waitingFor: 'retry', deliveryError: why })
-            }
-          })
-          // The owner's words always reach a helper: a passing problem is tried again by itself; a
-          // conversation that can't be reached goes to a fresh helper of the same type (carryOn).
-          const owners = go.filter(reaches).map((m) => m.id)
-          if (owners.length && deliveryFailureKind(why) === 'unreachable') await carryOn(projectId, agentId, owners, why)
-          continue
-        } finally {
-          delivering.delete(deliveryKey)
-          if (stored(projectId).threads.some((m) => m.agentId === agentId && m.state === 'queued' && m.waitingFor !== 'retry' && (m.byYou || (!isHeld(projectId) && !d.run(projectId, agentId)?.paused)) && !go.some((old) => old.id === m.id))) void relayWaiting(projectId, agentId).catch(() => {})
+      delivering.add(key)
+      try {
+        if (d.direct && await tryDirect(projectId, agentId, go, d.direct)) continue
+        await relayThroughChat(projectId, agentId, go)
+      } finally {
+        delivering.delete(key)
+        if (due().some(m => m.agentId === agentId && !go.some(old => old.id === m.id))) {
+          void relayWaiting(projectId, agentId).catch(() => {})
         }
       }
-      go = go.filter((m) => m.mode === 'steer' || !working)
-      if (!go.length) continue
-      if (!d.chat(projectId).open) await d.openChat(projectId)
-      const sized = d.transcriptSize(projectId, agentId)
-      const size = typeof sized === 'number' ? sized : await sized
-      if (typeof sized !== 'number') {
-        // Its transcript was looked for off the main thread (queueControl.ts): send only what is still waiting, since
-        // another pass may have sent it meanwhile.
-        go = go.filter((m) => stored(projectId).threads.some((x) => x.id === m.id && x.state === 'queued'))
-        if (!go.length) continue
-      }
-      const title = run?.title || 'thread'
-      const texts = go.map((m) => neutraliseOwnerMarks(m.text))
-      // Pictures go to the orchestrator as pictures, and are saved as files for the worker.
-      const images = go.flatMap((m) => m.images ?? [])
-      let pictures: string[] = []
-      if (images.length && d.savePictures) {
-        try {
-          pictures = d.savePictures(images, { projectId, agentId })
-        } catch {
-          // Not saved: the orchestrator still sees them and can describe them to the worker.
-        }
-      }
-      const byYou = go.every((m) => m.byYou)
-      d.send(projectId, relayPrompt(title, agentId, texts, !working, pictures), images, { thread: title, shown: texts.join('\n\n'), ...(byYou ? { byYou: true } : {}) })
-      const ids = new Set(go.map((m) => m.id))
-      for (const id of ids) offsets.set(id, size)
-      change(projectId, (q) => {
-        // Sent: its pictures needn't be kept here any more (the chat keeps its own copy); the count stays.
-        for (const m of q.threads)
-          if (ids.has(m.id)) {
-            Object.assign(m, { state: 'sent', sentAt: d.now(), ...(working ? {} : { resumed: true }) })
-            if (m.images?.length) {
-              m.pictures = m.images.length
-              delete m.images
-            }
-          }
-      })
     }
-    watchDelivery()
+  }
+
+  async function tryDirect(projectId: string, agentId: string, go: ThreadMessage[], direct: NonNullable<QueueDeps['direct']>): Promise<boolean> {
+    const title = d.run(projectId, agentId)?.title || 'thread'
+    const batch = reserveBatch(projectId, agentId, go, 'direct')
+    let result: DirectResult | null
+    try {
+      result = await direct(projectId, agentId, go, batch.current, batch.attempt)
+    } catch (error) {
+      // Only a positively identified pre-launch refusal can authorize an
+      // automatic retry or a replacement. An exception after start, including
+      // a timeout, leaves the reservation intact with its original pictures.
+      if (!(error instanceof DeliveryRefused)) {
+        batch.settle()
+        return true
+      }
+      const raw = error.message
+      const wait = d.waitsForPassing?.() && deliveryFailureKind(raw) === 'transient' ? deliveryWait(raw) : null
+      const why = wait && !raw.includes(wait) ? `${raw} ${wait}` : raw
+      const saved = batch.settle((q, rows) => {
+        for (const m of rows) {
+          if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title, said: m.text, outcome: `Queued: ${why}` })
+          delete m.receipt
+          Object.assign(m, { direct: true, waitingFor: 'retry', deliveryError: why })
+        }
+      })
+      const owners = go.filter(reaches).map(m => m.id)
+      if (saved && error.missing && owners.length) await carryOn(projectId, agentId, owners, why)
+      return true
+    }
+    // A card without a direct route goes through the legacy relay.
+    if (!result) return !batch.settle((_, rows) => {
+      for (const m of rows) { delete m.receipt; delete m.waitingFor; delete m.deliveryError }
+    })
+    const sent = result
+    batch.settle((q, rows) => {
+      q.directThreads = [...new Set([...(q.directThreads ?? []), agentId])]
+      for (const m of rows) {
+        if (!m.direct) q.threadNotes = addThreadNote(q.threadNotes, { agentId, title, said: m.text, outcome: sent.state === 'queued' ? (sent.reason === 'step' ? 'Queued for its next tool step.' : 'Queued until it finishes, then resumed directly.') : 'Sent directly.' })
+        m.direct = true
+        m.state = sent.state
+        m.resumed = sent.resumed
+        delete m.deliveryError
+        if (sent.state === 'queued') {
+          delete m.receipt
+          m.waitingFor = sent.reason === 'step' ? 'step' : 'finish'
+        } else {
+          m.receipt = { ...m.receipt!, phase: 'sent' }
+          m.sentAt = d.now()
+          delete m.waitingFor
+        }
+      }
+    })
+    return true
+  }
+
+  async function relayThroughChat(projectId: string, agentId: string, messages: ThreadMessage[]): Promise<void> {
+    const ready = () => stored(projectId).threads.filter(m => m.agentId === agentId && messages.some(x => x.id === m.id)
+      && eligible(projectId, m) && (m.mode === 'steer' || !d.run(projectId, agentId)?.working))
+    if (!ready().length) return
+    if (!d.chat(projectId).open) await d.openChat(projectId)
+    const size = await d.transcriptSize(projectId, agentId)
+    const go = ready()
+    if (!go.length) return
+    const run = d.run(projectId, agentId)
+    const title = run?.title || 'thread'
+    const texts = go.map(m => neutraliseOwnerMarks(m.text))
+    const images = go.flatMap(m => m.images ?? [])
+    let pictures: string[] = []
+    if (images.length && d.savePictures) {
+      try { pictures = d.savePictures(images, { projectId, agentId }) }
+      catch { /* The orchestrator can still see the images. */ }
+    }
+    const batch = reserveBatch(projectId, agentId, go, 'relay')
+    try {
+      d.send(projectId, relayPrompt(title, agentId, texts, !run?.working, pictures), images, { thread: title, shown: texts.join('\n\n'), ...(go.every(m => m.byYou) ? { byYou: true } : {}) })
+    } catch {
+      batch.settle()
+      return
+    }
+    if (batch.settle((_, rows) => {
+      for (const m of rows) {
+        m.receipt = { ...m.receipt!, phase: 'sent' }
+        m.state = 'sent'
+        m.sentAt = d.now()
+        if (!run?.working) m.resumed = true
+        delete m.direct
+        delete m.waitingFor
+        delete m.deliveryError
+        forgetPictures(m)
+      }
+    })) {
+      for (const m of go) offsets.set(m.id, size)
+      watchDelivery()
+    }
   }
 
   // Harness-only delivery to the addressed Claude helper, at its next tool step.
   function takeThreadInput(projectId: string, agentId: string): string | null {
-    const mine = stored(projectId).threads.filter((m) => m.agentId === agentId && m.direct && m.state === 'queued' && m.mode === 'steer' && m.waitingFor === 'step' && (m.byYou || (!isHeld(projectId) && !d.run(projectId, agentId)?.paused)))
+    const mine = stored(projectId).threads.filter(m => m.agentId === agentId && m.direct && m.mode === 'steer' && m.waitingFor === 'step' && eligible(projectId, m))
     if (!mine.length) return null
     const images = mine.flatMap((m) => m.images ?? [])
     let pictures: string[] | undefined
@@ -881,42 +966,54 @@ export function createQueue(d: QueueDeps) {
       return null
     }
     const text = directInputText(mine, pictures)
-    const ids = new Set(mine.map((m) => m.id))
-    change(projectId, (q) => {
+    const ids = new Set(mine.map(m => m.id))
+    const receipt: ThreadReceipt = { id: randomUUID(), route: 'step', phase: 'acknowledged', startedAt: d.now() }
+    // A hook takes input synchronously. Its durable transition must finish
+    // before returning the text to the worker.
+    change(projectId, q => {
       for (const m of q.threads) if (ids.has(m.id)) {
-        Object.assign(m, { state: 'delivered', sentAt: d.now(), deliveredAt: d.now(), waitingFor: undefined })
-        if (m.images?.length) { m.pictures = m.images.length; delete m.images }
+        m.receipt = receipt
+        acknowledge(m, agentId, d.now())
       }
     })
     return text
   }
 
-  function acknowledgeThread(projectId: string, agentId: string): void {
-    change(projectId, (q) => {
-      for (const m of q.threads) if (m.agentId === agentId && m.direct && m.state === 'sent') {
-        Object.assign(m, { state: 'delivered', deliveredAt: d.now() })
-        if (m.images?.length) { m.pictures = m.images.length; delete m.images }
-      }
+  function acknowledgeThread(projectId: string, agentId: string, attempt?: string): void {
+    const due = (m: ThreadMessage) => matches(m, agentId, attempt) && (!m.receipt || awaitingReceipt(m))
+    if (!stored(projectId).threads.some(due)) return
+    record(projectId, q => {
+      for (const m of q.threads) if (due(m)) acknowledge(m, agentId, d.now())
+      q.directThreads = [...new Set([...(q.directThreads ?? []), agentId])]
     })
   }
 
-  function helperFinished(projectId: string, agentId: string, outcome: string): boolean {
-    const mine = stored(projectId).threads.filter((m) => m.agentId === agentId && m.direct)
-    if (!mine.length && !stored(projectId).directThreads?.includes(agentId)) return false
-    // Never confirmed (it ended before taking them in): the owner's ones go to a fresh helper below.
-    const unconfirmed = mine.filter((m) => m.state === 'sent').map((m) => m.id)
-    change(projectId, (q) => {
-      q.directThreads = q.directThreads?.filter((id) => id !== agentId)
-      q.threadNotes = addThreadNote(q.threadNotes, { agentId, title: d.run(projectId, agentId)?.title || 'thread', said: 'The direct exchange continued.', outcome: outcome || 'The helper ended without a reply.' })
-      for (const m of q.threads) if (m.agentId === agentId && m.direct && m.state === 'sent') Object.assign(m, { state: 'queued', waitingFor: 'retry', deliveryError: outcome === FINISHED_HELPER_NOTICE ? FINISHED_HELPER_NOTICE : `The helper could not confirm receipt: ${outcome || 'it ended without a reply'}. Retry your message.` })
+  function helperFinished(projectId: string, agentId: string, outcome: string, attempt?: string): boolean {
+    const q = stored(projectId)
+    const belongs = (m: ThreadMessage) => matches(m, agentId, attempt) || (m.agentId === agentId && m.receipt?.route === 'step' && m.receipt.phase === 'acknowledged')
+    const mine = q.threads.filter(belongs)
+    const waiting = q.threads.some(m => m.agentId === agentId && m.direct && !m.receipt && m.state === 'queued')
+    if (!mine.length && !waiting && !q.directThreads?.includes(agentId)) return false
+    // A delayed finish from a previous launch cannot finish or requeue a
+    // newer launch. A hook without the launch ID can't confirm receipt.
+    if (!mine.length && q.threads.some(m => m.agentId === agentId && awaitingReceipt(m))) return true
+    if (mine.length && mine.every(m => m.receipt?.phase === 'completed') && !waiting) return true
+    record(projectId, saved => {
+      saved.directThreads = saved.directThreads?.filter(id => id !== agentId)
+      saved.threadNotes = addThreadNote(saved.threadNotes, { agentId, title: d.run(projectId, agentId)?.title || 'thread', said: 'The direct exchange continued.', outcome: outcome || 'The helper ended without a reply.' })
+      for (const m of saved.threads) if (belongs(m)) {
+        if (m.receipt?.phase === 'acknowledged') complete(m, d.now())
+        else if (!m.receipt || awaitingReceipt(m)) {
+          // A stopped process, a timeout and an early exit all lack proof
+          // of consumption. Keep the payload and never infer "not sent".
+          if (m.agentId !== agentId) { m.freshFrom = m.agentId; m.agentId = agentId }
+          if (m.receipt) m.receipt = { ...m.receipt, phase: 'sent' }
+          Object.assign(m, { direct: true, state: 'queued', waitingFor: 'retry', deliveryError: UNCERTAIN_DELIVERY })
+        }
+      }
     })
-    // The owner's words always reach a helper (docs/owner-last-word.md): a resumed helper that couldn't take
-    // them (its conversation exited at once) hands them to a fresh helper with its notes; a passing problem
-    // is tried again by itself.
-    const owners = stored(projectId).threads.filter((m) => unconfirmed.includes(m.id) && reaches(m) && m.state === 'queued').map((m) => m.id)
-    if (owners.length && deliveryFailureKind(outcome) === 'unreachable') void carryOn(projectId, agentId, owners, outcome || 'it ended without a reply').catch(() => {})
     retryPassing(projectId)
-    if (!mine.some((m) => m.waitingFor === 'retry')) void relayWaiting(projectId, agentId).catch(() => {})
+    if (waiting) void relayWaiting(projectId, agentId).catch(() => {})
     return true
   }
 
@@ -930,12 +1027,26 @@ export function createQueue(d: QueueDeps) {
   // a fresh helper of the same type starts with its notes, its open plan steps and his message (carryOn), or, when none
   // can, the orchestrator gets it. Only his own words (or a recalled answer) have it; anything else is a plain Retry.
   async function retryThreadMessage(projectId: string, id: string, followUp = false): Promise<MessageQueue> {
-    const m = stored(projectId).threads.find((m) => m.id === id && m.state === 'queued')
-    if (m && followUp && reaches(m) && (await carryOn(projectId, m.agentId, [m.id], m.deliveryError || 'the owner asked for a follow-up job'))) return view(projectId)
-    if (m) {
-      change(projectId, (q) => { const retry = q.threads.find((m) => m.id === id); if (retry) { delete retry.waitingFor; delete retry.deliveryError } })
-      await relayWaiting(projectId, m.agentId)
+    const m = stored(projectId).threads.find(m => m.id === id && m.state === 'queued' && m.waitingFor === 'retry')
+    if (!m || delivering.has(handoffKey(projectId, m.agentId))) return view(projectId)
+    if (followUp && m.receipt) throw Error(UNCERTAIN_DELIVERY)
+    if (followUp && reaches(m)) {
+      const key = handoffKey(projectId, m.agentId)
+      delivering.add(key)
+      try {
+        if (await carryOn(projectId, m.agentId, [m.id], m.deliveryError || 'the owner asked for a follow-up job')) return view(projectId)
+      } finally { delivering.delete(key) }
     }
+    change(projectId, q => {
+      const retry = q.threads.find(x => x.id === id && x.agentId === m.agentId && x.state === 'queued' && x.waitingFor === 'retry')
+      if (retry) {
+        delete retry.receipt
+        delete retry.waitingFor
+        delete retry.deliveryError
+        delete retry.sentAt
+      }
+    })
+    await relayWaiting(projectId, m.agentId)
     return view(projectId)
   }
 
@@ -968,7 +1079,10 @@ export function createQueue(d: QueueDeps) {
     }
     if (!found.size) return
     change(projectId, (q) => {
-      for (const m of q.threads) if (found.has(m.id)) Object.assign(m, { state: 'delivered', deliveredAt: d.now() })
+      for (const m of q.threads) if (found.has(m.id) && !m.direct) {
+        Object.assign(m, { state: 'delivered', deliveredAt: d.now() })
+        if (m.receipt) m.receipt = { ...m.receipt, phase: 'acknowledged' }
+      }
     })
     for (const id of found) offsets.delete(id)
   }
@@ -995,10 +1109,10 @@ export function createQueue(d: QueueDeps) {
     if (event === 'PreToolUse' && !agentId && input?.tool_name === 'SendMessage') {
       // The orchestrator passing a message on.
       const to = String(input.tool_input?.to ?? '')
-      const relayed = stored(projectId).threads.some((m) => m.state === 'sent' && to.includes(m.agentId))
+      const relayed = stored(projectId).threads.some((m) => !m.direct && m.state === 'sent' && to.includes(m.agentId))
       if (relayed) {
         change(projectId, (q) => {
-          for (const m of q.threads) if (m.state === 'sent' && to.includes(m.agentId)) Object.assign(m, { state: 'relayed', relayedAt: d.now() })
+          for (const m of q.threads) if (!m.direct && m.state === 'sent' && to.includes(m.agentId)) Object.assign(m, { state: 'relayed', relayedAt: d.now() })
         })
       }
     }
@@ -1089,8 +1203,8 @@ export function createQueue(d: QueueDeps) {
   // An interrupted direct resume must be visible and retryable after restart.
   // Do not blindly replay it: the helper may have consumed it before the crash.
   for (const [projectId, q] of Object.entries(d.queues())) {
-    if (q.threads.some((m) => m.direct && m.state === 'sent')) change(projectId, (stored) => {
-      for (const m of stored.threads) if (m.direct && m.state === 'sent') Object.assign(m, { state: 'queued', waitingFor: 'retry', deliveryError: 'Delivery was interrupted by a restart. Retry this message if the helper did not receive it.' })
+    if (q.threads.some((m) => m.direct && m.state === 'sent')) record(projectId, (stored) => {
+      for (const m of stored.threads) if (m.direct && m.state === 'sent') Object.assign(m, { state: 'queued', waitingFor: 'retry', deliveryError: UNCERTAIN_DELIVERY })
     })
   }
   // Pick up anything that was on its way before a restart.
@@ -1133,7 +1247,7 @@ export function createQueue(d: QueueDeps) {
     // Everything held (no project), or this project held.
     isHeld,
     // A message to this worker is being delivered right now (a queued one waits for it to finish).
-    delivering: (projectId: string, agentId: string): boolean => delivering.has(`${projectId}\n${agentId}`),
+    delivering: (projectId: string, agentId: string): boolean => delivering.has(handoffKey(projectId, agentId)),
     getQueue: view,
     getQueues
   }

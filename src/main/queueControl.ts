@@ -16,6 +16,7 @@ import { workerFileByIdSoon } from './transcript'
 import { createLookupCache } from './lookupCacheCore'
 import { transcriptLookupKey } from './workerTranscriptCore'
 import { createQueue } from './queue'
+import { beforeLaunch } from './threadReceiptCore'
 import { checkQueuedMessage, postSkipped, queueTest } from './queueCheck'
 import { requestTitle, sweepTitles } from './queueTitle'
 import { savePictures } from './messagePictures'
@@ -136,9 +137,11 @@ export const queue = createQueue({
   send: (projectId, text, images, options) =>
     queueTest ? queueTest.send(projectId, text, images) : chat.sendMessage(findProject(projectId), text, images, options),
   savePictures,
-  direct: (projectId, agentId, messages, current) => queueTest ? Promise.resolve(null) : deliverDirectThread(projectId, agentId, messages, current),
+  direct: (projectId, agentId, messages, current, attempt) => queueTest ? Promise.resolve(null)
+    : beforeLaunch(attempt, guard => deliverDirectThread(projectId, agentId, messages, current, guard)),
   // The owner's words to a helper that can't be reached: a fresh helper of the same type (docs/owner-last-word.md).
-  fresh: (projectId, agentId, messages, why) => queueTest ? Promise.resolve(null) : startFresh(projectId, agentId, messages, why),
+  fresh: (projectId, agentId, messages, why, attempt) => queueTest ? Promise.resolve(null)
+    : beforeLaunch(attempt, guard => startFresh(projectId, agentId, messages, why, { attempt: guard })),
   helperLive: (projectId, agentId) => ownSessionWorkers(projectId).includes(agentId),
   restoreForOwner: (projectId, agentId) => void restoreForOwnerMessage(projectId, agentId),
   run: (projectId, agentId) => {

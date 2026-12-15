@@ -1568,6 +1568,18 @@ export interface SkippedMessage extends QueuedMessage {
   restoredAt?: number // you pressed Send it anyway
 }
 
+// One batch sent to the same worker shares an attempt ID. Its containing
+// project and message IDs never change. A replacement's run can be known
+// before its first output or even before startFresh() returns.
+export interface ThreadReceipt {
+  id: string
+  route: 'direct' | 'replacement' | 'relay' | 'orchestrator' | 'step'
+  phase: 'dispatching' | 'sent' | 'acknowledged' | 'completed'
+  startedAt: number
+  target?: string
+  completedAt?: number
+}
+
 // A message you wrote to one thread (worker agent). The orchestrator relays it
 // with SendMessage.
 //   queued     waiting for the worker to finish (or for the hold to lift)
@@ -1588,6 +1600,7 @@ export interface ThreadMessage {
   sentAt?: number
   relayedAt?: number
   deliveredAt?: number
+  receipt?: ThreadReceipt
   byYou?: boolean // you wrote it (QueuedMessage.byYou): relayed even while a pause holds the rest
   // The owner typed it in Evani.App (or answered a card): it carries the owner's last word, and where
   // it was typed (src/shared/ownerWord.ts). Unset: Evani.App's own notice, no owner authority.

@@ -209,8 +209,8 @@ export function ThreadSent({ project, run, clock }: { project: Project; run: Age
               {stateLabel(m, held)}
             </span>
             {m.state === 'queued' && (
-              <button className="text-button" title="Cancel this message" onClick={() => api.removeThreadMessage(project.id, m.id).catch((e) => setError(errorText(e)))}>
-                Cancel
+              <button className="text-button" title={m.receipt ? 'Hide this message. Work already started can continue.' : 'Cancel this message'} onClick={() => api.removeThreadMessage(project.id, m.id).catch((e) => setError(errorText(e)))}>
+                {m.receipt ? 'Dismiss' : 'Cancel'}
               </button>
             )}
             {m.deliveryError && m.state === 'queued' && (

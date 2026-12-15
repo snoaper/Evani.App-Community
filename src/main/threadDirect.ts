@@ -38,6 +38,7 @@ import { readOriginalBrief } from './pausedWorkersCore'
 import { carryOnBriefOf, rootBriefOf } from './taskBriefs'
 import { sealPacket } from './startPacketMain'
 import { redactSecrets } from './secretRedact'
+import { DeliveryRefused, type ThreadAttempt } from './threadReceiptCore'
 import { FRESH_HELPER_WHY, acknowledgeDirectThread, createDirectDelivery, directResumeOutcome, directStepCard, finishDirectThread, freshHelperPrompt, promoteThreadTranscript } from './threadDirectCore'
 import { ClaudeCheckpoint, accountMoveAtRest, pausedEndStep, type ClaudeJob } from '../shared/claudePlacement'
 import { limitTextWithReset } from '../shared/limitHit'
@@ -95,14 +96,14 @@ export const deliverDirectThread = createDirectDelivery({
   run: (projectId, agentId) => getActivity(projectId).runs.find((r) => r.id === agentId),
   working: helperWorking,
   pictures: (messages, owner) => { const images = messages.flatMap((m) => m.images ?? []); return images.length ? savePictures(images, owner) : [] },
-  resumeClaude: resumeClaudeHelper,
+  resumeClaude: (projectId, run, text, current, attempt) => resumeClaudeHelper(projectId, run, text, current, false, { attempt }),
   liftStop: (projectId, agentId) => { liftStopForOwnerMessage(projectId, agentId) },
   releaseEnd: releaseEndForOwner,
-  resumeCodex: async (projectId, run, text, images, current) => {
+  resumeCodex: async (projectId, run, text, images, current, attempt) => {
     // Keep workerAccount -> pauseControl -> queueControl out of this module's
     // initialization graph. Only an actual direct resume loads its runner.
     const { resumeCodexHelper } = await import('./workerAccount')
-    await resumeCodexHelper(findProject(projectId), run, text, images, current)
+    await resumeCodexHelper(findProject(projectId), run, text, images, current, attempt)
   }
 })
 
@@ -204,7 +205,7 @@ async function helperSession(project: Project, run: AgentRun, runId: string, ses
 // whatever its last checkpoint says (its carry-on text tells it to check a step that may not have finished).
 // Said to a paused worker carried on when its last session didn't save a safe checkpoint (a restart closed it mid-step).
 export const PAUSED_UNSAFE_NOTE = 'Your last session may have been closed in the middle of a step (Evani.App restarted while you were paused): check the result of the step you were on before going on, and never repeat one that already took effect.'
-export async function resumeClaudeHelper(projectId: string, run: AgentRun, text: string, current: () => boolean, automaticResume = false, o: { checkpointFromRecord?: boolean; afterHostLoss?: boolean; afterOrphan?: boolean; afterPause?: boolean } = {}): Promise<void> {
+export async function resumeClaudeHelper(projectId: string, run: AgentRun, text: string, current: () => boolean, automaticResume = false, o: { checkpointFromRecord?: boolean; afterHostLoss?: boolean; afterOrphan?: boolean; afterPause?: boolean; attempt?: ThreadAttempt } = {}): Promise<void> {
   // Shred project (shredGate.ts): nothing new starts for a project being shredded.
   refuseIfShredding(projectId)
   const startKey = `${projectId}:${run.id}`
@@ -242,7 +243,7 @@ export async function resumeClaudeHelper(projectId: string, run: AgentRun, text:
   let sessionId = run.workerSessionId
   if (!sessionId) {
     const source = agentFile(project, run.id, run.sessionId)
-    if (!source) throw new Error('The helper conversation could not be found. Your message is queued; retry when it is available.')
+    if (!source) throw new DeliveryRefused('The helper conversation could not be found. Your message is queued; retry when it is available.', true)
     sessionId = randomUUID()
     const history = promoteThreadTranscript(await fs.promises.readFile(source.file, 'utf8'), sessionId)
     const dir = path.join(projectsDirFor(transcriptAccount), projectSlug(project.path))
@@ -295,7 +296,7 @@ export async function resumeClaudeHelper(projectId: string, run: AgentRun, text:
   if (!chat.chatStatus(projectId).open) await chat.openChat(project)
   const wait = new WorkerWait()
   const session = await helperSession(project, selected, run.id, sessionId, wait, () => checkpoint.limited || migrateAtBoundary)
-  if (!session) throw new Error(`There is no worker called ${run.worker} in this project.`)
+  if (!session) throw new DeliveryRefused(`There is no worker called ${run.worker} in this project.`, true)
   const options = session.options
   if (!run.modelProvider && run.model) {
     requireModelAllowed(runModel!, !!run.modelUserSelected && !fallback)
@@ -327,11 +328,16 @@ export async function resumeClaudeHelper(projectId: string, run: AgentRun, text:
     throw Error(budget.reason)
   }
   const owned = host
-    ? hostClaude(options, host, { projectId, runId: run.id, sessionId: sessionId!, worker: run.worker, project: project.path })
+    ? hostClaude(options, host, { projectId, runId: run.id, sessionId: sessionId!, worker: run.worker, project: project.path, threadAttempt: o.attempt?.id })
     : ownSession(options, { name: `${project.name} · ${run.worker}`, account: session.label, project: project.path, projectId, kind: 'worker' }, { belowNormal: true, runId: run.id })
   owned.bypassWhen(() => chat.jobPermissionMode(projectId, run.id) === 'bypassPermissions', chat.bypassAsks)
   let q: ReturnType<typeof query>
-  try { if (placement) placementStarted(placement.id, run.id); q = query({ prompt: input.prompt, options }) }
+  try {
+    if (!allowed()) throw Error('The task changed before launch. The saved conversation remains pending.')
+    if (placement) placementStarted(placement.id, run.id)
+    o.attempt?.begin(run.id)
+    q = query({ prompt: input.prompt, options })
+  }
   catch (e) { owned.end(); input.close(); throw e }
   let stopped = false
   // Its own end (a final report or hand-over note with background work left, or the wait cap) closes the session without
@@ -356,7 +362,7 @@ export async function resumeClaudeHelper(projectId: string, run: AgentRun, text:
         wait, onMessage: (m) => {
           checkpoint.note(m); owned.output(m); timeWorkerMessage(projectId, run.id, m); queueSdkMessage(m); tabAgentMessage(projectId, run.id, m)
           if (!run.modelProvider && m.type === 'rate_limit_event') noteRateLimitEvent(m.rate_limit_info, session.account)
-          if (m.type === 'assistant') acknowledgeDirectThread(projectId, run.id)
+          if (m.type === 'assistant') acknowledgeDirectThread(projectId, run.id, o.attempt?.id)
         },
         onWait: (tasks) => tabAgentBackground(projectId, run.id, tasks.map((t) => t.description || (t.type && t.type !== 'shell' ? `a background ${t.type}` : 'a background command'))),
         onWake: () => tabAgentBackground(projectId, run.id, null),
@@ -395,7 +401,7 @@ export async function resumeClaudeHelper(projectId: string, run: AgentRun, text:
         void carryOnAfterOrphan(projectId, run.id, { worker: run.worker, task: run.task, label: session.label, outcome })
         return
       }
-      finishDirectThread(projectId, run.id, outcome)
+      finishDirectThread(projectId, run.id, outcome, o.attempt?.id)
       // Moving or waiting for usage isn't its end: its real report comes when it ends, from the pick-up that carries it on.
       if (automaticResume && !stopped && !moving) {
         // A helper a custom tab started: its result went to the tab (TOOL-26), never to the orchestrator.
@@ -546,10 +552,12 @@ export async function reattachClaudeHelper(projectId: string, run: AgentRun, con
           if (fresh) timeWorkerMessage(projectId, run.id, m)
           checkpoint.note(m)
           owned.output(m)
+          // A replay from this very launch can finish the interrupted
+          // receipt. Never use an unrelated session's output as evidence.
+          if (m.type === 'assistant' && (fresh || rec.meta.threadAttempt)) acknowledgeDirectThread(projectId, run.id, rec.meta.threadAttempt)
           if (!fresh) return
           queueSdkMessage(m)
           if (!run.modelProvider && m.type === 'rate_limit_event') noteRateLimitEvent(m.rate_limit_info, session.account)
-          if (m.type === 'assistant') acknowledgeDirectThread(projectId, run.id)
         },
         wait,
         life,
@@ -593,7 +601,7 @@ export async function reattachClaudeHelper(projectId: string, run: AgentRun, con
       }
       if (!again && !run.modelProvider && sessionId && options.model) updateExternalRun(projectId, run.id, { claudeCheckpoint: { at: Date.now(), session: sessionId, model: options.model, safe: checkpoint.safe, effort: options.effort as string | undefined } })
       // At a limit the runner carries it on (workerEndCore.ts): its report comes when it really ends.
-      if (!again && !finishDirectThread(projectId, run.id, outcome) && !stopped && !run.paused && !checkpoint.limited) {
+      if (!again && !finishDirectThread(projectId, run.id, outcome, rec.meta.threadAttempt) && !stopped && !run.paused && !checkpoint.limited) {
         try {
           const { queue } = await import('./queueControl')
           queue.send(projectId, workerReportMessage({ runId: run.id, worker: run.worker, task: run.task, accountLabel: session.label, report: outcome, stopped: false, ...(failed ? { failed: outcome } : {}) }), [], 'queue', { as: { auto: true, workerModelJob: run.workerModelJob, continueWorkerModelJob: true, qqTaskId: run.qqTaskId, continueQQTask: true } })
@@ -615,7 +623,7 @@ export async function reattachClaudeHelper(projectId: string, run: AgentRun, con
 // carrying it on, or the old one itself when it is working again (they then wait for it as usual). Null: no
 // fresh route for this helper (the queue hands the owner's words to the orchestrator). Throws when one can't
 // start now (the reason stays on the message, with Retry).
-export async function startFresh(projectId: string, oldId: string, messages: ThreadMessage[], why: string, opts: { fromTab?: { lead: string } } = {}): Promise<{ agentId: string; started: boolean } | null> {
+export async function startFresh(projectId: string, oldId: string, messages: ThreadMessage[], why: string, opts: { fromTab?: { lead: string }; attempt?: ThreadAttempt } = {}): Promise<{ agentId: string; started: boolean } | null> {
   if (isShredding(projectId)) return null // Shred project (shredGate.ts): nothing new starts for it
   const project = findProject(projectId)
   const runs = getActivity(projectId).runs
@@ -637,14 +645,14 @@ export async function startFresh(projectId: string, oldId: string, messages: Thr
   if (isCodex(old)) {
     // Loaded only when used (see resumeCodex above).
     const { startFreshCodexHelper } = await import('./workerAccount')
-    const codexId = await startFreshCodexHelper(project, old, prompt, pictures)
+    const codexId = await startFreshCodexHelper(project, old, prompt, pictures, opts.attempt)
     // A tab's replacement helper is the tab's helper too (src/shared/tabHelper.ts); it never carries a job's yes (R2-M2).
     if (opts.fromTab && old.tabHelper) updateExternalRun(projectId, codexId, { tabHelper: { tabId: old.tabHelper.tabId } })
     return { agentId: codexId, started: true }
   }
   // A tab's replacement is marked the tab's helper as it starts, so it is never read as Evani.App's own hand-over (R2-M2).
   const tab = opts.fromTab && old.tabHelper ? { tabHelper: { tabId: old.tabHelper.tabId } } : undefined
-  const agentId = await startFreshClaudeHelper(project, old, prompt, FRESH_HELPER_WHY, undefined, { ...(tab ? { more: tab } : {}) })
+  const agentId = await startFreshClaudeHelper(project, old, prompt, FRESH_HELPER_WHY, undefined, { attempt: opts.attempt, ...(tab ? { more: tab } : {}) })
   if (agentId && tab) updateExternalRun(projectId, agentId, tab)
   return agentId ? { agentId, started: true } : null
 }
@@ -681,7 +689,7 @@ export async function startFreshRepair(projectId: string, oldId: string, prompt:
 // an ask-first job on is in that mode too, whoever starts it.
 // `x.handover`: Evani.App's own hand-over record this start carries on (startFreshRepair); `x.more`: set on its row as it
 // starts (a tab's replacement: its tabHelper).
-async function startFreshClaudeHelper(project: Project, old: AgentRun, prompt: string, why = FRESH_HELPER_WHY, chosen?: AskFirstMark, x: { handover?: string; more?: Partial<AgentRun> } = {}): Promise<string | null> {
+async function startFreshClaudeHelper(project: Project, old: AgentRun, prompt: string, why = FRESH_HELPER_WHY, chosen?: AskFirstMark, x: { handover?: string; more?: Partial<AgentRun>; attempt?: ThreadAttempt } = {}): Promise<string | null> {
   const projectId = project.id
   const askFirst = chosen ?? askFirstMark(projectId, old.id)
   // An Evani Cloud model is paid per start and asks first: the orchestrator's own checks handle that one.
@@ -737,10 +745,11 @@ async function startFreshClaudeHelper(project: Project, old: AgentRun, prompt: s
   input = openPrompt(scope ? scope + '\n\n' + sealed : sealed)
   const host = hostableClaude(options) ? await helperHost() : null
   owned = host
-    ? hostClaude(options, host, { projectId, runId, sessionId, worker: old.worker, project: project.path })
+    ? hostClaude(options, host, { projectId, runId, sessionId, worker: old.worker, project: project.path, threadAttempt: x.attempt?.id })
     : ownSession(options, { name: `${project.name} · ${old.worker}`, account: session.label, project: project.path, projectId, kind: 'worker' }, { belowNormal: true, runId })
   owned.bypassWhen(() => modeNow() === 'bypassPermissions', chat.bypassAsks)
   helperBudget?.beforeLaunch(projectId, budget?.helperMeter)
+  x.attempt?.begin(runId)
   q = query({ prompt: input.prompt, options })
   } catch (e) {
     try { input?.close() } catch { /* not opened */ }
@@ -766,7 +775,7 @@ async function startFreshClaudeHelper(project: Project, old: AgentRun, prompt: s
     let orphanAgain = false
     try {
       const result = await driveOwnSession(q, {
-        wait, onMessage: (m) => { owned.output(m); timeWorkerMessage(projectId, runId, m); queueSdkMessage(m); if (m.type === 'assistant') acknowledgeDirectThread(projectId, runId) },
+        wait, onMessage: (m) => { owned.output(m); timeWorkerMessage(projectId, runId, m); queueSdkMessage(m); if (m.type === 'assistant') acknowledgeDirectThread(projectId, runId, x.attempt?.id) },
         inbox: waitingInbox(projectId, runId, (t) => input.push(t), () => !stopped),
         // Its own end closes the session; it isn't a stop (above).
         finish: () => input.close(), nudge: (t) => !stopped && input.push(t), stopped: () => stopped, abort: () => { input.close(); try { q.close() } catch { /* already ended */ } }
@@ -787,7 +796,7 @@ async function startFreshClaudeHelper(project: Project, old: AgentRun, prompt: s
       // Its Stop (heard as SubagentStop) ends the run; if it never came, end it here.
       const run = getActivity(projectId).runs.find((r) => r.id === runId)
       if (run && !run.endedAt && !run.paused) endRuns(projectId, [runId], outcome, failed ? 'failed' : null)
-      finishDirectThread(projectId, runId, outcome)
+      finishDirectThread(projectId, runId, outcome, x.attempt?.id)
     }
   })()
   return runId

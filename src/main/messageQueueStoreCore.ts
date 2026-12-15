@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import type { ImageAttachment, MessageQueue } from '../shared/types'
 import { keepUnreadableCopy, writeFileAtomicSync } from './atomicWriteCore'
+import { validReceipt } from './threadReceiptCore'
 
 type Queues = Record<string, MessageQueue>
 type RecordValue = Record<string, unknown>
@@ -26,6 +27,7 @@ function validQueue(q: unknown): q is MessageQueue {
   if (!q.chat.every(m => message(m) && pictures(m.images))) return false
   if (!q.threads.every(m => message(m) && id(m.agentId) && (m.mode === 'steer' || m.mode === 'queue')
     && (m.state === 'queued' || m.state === 'sent' || m.state === 'relayed' || m.state === 'delivered')
+    && (m.receipt === undefined || validReceipt(m.receipt))
     && (m.images === undefined || pictures(m.images)))) return false
   if (q.skipped !== undefined && !(Array.isArray(q.skipped) && q.skipped.every(m => message(m)
     && (m.interrupted === undefined || m.interrupted === true)
@@ -52,7 +54,7 @@ function draftOf(q: MessageQueue | undefined): MessageQueue {
   return {
     ...q,
     chat: q.chat.map(m => ({ ...m, images: images(m.images) })),
-    threads: q.threads.map(m => ({ ...m, ...(m.images ? { images: images(m.images) } : {}) })),
+    threads: q.threads.map(m => ({ ...m, ...(m.receipt ? { receipt: { ...m.receipt } } : {}), ...(m.images ? { images: images(m.images) } : {}) })),
     ...(q.skipped ? { skipped: q.skipped.map(m => ({ ...m, images: images(m.images) })) } : {}),
     ...(q.directThreads ? { directThreads: [...q.directThreads] } : {}),
     ...(q.threadNotes ? { threadNotes: { ...q.threadNotes, entries: q.threadNotes.entries.map(n => ({ ...n })) } } : {})

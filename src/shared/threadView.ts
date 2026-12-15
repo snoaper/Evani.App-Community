@@ -240,13 +240,15 @@ export const TO_ORCHESTRATOR_LABEL = 'Passed to the orchestrator'
 // your message (queue.ts retryThreadMessage followUp). `actions` false: the reason only (the phone keeps plain Retry).
 export const FOLLOW_UP_LABEL = 'Start a follow-up job'
 export const FOLLOW_UP_TITLE = "Start a fresh helper of the same kind with this thread's notes, its open steps and your message"
-export function sentProblem(m: Pick<ThreadMessage, 'state' | 'deliveryError' | 'owner' | 'recall' | 'toOrchestrator'>, actions = true): { text: string; followUp: boolean } | null {
+export function sentProblem(m: Pick<ThreadMessage, 'state' | 'deliveryError' | 'owner' | 'recall' | 'toOrchestrator' | 'receipt'>, actions = true): { text: string; followUp: boolean } | null {
   if (m.state !== 'queued' || !m.deliveryError?.trim() || m.toOrchestrator) return null
   const why = m.deliveryError.trim().replace(/\s+/g, ' ')
+  if (m.receipt) return { text: why, followUp: false }
   return { text: `Not picked back up yet: ${why}`, followUp: actions && (!!m.owner || !!m.recall) }
 }
 
 export function messageLabel(m: ThreadMessage, held: HeldState | null): string {
+  if (m.receipt && m.state === 'queued') return m.deliveryError ? 'Check delivery' : 'Sending'
   if (m.toOrchestrator) return TO_ORCHESTRATOR_LABEL
   if (m.direct) {
     if (m.state === 'queued') {
@@ -271,6 +273,7 @@ export function messageLabel(m: ThreadMessage, held: HeldState | null): string {
 }
 
 export function messageTitle(m: ThreadMessage, held: HeldState | null): string {
+  if (m.receipt && m.state === 'queued') return m.deliveryError || 'Preparing this message for delivery.'
   if (m.toOrchestrator) return 'This helper couldn’t be reached and no fresh helper of its type could start, so the orchestrator got your message to act on.'
   if (m.direct) return m.deliveryError || (m.state === 'queued'
     ? 'Held for this helper directly. You can cancel it while it waits.'
