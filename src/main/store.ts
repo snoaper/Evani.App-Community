@@ -219,13 +219,19 @@ function saveState(): void {
 // a drive that holds it can't hold the quit for long. Returns what happened ('written' also when nothing waited).
 function writeStateNow(limitMs: number): 'written' | 'failed' | 'timeout' {
   settingsQueued = false
-  settingsSaves.settled('settings')
   const thread = saveThread()
   const saved = receipts.snapshot()
   const w = thread.write(filePath(), settingsText(), { durable: true })
   const r = thread.waitSync(w.id, limitMs)
-  if (r === 'written') saved()
-  else logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
+  if (r === 'written') {
+    settingsSaves.settled('settings')
+    saved()
+  } else {
+    // A failed flush must not acknowledge pending outbox transfers.
+    if (settingsQuitting) settingsQueued = true // the exit hook can try once more
+    else settingsSaves.request('settings')
+    logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
+  }
   return r
 }
 

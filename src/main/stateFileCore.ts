@@ -96,8 +96,9 @@ function readStore(file: string, valid: (v: unknown) => boolean): Read {
     const value = JSON.parse(text)
     if (!valid(value)) return { kind: 'bad', size: buf.length, why: 'not the expected shape' }
     return { kind: 'ok', text, value }
-  } catch (e) {
-    return { kind: 'bad', size: buf.length, why: `not whole JSON (${String((e as Error)?.message ?? e).slice(0, 80)})` }
+  } catch {
+    // Parser errors can contain part of the settings or transcript itself.
+    return { kind: 'bad', size: buf.length, why: 'not whole JSON' }
   }
 }
 

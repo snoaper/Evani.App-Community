@@ -78,6 +78,7 @@ interface Slot {
   /** The oldest change the write under way covers (null: no write under way). */
   writingSince: number | null
   again: boolean
+  coveredByFlush?: boolean
   failures: number
   error?: string
   late: boolean
@@ -141,10 +142,11 @@ export function createSaveQueue<K extends string = string>(deps: SaveQueueDeps<K
   const start = (key: K): void => {
     const s = slot(key)
     if (s.writingSince !== null) return
-    if (s.retry) { clearTimer(s.retry); s.retry = null }
+    if (s.retry !== null) { clearTimer(s.retry); s.retry = null }
     const covers = s.dirtySince ?? now()
     s.dirtySince = null
     s.again = false
+    s.coveredByFlush = false
     s.writingSince = covers
     let text: string
     let written: Promise<boolean>
@@ -154,22 +156,29 @@ export function createSaveQueue<K extends string = string>(deps: SaveQueueDeps<K
     } catch (e) {
       written = Promise.reject(e)
     }
+    const complete = () => {
+      s.writingSince = null
+      s.failures = 0
+      delete s.error
+      if (s.again || s.dirtySince !== null) start(key)
+      else {
+        slots.delete(key)
+        caughtUp(key, s, covers)
+      }
+    }
     written.then(
-      () => {
-        s.writingSince = null
-        s.failures = 0
-        delete s.error
-        if (s.again || s.dirtySince !== null) start(key)
-        else caughtUp(key, s, covers)
-      },
+      complete,
       (e) => {
+        // A synchronous flush already saved this revision. Only a change
+        // made after that flush can still need a write.
+        if (s.coveredByFlush) return complete()
         s.writingSince = null
         s.failures++
         s.error = String((e as Error)?.message ?? e).slice(0, 200)
         // Not on disk: the oldest unsaved change is still the one this write covered.
         s.dirtySince = s.dirtySince === null ? covers : Math.min(s.dirtySince, covers)
         try { deps.onError?.(key, e, s.failures) } catch { /* as above */ }
-        if (!s.retry) s.retry = setTimer(() => { s.retry = null; start(key) }, retryMs)
+        if (slots.get(key) === s && s.retry === null) s.retry = setTimer(() => { s.retry = null; start(key) }, retryMs)
         checkOne(key)
       }
     )
@@ -179,7 +188,7 @@ export function createSaveQueue<K extends string = string>(deps: SaveQueueDeps<K
     request(key) {
       const s = slot(key)
       if (s.dirtySince === null) s.dirtySince = now()
-      if (s.writingSince !== null || s.retry) s.again = true
+      if (s.writingSince !== null || s.retry !== null) s.again = true
       else start(key)
       checkOne(key)
     },
@@ -192,9 +201,11 @@ export function createSaveQueue<K extends string = string>(deps: SaveQueueDeps<K
     settled(key) {
       const s = slots.get(key)
       if (!s) return
-      if (s.retry) { clearTimer(s.retry); s.retry = null }
+      if (s.retry !== null) { clearTimer(s.retry); s.retry = null }
       s.dirtySince = null
       s.again = false
+      if (s.writingSince !== null) s.coveredByFlush = true
+      else slots.delete(key)
     },
     check() {
       for (const key of slots.keys()) checkOne(key)
