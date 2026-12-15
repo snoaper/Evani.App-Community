@@ -40,8 +40,7 @@ import { createPairing, normalise, type Pairing, type PairingBook } from './remo
 import { createHub, type Hub, type RemoteTransportInfo } from './remoteHubCore'
 import { REMOTE_EVENTS, RemoteRefusal, callRemote, maskSecretShapes, remoteEvent, type RemoteBackend } from './remoteApiCore'
 import { phoneExtrasMode, phoneHello, phoneSeen, phoneTimeline, phoneWatch, setPhonePcBuild } from './jobPhone'
-import { ownerThreadMessage } from './ownerWordIntake'
-import { getActivity } from './activity'
+import { queueCommands } from './queueCommands'
 import { createRemoteServer, pageBuildOf, pageBuiltAtOf, type RemoteServer } from './remoteServer'
 import { createPhonePages } from './phonePages'
 import { autoRefreshKey, shouldAutoRefresh } from './phonePagesCore'
@@ -392,7 +391,7 @@ const backend: RemoteBackend = {
   },
   artifactImage: (id, file) => localArtifact(id, file, 'image', MAX_REMOTE_ARTIFACT_BYTES),
   chatOpen: (id) => chat.peekChat(findProject(id)),
-  chatQueue: (id) => queue.getQueue(id),
+  ...queueCommands.phone,
   threads: (id) => activityForViews(id), // Stage 5 S2: with the job record's views (jobReaders.ts)
   prompts: (id) => promptEngineer.getSentMessageViews(id),
   // The owner's paired phone's Threads tab: their own click, absolute like the desktop's (src/shared/ownerArchive.ts).
@@ -402,22 +401,11 @@ const backend: RemoteBackend = {
   // (threads:checkNow, threads:nudge), for any project the phone can see.
   checkNow: async (id, ids) => (await import('./threadCheckNow')).checkNow(findProject(id).id, ids.slice(0, 50)),
   nudgeThread: async (id, agentId, kind) => (await import('./threadCheckNow')).nudgeThread(findProject(id).id, agentId, kind),
-  // A job's own thread box, as the PC's (index.ts queue:thread): an archived thread is restored first, and the words are
-  // the owner's, typed on the paired phone (Stage 6 T4's intake: ownerWordIntake.ts, via 'phone').
-  sendToThread: (id, agentId, text, mode) => {
-    const projectId = findProject(id).id
-    if (getActivity(projectId).runs.some((r) => r.id === agentId && r.archived)) restoreArchivedThread(projectId, agentId)
-    ownerThreadMessage(projectId, agentId, text, 'phone')
-    return queue.sendToThread(projectId, agentId, text, mode, [], true, 'phone')
-  },
-  removeThreadMessage: (id, messageId) => queue.removeThreadMessage(findProject(id).id, messageId),
-  retryThreadMessage: (id, messageId) => queue.retryThreadMessage(findProject(id).id, messageId),
   nextSteps: (id) => getNextSteps(id),
   mailAccounts: (id) => remoteMail.accounts(id),
   mailFolders: (id, accountId) => remoteMail.folders(id, accountId),
   mailList: (id, accountId, folder, query, offset, box) => remoteMail.list(id, accountId, folder, query, offset, box),
   mailMessage: (id, accountId, folder, uid) => remoteMail.message(id, accountId, folder, uid),
-  chatSend: (id, text, mode) => queue.send(id, text, [], mode, { byYou: true, owner: 'phone' }), // yours: no pause holds it; typed on your paired phone, so it carries your last word (ownerWord.ts)
   accounts: () => listAccounts(false),
   providerAccounts: () => refreshCodexUsage(),
   accountsUsage: () => usageTest?.accounts ?? accountsUsage(),
@@ -435,8 +423,6 @@ const backend: RemoteBackend = {
   dismissAsk: (id) => dismissAskFromPhone(id), // the same as the card's Dismiss (ask:dismiss)
   noticedAsks: (ids) => void markNoticed(ids), // the notification list's "opened" mark (shared/noticeList.ts)
   checkAsk: (id, check) => checkAskFromPhone(id, check), // the same as the ready card's Looks good / Needs changes (ask:check), words only
-  restoreSkipped: (projectId, skipId) => queue.restoreSkipped(projectId, skipId), // the same as "Send it anyway" (queue:restoreSkipped)
-  startHeldNow: (projectId, heldId) => queue.startHeldNow(projectId, heldId), // the same as the held list's Send now (queue:startHeldNow)
   cloudStatus: () => evaniClient().cloudStatus(),
   cloudQuote: input => evaniClient().cloudQuote(input),
   cloudCheckout: (quoteId, requestId) => evaniClient().cloudCheckout(quoteId, requestId),

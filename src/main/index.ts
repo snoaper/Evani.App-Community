@@ -40,10 +40,11 @@ import type { QueueView } from '../shared/computerQueue'
 import './crashReport'
 import { haiku55, setHaiku55, workerPolicyOf } from '../shared/workers'
 import { detectHaiku55 } from './modelSupportCore'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { createWindowAccess } from './windowAccessCore'
 import { externalWebLink } from '../shared/browser'
 import { MIN_WINDOW, START_WINDOW } from '../shared/windowSize'
-import { checkImages, MAX_SENT_IMAGES } from '../shared/imageAttach'
+import { checkImages } from '../shared/imageAttach'
 import { setContextMenuUi } from './contextMenu'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -68,7 +69,7 @@ import * as git from './git'
 import { listDir, readFile, stopWatching, watchProject, writeFile } from './files'
 import { describeChanges, describeGroups } from './describe'
 import { ensureSiteDefaults, forgetProjectGrants, onRegisterChanged, registerViews, revokeGrant } from './permissionRegister'
-import { allowWaiting, dismissWaiting, activityForViews, flushActivity, getActivity, removeAllowedPath, resyncActivity, setActivityMirror, setActivityUi, setRecordsChatOpen, setRecordsNote, setResolved, setTicketReader, takeOlderCopyNote } from './activity'
+import { allowWaiting, dismissWaiting, activityForViews, flushActivity, removeAllowedPath, resyncActivity, setActivityMirror, setActivityUi, setRecordsChatOpen, setRecordsNote, setResolved, setTicketReader, takeOlderCopyNote } from './activity'
 import { onSlowSave } from './saveThreadCore'
 import { keysFolder, migrateKeyGrants, removeKeyUse } from './keyFolderGate'
 import { createBuildStorage, installBuildStorage } from './buildStorageCore'
@@ -130,7 +131,8 @@ import { jobPlanCall, setupJobPlans, timelineFor } from './jobPlans'
 import { setupJobPhone } from './jobPhone'
 import { setupWeeklyReport, weeklyForWindow } from './weeklyReport'
 import { setJobPlanHandler } from './jobPlanTool'
-import type { SendMode } from '../shared/types'
+import { queueCommands } from './queueCommands'
+import { createChatCommands } from './messageCommandsCore'
 import { onQueueEvent, queue, setQueueUi } from './queueControl'
 import { enqueueStep, unqueueStep } from './stepSendQueue'
 import { registerSavedPlanIpc } from './savedPlan'
@@ -221,7 +223,6 @@ import * as workControls from './stopWork'
 import { registerWorkerSwitch } from './workerSwitch'
 import { registerWorkerAccount } from './workerAccount'
 import { askWorkspaceQuestion, cancelWorkspaceQuestion, startWorkspaceCli } from './workspaceCli'
-import { investigationOnly } from '../shared/workspaceQuestion'
 import { registerCodexChat } from './codexChatControl'
 import { registerCodexSharedTools } from './codexSharedTools'
 import { registerToolsShadowLog } from './toolsShadowLog'
@@ -324,7 +325,7 @@ if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID)
 // Sticker Shop (shared/themeChoice.ts) is light underneath.
 import { isThemeChoice, themeSourceOf, windowBackgroundOf } from '../shared/themeChoice'
 import { customTitleBarOn, titleBarOverlayOf } from '../shared/titleBar'
-import { commentApproves, ownerThreadMessage, setupOwnerWordIntake } from './ownerWordIntake'
+import { commentApproves, setupOwnerWordIntake } from './ownerWordIntake'
 import { setOwnerWordJobRecord } from './ownerGrants'
 import { registerCapabilitySessions } from './capabilitySessions'
 import { setCapabilityJobRecord } from './capabilityStart'
@@ -562,21 +563,11 @@ setPopoutHost({
 
 // Evani.App's own windows: the main window and its pop-outs (popoutWindows.ts). Never a web page in the
 // Browser or X tab, an App Studio pane or a sign-in window.
-function appWindowSender(sender: Electron.WebContents | null | undefined): boolean {
-  if (!sender || untrustedSenders.has(sender)) return false
-  if (win && !win.isDestroyed() && sender === win.webContents) return true
-  return isPopoutSender(sender)
-}
-
-// Requests are answered for Evani.App's own windows only: never a web page in the
-// Browser or X tab, an App Studio pane or a sign-in window, even if one found a
-// way to call (those pages have no bridge to Evani.App in the first place).
-function ownWindowOnly<A extends unknown[], R>(fn: (event: IpcMainInvokeEvent, ...args: A) => R): (event: IpcMainInvokeEvent, ...args: A) => R {
-  return (event, ...args) => {
-    if (!appWindowSender(event.sender)) throw new Error("Not allowed: only Evani.App's own window can ask for this.")
-    return fn(event, ...args)
-  }
-}
+const { appWindowSender, ownWindowOnly } = createWindowAccess<Electron.WebContents>({
+  main: () => win && !win.isDestroyed() ? win.webContents : null,
+  popout: isPopoutSender,
+  untrusted: untrustedSenders
+})
 
 // A request whose answer depends on which window asked (the window's own project: popoutWindows.ts).
 function handleFrom(channel: string, fn: (sender: Electron.WebContents, ...args: any[]) => unknown): void {
@@ -920,21 +911,15 @@ promptEngineer.setProjectShown(isProjectShown)
 
 // A project left on the bare Evani Cloud account runs on its Claude account (modelProviders.ts releaseBareCloudChats).
 handle('chat:open', (id: string) => { releaseBareCloudChats(String(id)); return chat.openChat(findProject(id)) })
-handle('chat:send', (id: string, text: string, images: ImageAttachment[]) => { releaseBareCloudChats(String(id)); quickChats.nameChatFrom(String(id), String(text ?? '')); return promptEngineer.sendDirectHumanMessage(id, text, images) })
+const chatCommands = createChatCommands(chat, (id, text, images) => {
+  releaseBareCloudChats(id)
+  quickChats.nameChatFrom(id, text)
+  return promptEngineer.sendDirectHumanMessage(id, text, images)
+})
+for (const [channel, command] of Object.entries(chatCommands)) handle(channel, command)
 handle('chat:interrupt', (id: string) => chat.interrupt(id))
 handle('chat:askWorkspaceQuestion', askWorkspaceQuestion)
 handle('chat:cancelWorkspaceQuestion', cancelWorkspaceQuestion)
-// A card's buttons: a card nothing waits on any more says so instead of taking the click silently (chat.ts cardStillWaiting).
-handle('chat:permission', (id: string, itemId: string, allow: boolean) => {
-  if (chat.cardStillWaiting(String(id), String(itemId))) chat.answerPermission(id, itemId, allow)
-})
-handle('chat:permission-folder', (id: string, itemId: string) => {
-  if (chat.cardStillWaiting(String(id), String(itemId))) chat.answerPermissionFolder(String(id), String(itemId))
-})
-// A key card's three buttons (src/shared/keyFolderKeys.ts): only a choice it knows; anything else is "don't".
-handle('chat:key-choice', (id: string, itemId: string, choice: string) => {
-  if (chat.cardStillWaiting(String(id), String(itemId))) chat.answerKeyChoice(String(id), String(itemId), choice === 'freely' || choice === 'once' || choice === 'app-wide' ? choice : 'no')
-})
 handle('chat:mode', (id: string, mode: PermissionChoice) => chat.setPermissionMode(id, mode))
 // CEO mode for one running job, switched by the owner in its thread box (jobCeoSwitch.ts, OWN-13): only that job changes.
 setJobCeoSwitchDeps({ chatMode: (id) => chat.chatPermissionMode(id), setRequestCeo: promptEngineer.setRequestCeo, syncSetJobMode, picked: chat.jobCeoPicked })
@@ -1023,31 +1008,9 @@ handle('chrome:check', (id: string) => chrome.checkChrome(findProject(id).id, tr
 handle('chrome:set', (id: string, value: boolean | null) => chrome.setProjectChrome(findProject(id).id, value))
 handle('chrome:activity', () => chrome.getChromeActivity())
 
-// ---- Queue and steer (see queue.ts) ----
-// Messages you write while Claude is working: steer now or queue for later,
-// to the orchestrator or (relayed by it) to one thread.
+// Queue commands are still registered through the desktop sender and redaction checks.
+for (const [channel, command] of Object.entries(queueCommands.desktop)) handle(channel, command)
 
-handle('queue:get', (id: string) => queue.getQueue(findProject(id).id))
-// `owner`: the owner typed these words here (the renderer says so only for its own boxes; never a web page:
-// ownWindowOnly). Only they carry the owner's last word (src/shared/ownerWord.ts, docs/owner-last-word.md).
-handle('queue:send', (id: string, text: string, images: ImageAttachment[], mode: SendMode, owner?: boolean) => queue.send(findProject(id).id, text, checkImages(images, MAX_SENT_IMAGES), mode, { byYou: true, ...(owner === true ? { owner: 'chat' as const } : {}) }))
-handle('queue:edit', (id: string, itemId: string, text: string) => queue.edit(findProject(id).id, itemId, text))
-handle('queue:remove', (id: string, itemId: string) => queue.remove(findProject(id).id, itemId))
-handle('queue:reorder', (id: string, ids: string[]) => queue.reorder(findProject(id).id, ids))
-handle('queue:sendNow', (id: string, itemId: string) => queue.sendNow(findProject(id).id, itemId))
-handle('queue:startHeldNow', (id: string, heldId: string) => queue.startHeldNow(findProject(id).id, heldId))
-handle('queue:restoreSkipped', (id: string, skipId: string) => queue.restoreSkipped(findProject(id).id, skipId))
-handle('queue:thread', async (id: string, agentId: string, text: string, mode: SendMode, images?: ImageAttachment[], owner?: boolean) => {
-  if (owner && typeof text === 'string' && investigationOnly(text)) {
-    throw Error('Open Investigate only from the project chat to run this separately from a worker with write access.')
-  }
-  const projectId = findProject(id).id
-  // The box under a thread always works: an archived thread is restored first (as More › Restore does).
-  if (getActivity(projectId).runs.some((r) => r.id === agentId && r.archived)) restoreArchivedThread(projectId, agentId)
-  // Stage 6 T4: the owner's own words in a thread's box are read for approvals (ownerWordIntake.ts; tools.ownerWord).
-  if (owner === true && typeof text === 'string') ownerThreadMessage(projectId, agentId, text)
-  return queue.sendToThread(projectId, agentId, text, mode, checkImages(images), true, owner === true ? 'thread' : undefined)
-})
 // Stage 6 T4: an approval word typed in a card's own Comment box ("allow", "yes", "ok", "approve") is that card's Allow.
 handle('cards:comment-approve', (id: string, cardKey: string, words: string) => commentApproves(findProject(id).id, String(cardKey ?? ''), String(words ?? '')))
 // The owner's comment on a card, after it went to the orchestrator: a review card's "no visual review needed" turns
@@ -1056,9 +1019,6 @@ handle('cards:comment-noted', (_id: string, cardKey: string, words: string) => {
   const key = String(cardKey ?? '')
   return key.startsWith('ask:') ? ownerCommentOnReviewCard(key.slice(4), String(words ?? '').slice(0, 2000)) : false
 })
-handle('queue:threadRemove', (id: string, messageId: string) => queue.removeThreadMessage(findProject(id).id, messageId))
-// `followUp` (the thread box's "Start a follow-up job"): a fresh helper of its type takes the owner's message on (queue.ts).
-handle('queue:threadRetry', (id: string, messageId: string, followUp?: boolean) => queue.retryThreadMessage(findProject(id).id, messageId, followUp === true))
 
 // ---- MCP servers ----
 
