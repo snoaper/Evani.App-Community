@@ -1,7 +1,6 @@
-// The phone's side of Evani Remote (docs/remote.md): pairing from the QR code,
-// the sealed session with the desktop (src/main/remoteHubCore.ts), calls and
-// live events. No React and no DOM here (the socket and storage are passed in),
-// so tests/remote.test.mjs runs it against the real hub in Node.
+// Evani Remote's client for both the phone page and the desktop smoke probe.
+// The host supplies storage and a socket. Pairing, the sealed session with
+// src/main/remoteHubCore.ts, calls and live events stay independent of the UI.
 //
 // What the phone keeps (localStorage on the page): its own long-term key pair
 // and the desktop's public key. Nothing else: every view is fetched live, and
@@ -25,7 +24,7 @@ import {
   type PairOffer,
   type RemoteScope,
   type Session
-} from '../../../shared/remoteProtocol'
+} from './remoteProtocol'
 
 // ---- What it needs from the page ----
 

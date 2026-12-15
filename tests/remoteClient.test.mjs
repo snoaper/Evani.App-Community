@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { register } from 'node:module'
+import { setImmediate as tick } from 'node:timers/promises'
+import test from 'node:test'
+register('./ts-resolve.mjs', import.meta.url)
+
+const { createRemoteClient } = await import('../src/shared/remoteClient.ts')
+const { newKeyPair, randomId, toB64 } = await import('../src/shared/remoteProtocol.ts')
+const { createPairing } = await import('../src/main/remotePairingCore.ts')
+const { createHub } = await import('../src/main/remoteHubCore.ts')
+const { callRemote, REMOTE_CALLS, REMOTE_WRITES } = await import('../src/main/remoteApiCore.ts')
+const { PHONE_ROUTES } = await import('../src/shared/jobPhone.ts')
+
+// One in-memory link. Defer delivery like a socket, including close after the last frame.
+function connect(hub, wire) {
+  let receive, disconnect
+  let closed = false
+  function close() {
+    if (closed) return
+    closed = true
+    queueMicrotask(() => { disconnect?.(); socket.onclose?.() })
+  }
+  const socket = {
+    close,
+    send(text) {
+      wire.push(text)
+      queueMicrotask(() => receive(text))
+    }
+  }
+  hub.attach({
+    onFrame: cb => { receive = cb },
+    onClose: cb => { disconnect = cb },
+    close,
+    send(text) {
+      wire.push(text)
+      queueMicrotask(() => socket.onmessage?.({ data: text }))
+    }
+  })
+  queueMicrotask(() => socket.onopen?.())
+  return socket
+}
+
+test('the phone and desktop agree on the scope of each job action', async () => {
+  for (const { remote, scope } of PHONE_ROUTES) assert.equal(REMOTE_CALLS[remote]?.scope, scope, remote)
+  for (const name of REMOTE_WRITES) {
+    await assert.rejects(callRemote({}, 'view', name, []), /only view/, name)
+  }
+})
+
+test('the shared client pairs, reconnects, and honors revocation through the real hub', async t => {
+  const keys = newKeyPair()
+  const pairing = createPairing({
+    now: Date.now, newId: () => randomId(), newSecret: () => randomId(32),
+    load: () => ({}), save: () => {}, sameSecret: (a, b) => a === b
+  })
+  const offer = pairing.newOffer(toB64(keys.publicKey), 'view')
+  let saved = null
+  const wire = []
+  const backend = {
+    projects: () => ({ projects: [{ id: 'alpha', name: 'Synthetic project', path: 'local-only' }] }),
+    hasProject: id => id === 'alpha'
+  }
+  const hub = createHub({
+    keys, pairing, onChange: () => {},
+    call: (device, method, args) => callRemote(backend, device.scope, method, args)
+  })
+  const make = offer => {
+    const client = createRemoteClient({
+      offer, deviceName: 'Test device', connect: () => connect(hub, wire),
+      store: { get: () => saved, set: value => { saved = value } }
+    })
+    t.after(() => client.stop())
+    client.start()
+    return client
+  }
+  t.after(() => hub.closeAll())
+  const first = make(offer)
+  await tick()
+  assert.equal(first.status().kind, 'ready')
+  assert.equal(first.status().scope, 'view')
+  assert.equal(pairing.offerState().state, 'used')
+  const result = await first.call('projects.list')
+  assert.deepEqual(result.projects, [{ id: 'alpha', name: 'Synthetic project' }])
+  await assert.rejects(first.call('chat.send', ['alpha', 'text', 'queue']), /only view/)
+  assert.equal(first.inFlight(), 0)
+  first.stop()
+  await tick()
+  assert.equal(hub.linkCount(), 0)
+
+  const next = make(null)
+  await tick()
+  assert.equal(next.status().kind, 'ready')
+  assert.equal(next.status().id, first.status().id)
+  const events = []
+  next.on('queue:update', (...args) => events.push(args))
+  hub.broadcast({ ch: 'queue:update', a: ['alpha', 'queued'] })
+  await tick()
+  assert.deepEqual(events, [['alpha', 'queued']])
+  assert.ok(wire.every(text => !text.includes(offer.s) && !/projects\.list|Synthetic project|queue:update/.test(text)))
+  hub.revoke(next.status().id)
+  await tick()
+  assert.equal(next.status().kind, 'refused')
+  assert.equal(saved, null)
+  assert.equal(hub.linkCount(), 0)
+  await assert.rejects(next.call('projects.list'))
+})

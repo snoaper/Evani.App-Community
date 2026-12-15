@@ -1424,7 +1424,7 @@ export function registerRemote(): void {
 // Nothing outlives the check: the device is revoked and the throwaway profile goes with the smoke test.
 export async function remotePhoneProbe(limitMs = 10_000): Promise<string> {
   if (!headless) throw new Error('the phone check runs only in a hidden test copy')
-  const { createRemoteClient } = await import('../renderer/src/remote/remoteClient')
+  const { createRemoteClient } = await import('../shared/remoteClient')
   const h = theHub()
   const name = 'Safety check phone'
   const offer = thePairing().newOffer(toB64(desktopKeys().publicKey), 'view')

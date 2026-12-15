@@ -8,6 +8,7 @@
 // change a frame (each opens only in order, once, with the tunnel's key).
 
 import { fromB64, publicKeyOf, toB64 } from './remoteProtocol'
+import type { SocketLike } from './remoteClient'
 import { RELAY_PROTOCOL, phoneTunnel, relaySocketUrl, signAuth, signKeysFromSeed, type Tunnel } from './relayProtocol'
 
 // A browser WebSocket or `ws`'s (both have these).
@@ -22,15 +23,7 @@ export interface RawSocket {
   onerror: (() => void) | null
 }
 
-// The same shape as remoteClient's SocketLike (kept separate so this file has no page code).
-export interface RelaySocketLike {
-  send(text: string): void
-  close(): void
-  onopen: (() => void) | null
-  onmessage: ((ev: { data: unknown }) => void) | null
-  onclose: (() => void) | null
-  onerror: (() => void) | null
-}
+export type RelaySocketLike = SocketLike
 
 export interface RelaySocketOptions {
   base: string // the relay's base address
