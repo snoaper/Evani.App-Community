@@ -4,6 +4,32 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { collectImports, inspectImports } from '../scripts/architecture.mjs'
+import { checkDesktopChunks, desktopModules } from '../scripts/desktopChunks.ts'
+
+test('main chunk selection excludes the profile bootstrap and every worker dependency, including deferred ones', () => {
+  const root = 'C:/app/src/main/'
+  const module = (importedIds = [], dynamicallyImportedIds = [], isEntry = false) => ({ isEntry, importedIds, dynamicallyImportedIds })
+  const files = new Map([
+    [root + 'index.ts', module([root + 'health.ts', 'chat', 'shared', 'indirect'], ['optional'], true)],
+    [root + 'health.ts', module(['early'])],
+    [root + 'worker.ts', module(['shared'], ['later'], true)],
+    ['chat', module(['early', 'display'])], ['later', module(['indirect'])],
+    ['shared', module()], ['indirect', module()], ['display', module()], ['early', module()], ['optional', module()]
+  ])
+  const read = id => files.get(id)
+  assert.deepEqual(desktopModules(files.keys(), read), new Set(['chat', 'display']))
+  assert.equal(desktopModules([root + 'worker.ts'], read).size, 0)
+})
+
+test('a generated standalone worker cannot pull in the desktop through a shared or dynamic chunk', () => {
+  const chunk = (name, isEntry, imports = [], dynamicImports = []) => ({ name, fileName: name + '.js', isEntry, imports, dynamicImports })
+  const entries = [
+    chunk('index', true, ['desktop-host.js']), chunk('desktop-host', false),
+    chunk('worker', true, ['shared.js']), chunk('shared', false, ['node:fs'], ['late.js'])
+  ]
+  checkDesktopChunks([...entries, chunk('late', false)])
+  assert.throws(() => checkDesktopChunks([...entries, chunk('late', false, ['desktop-host.js'])]), /worker.js imports the desktop/)
+})
 
 test('source analysis distinguishes runtime cycles, lazy links and type-only imports', async t => {
   const root = mkdtempSync(join(tmpdir(), 'evani-imports-'))

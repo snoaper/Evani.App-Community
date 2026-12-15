@@ -60,13 +60,24 @@ async function measure(projectId, intent) {
     return (await wait(content, () => visible(document.querySelector(content)))) - at
   }
   const files = await open('[data-tab-id="files"]', '.fa-tools')
+  const search = document.querySelector('.fa-find input')
+  if (!search) throw Error('Files search is missing')
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(search, 'readme')
+  search.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'readme' }))
   const threads = await open('[data-tab-id="threads"]', '.threads')
   const settings = await open('[data-tour="sidebar-settings"]', '.settings-search input')
   document.querySelector('.settings-close').click()
   await wait('Settings to close', () => !document.querySelector('.settings-modal'))
   const filesAgain = await open('[data-tab-id="files"]', '.fa-tools')
+  if (document.querySelector('.fa-find input')?.value !== 'readme') throw Error('Files state lost across a tab switch')
   await open('[data-tab-id="threads"]', '.threads')
   if (box()?.value !== 'x') throw Error('Draft lost while opening a panel')
+  // Let the final render and its effects send their requests before tearing
+  // down the window. Assert that the live window still has IPC access.
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+  const state = await window.api.getState()
+  if (state.selectedProjectId !== projectId) throw Error('Selected project lost during startup')
+  if (!Array.isArray(await window.api.getProviderModelGroups())) throw Error('Model groups unavailable')
   return { origin: performance.timeOrigin, domReady: nav.domContentLoadedEventEnd, project, composer, responsive,
     inputToEnabled: accepted - start, inputToFrame: responsive - start, files, threads, settings, filesAgain }
 }
