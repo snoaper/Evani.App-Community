@@ -16,7 +16,7 @@ import { EMBED_WORDS, isLocalEmbedUrl, type EmbedOpen } from '../../../shared/ch
 import { api, errorText } from '../util'
 import { openUrlInProjectBrowser } from '../cardOpen'
 import ArtifactViewer from './ArtifactViewer'
-import MarkdownReader from './MarkdownReader'
+import MarkdownReader from './ReaderDialog'
 import { EmbedShown } from './ChatEmbedView'
 
 const FAILED = 'This could not be opened.'

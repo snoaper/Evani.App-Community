@@ -6,8 +6,8 @@
 import { useEffect } from 'react'
 import { MOTION_UPLOAD_CHUNK, motionMixKey, type MotionRequest, type MotionStageMeta, type MotionStageReport } from '../../../shared/motion'
 import { STAGE_CLOSED, openHiddenStage, previewSoon } from '../motion/stageClient'
-import { buildMix, type MotionMix } from '../motion/audioMix'
-import { exportMotion, type ExportProgress } from '../motion/exporter'
+import type { MotionMix } from '../motion/audioMix'
+import type { ExportProgress } from '../motion/exporter'
 import { createSegmentControl, type StageHandle } from '../motion/segments'
 
 type CheckReq = Extract<MotionRequest, { kind: 'check' }>
@@ -194,16 +194,18 @@ async function runExport(req: ExportReq, ac: AbortController, control: ReturnTyp
   }
   try {
     progress({ phase: 'starting', done: 0, total: 0 })
-    try {
-      await stage.client.ready
-    } catch (e) {
-      throw new Error(`The scene didn’t load, so it can’t be exported: ${errText(e)}`)
-    }
+    // The listener must be ready at startup. Encoders and audio are only
+    // needed for exports and can load alongside the stage.
+    const [{ exportMotion }, audio] = await Promise.all([
+      import('../motion/exporter'),
+      req.format === 'gif' ? null : import('../motion/audioMix'),
+      stage.client.ready.catch(e => { throw new Error(`The scene didn’t load, so it can’t be exported: ${errText(e)}`) })
+    ])
     if (ac.signal.aborted) throw new DOMException('Export stopped.', 'AbortError')
     let mix: MotionMix | null = null
-    if (req.format !== 'gif') {
+    if (audio) {
       progress({ phase: 'audio', done: 0, total: 0 })
-      mix = await buildMix(motionMixKey(req.url, version), m, stage.client)
+      mix = await audio.buildMix(motionMixKey(req.url, version), m, stage.client)
     }
     const out = await exportMotion({
       format: req.format,

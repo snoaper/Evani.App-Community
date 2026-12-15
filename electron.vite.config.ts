@@ -93,7 +93,18 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react(), moduleList('renderer'), remotePage()],
-    build: { sourcemap }
+    build: {
+      sourcemap,
+      minify: true,
+      cssMinify: false,
+      // Group the desktop entry's static dependencies. Otherwise every
+      // overlap with a lazy panel creates another file to open at startup.
+      rolldownOptions: {
+        output: {
+          codeSplitting: { groups: [{ name: 'desktop', test: /[\\/]renderer[\\/]src[\\/]main\.tsx$/ }] }
+        }
+      }
+    }
   }
 })
 

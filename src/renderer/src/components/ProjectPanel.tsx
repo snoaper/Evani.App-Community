@@ -10,16 +10,6 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import type { AppState, Project, ProjectActivity, Settings } from '../../../shared/types'
 import type { FileChanges } from '../App'
 import ThreadsPanel from './ThreadsPanel'
-import FilesPanel from './FilesPanel'
-import GitPanel from './GitPanel'
-import McpPanel from './McpPanel'
-import NextStepsPanel from './NextStepsPanel'
-import CostsPanel from './CostsPanel'
-import WorkflowsPanel from './WorkflowsPanel'
-import EvaniMapPanel from './EvaniMapPanel'
-import EvaniMapAllPanel from './EvaniMapAllPanel'
-import DiskAllProjectsPanel from './DiskAllProjectsPanel'
-import DesignPanel from './DesignPanel'
 import { ScheduleBadge } from './SchedulesDialog'
 import { SplitExpandButton } from './SplitExpandButton'
 import { useViewerBadge } from '../viewer/badge'
@@ -89,7 +79,9 @@ function TabPage({ id, hidden, children }: { id: string; hidden: boolean; childr
   return (
     <div className="tab-page" id={`tabpanel-${id}`} role="tabpanel" aria-label={id} hidden={hidden}>
       <ErrorGuard area="tab" name={id}>
-        {children}
+        <Suspense fallback={<p role="status" className="muted padded">Loading tab…</p>}>
+          {children}
+        </Suspense>
       </ErrorGuard>
     </div>
   )
@@ -98,6 +90,18 @@ function TabPage({ id, hidden, children }: { id: string; hidden: boolean; childr
 // The Viewer (models, textures, scenery and approvals) brings three.js, so it's
 // only loaded the first time you open its tab.
 const ViewerPanel = lazy(() => import('../viewer/ViewerPanel'))
+// The initial Threads page stays ready with the composer. For the other
+// pages, the existing opened set now controls both loading and lifetime.
+const FilesPanel = lazy(() => import('./FilesPanel'))
+const GitPanel = lazy(() => import('./GitPanel'))
+const McpPanel = lazy(() => import('./McpPanel'))
+const NextStepsPanel = lazy(() => import('./NextStepsPanel'))
+const CostsPanel = lazy(() => import('./CostsPanel'))
+const WorkflowsPanel = lazy(() => import('./WorkflowsPanel'))
+const EvaniMapPanel = lazy(() => import('./EvaniMapPanel'))
+const EvaniMapAllPanel = lazy(() => import('./EvaniMapAllPanel'))
+const DiskAllProjectsPanel = lazy(() => import('./DiskAllProjectsPanel'))
+const DesignPanel = lazy(() => import('./DesignPanel'))
 // App Studio (mobile app designs in a device frame) also loads on first use.
 const AppStudioPanel = lazy(() => import('./AppStudioPanel'))
 // The Browser (any web page, marked up for the orchestrator) also loads on first use.

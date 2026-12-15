@@ -9,7 +9,7 @@
 // diagram or picture can't be drawn, its source is shown as code instead.
 // Logic and rules: src/shared/richBlocks.ts. Look: richblocks.css.
 
-import { Children, isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, isValidElement, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import {
   fenceKindOf,
   languageLabel,
@@ -18,10 +18,10 @@ import {
   mermaidSourceOf,
   svgDataUrl,
   svgSize,
-  type CodePiece,
+  highlightLanguageOf,
+  MAX_HIGHLIGHT_CHARS,
   type SiteTheme
 } from '../../../shared/richBlocks'
-import { highlightCode } from '../highlight'
 import { useTheme } from '../theme'
 import '../richblocks.css'
 
@@ -51,24 +51,14 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
 
 // ---- Code ----
 
-function Pieces({ pieces }: { pieces: CodePiece[] }): ReactElement {
-  return (
-    <>
-      {pieces.map((p, i) =>
-        typeof p === 'string' ? (
-          p
-        ) : (
-          <span key={i} className={p.cls}>
-            <Pieces pieces={p.kids} />
-          </span>
-        )
-      )}
-    </>
-  )
-}
+// Show and copy plain text immediately, even when the optional language
+// bundle is missing. A plain or oversized block never requests the bundle.
+const HighlightedCode = lazy(() => import('./HighlightedCode').catch(() => ({
+  default: ({ code }: { code: string; lang: string }) => <>{code}</>
+})))
 
 export const CodeBlock = memo(function CodeBlock({ lang, code, note }: { lang: string; code: string; note?: string }) {
-  const pieces = useMemo(() => highlightCode(code, lang), [code, lang])
+  const highlight = code.length > 0 && code.length <= MAX_HIGHLIGHT_CHARS && highlightLanguageOf(lang)
   const label = languageLabel(lang)
   return (
     <div className="rich-block rich-code">
@@ -79,7 +69,9 @@ export const CodeBlock = memo(function CodeBlock({ lang, code, note }: { lang: s
         <CopyButton text={code} />
       </div>
       <pre>
-        <code className={label ? `hljs language-${lang.toLowerCase()}` : 'hljs'}>{pieces ? <Pieces pieces={pieces} /> : code}</code>
+        <code className={label ? `hljs language-${lang.toLowerCase()}` : 'hljs'}>
+          {highlight ? <Suspense fallback={code}><HighlightedCode code={code} lang={lang} /></Suspense> : code}
+        </code>
       </pre>
     </div>
   )

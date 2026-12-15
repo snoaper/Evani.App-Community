@@ -8,13 +8,14 @@
 // view, with the same ticks and the same confirm: its calls name this card, and the PC refuses them once a newer card is
 // there. Only "Open the tab" and a row's "Show in folder" (the PC's own window and File Explorer) stay off the phone.
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { ASSISTANT_ID } from '../../../shared/assistant'
-import DiskAllProjectsPanel from './DiskAllProjectsPanel'
 import { onPhone } from '../onPhone'
 import { phoneDiskCard } from '../phoneCalls'
 import '../disk.css'
 import { CardDismissSlot } from './CardDismissSlot'
+
+const DiskAllProjectsPanel = lazy(() => import('./DiskAllProjectsPanel'))
 
 // The cards shown now, so each knows whether it is the newest.
 const shown = new Map<string, number>()
@@ -68,7 +69,9 @@ export default function DiskAllChatCard({ id, at }: { id: string; at: number }) 
       </header>
       {isOpen ? (
         <div className="disk-chat-body">
-          <DiskAllProjectsPanel visible={newest || !phone} embedded />
+          <Suspense fallback={<p role="status" className="muted">Loading disk usage…</p>}>
+            <DiskAllProjectsPanel visible={newest || !phone} embedded />
+          </Suspense>
         </div>
       ) : (
         <p className="disk-chat-folded muted">{newest ? 'Hidden. Show it again to tick what goes.' : 'An earlier look: the newest is further down.'}</p>

@@ -22,7 +22,7 @@ import { isWorkerToolName, readableInput } from '../../../shared/transcript'
 import { openLatest } from '../../../shared/transcriptOpen'
 import { chromeToolShort, isChromeTool } from '../../../shared/chrome'
 import { api, errorText } from '../util'
-import { closeTranscriptViewer, useTranscriptTarget, type TranscriptTarget } from '../transcriptStore'
+import { closeTranscriptViewer, type TranscriptTarget } from '../transcriptStore'
 import VirtualList, { type VirtualListHandle } from './VirtualList'
 import Dictate from './Dictate'
 
@@ -308,13 +308,7 @@ const Item = memo(function Item({ row, full, open, withDate, workerTranscript, a
 
 // ---- The viewer ----
 
-export default function TranscriptViewer() {
-  const target = useTranscriptTarget()
-  if (!target) return null
-  return <Viewer key={target.opened} target={target} />
-}
-
-function Viewer({ target }: { target: TranscriptTarget }) {
+export default function TranscriptViewer({ target }: { target: TranscriptTarget }) {
   const { project } = target
   const [ref, setRef] = useState<TranscriptRef>(target.ref)
   const [history, setHistory] = useState<TranscriptRef[]>([])

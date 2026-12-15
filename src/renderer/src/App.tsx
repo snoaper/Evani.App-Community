@@ -1,7 +1,7 @@
 // Layout: projects on the left, then the chat side (only the project's one
 // orchestrator) and, on the right, the project side (Threads, Files, Git, MCP).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { bindSwitchState, takeMainState } from './projectSwitchStore'
 import type { AppState, PauseState, ProjectActivity, RestartRequest, UpdateStatus } from '../../shared/types'
 import { api } from './util'
@@ -22,8 +22,9 @@ import WebChatPanel from './components/WebChatPanel'
 import LobbyPanel from './components/LobbyPanel'
 import ProjectPanel from './components/ProjectPanel'
 import ProjectSide from './components/ProjectSide'
-import SettingsDialog, { type SettingsTab } from './components/SettingsDialog'
-import TranscriptViewer from './components/TranscriptViewer'
+import type { SettingsTab } from './components/SettingsDialog'
+import LoadingDialog from './components/LoadingDialog'
+import { closeTranscriptViewer, useTranscriptTarget } from './transcriptStore'
 import SchedulesDialog from './components/SchedulesDialog'
 import ShareToX from './components/ShareToX'
 import RestartDialog from './components/RestartDialog'
@@ -40,7 +41,7 @@ import DesktopControlBar from './components/DesktopControlBar'
 import CrashReportCard from './components/CrashReportCard'
 import FeedbackDialog from './components/FeedbackDialog'
 import WhatsNewDialog from './components/WhatsNewDialog'
-import CapacityDashboard from './components/CapacityDashboard'
+import { closeCapacityDashboard, useCapacityDashboardOpen } from './capacityStore'
 import { setCapacityWork } from './capacityWorkStore'
 import WhatsNewVideo from './components/WhatsNewVideo'
 import VisualCompare from './components/VisualCompare'
@@ -52,7 +53,6 @@ import { runTessAction } from './voice/tessActions'
 import { useSpeechWarmUp } from './voice/warmUp'
 import { voiceSettings } from '../../shared/voice'
 import type { TessAction } from '../../shared/tessTools'
-import { lazy, Suspense } from 'react'
 import { LINK_LANE_MIN, clampSidebarWidth, shownSidebarWidth } from '../../shared/panelWidth'
 import { useLinkLane } from './linkLane'
 import { dragWidth, nudgedWidth, shownProjectWidth as shownProjectWidthFor, splitFromWidth, splitRoom } from '../../shared/splitLayout'
@@ -71,8 +71,30 @@ import { POPOUT_CHAT } from '../../shared/popoutWindows'
 
 // Voice control ("Hey Evani"): loaded only while it's on in Settings > Voice.
 const VoiceLayer = lazy(() => import('./voice/VoiceLayer'))
-// The Motion tab's hidden checker and exporter (always on; its own chunk, it brings the encoders).
+// The Motion tab's hidden listener for checks and exports.
 const MotionHost = lazy(() => import('./components/MotionHost'))
+const SettingsDialog = lazy(() => import('./components/SettingsDialog'))
+const TranscriptViewer = lazy(() => import('./components/TranscriptViewer'))
+const CapacityDashboard = lazy(() => import('./components/CapacityDashboard'))
+
+// Keep the subscriptions mounted, so requests arriving while a dialog's
+// code is still loading open the latest target, or stay closed if dismissed.
+function TranscriptDialog() {
+  const target = useTranscriptTarget()
+  return target && (
+    <Suspense fallback={<LoadingDialog title="transcript" close={closeTranscriptViewer} />}>
+      <TranscriptViewer key={target.opened} target={target} />
+    </Suspense>
+  )
+}
+
+function CapacityDialog() {
+  return useCapacityDashboardOpen() && (
+    <Suspense fallback={<LoadingDialog title="AI Usage & Capacity" close={closeCapacityDashboard} />}>
+      <CapacityDashboard />
+    </Suspense>
+  )
+}
 
 // Files changed on disk in the selected project. `version` goes up on every batch.
 export interface FileChanges {
@@ -101,6 +123,10 @@ export default function App() {
   useEffect(() => remember('settings-open', () => settingsOpen.current || undefined), [])
   // Opened on a tab by something else, e.g. dictation needing the voice model.
   const [settingsIntent, setSettingsIntent] = useState<{ tab?: SettingsTab; setting?: string; notice?: string } | null>(null)
+  const closeSettings = useCallback(() => {
+    setShowSettings(false)
+    setSettingsIntent(null)
+  }, [])
   // The chat / project split: your ratio, or which side is made big (splitLayoutStore.ts). A pixel
   // width saved before the ratio existed still counts as yours until you drag or reset.
   const split = useSplit()
@@ -573,26 +599,19 @@ export default function App() {
         )}
       </ProjectSide>
       {showSettings && (
-        <ErrorGuard
-          area="settings"
-          onClose={() => {
-            setShowSettings(false)
-            setSettingsIntent(null)
-          }}
-        >
-          <SettingsDialog
-            settings={state.settings}
-            onChange={setState}
-            projects={state.projects}
-            initialTab={settingsIntent?.tab}
-            initialSetting={settingsIntent?.setting}
-            voiceNotice={settingsIntent?.notice}
-            project={project ? { id: project.id, name: project.name, workerModels: project.workerModels, accountId: project.accountId, accountPin: project.accountPin, geminiWorkers: project.geminiWorkers } : undefined}
-            onClose={() => {
-              setShowSettings(false)
-              setSettingsIntent(null)
-            }}
-          />
+        <ErrorGuard area="settings" onClose={closeSettings}>
+          <Suspense fallback={<LoadingDialog title="Settings" close={closeSettings} />}>
+            <SettingsDialog
+              settings={state.settings}
+              onChange={setState}
+              projects={state.projects}
+              initialTab={settingsIntent?.tab}
+              initialSetting={settingsIntent?.setting}
+              voiceNotice={settingsIntent?.notice}
+              project={project ? { id: project.id, name: project.name, workerModels: project.workerModels, accountId: project.accountId, accountPin: project.accountPin, geminiWorkers: project.geminiWorkers } : undefined}
+              onClose={closeSettings}
+            />
+          </Suspense>
         </ErrorGuard>
       )}
       {state.settings.voice?.enabled && !gated && (
@@ -610,8 +629,8 @@ export default function App() {
       <ErrorGuard area="dialog" name="schedules">
         <SchedulesDialog projects={state.projects} />
       </ErrorGuard>
-      <ErrorGuard area="dialog" name="transcript">
-        <TranscriptViewer />
+      <ErrorGuard area="dialog" name="transcript" onClose={closeTranscriptViewer}>
+        <TranscriptDialog />
       </ErrorGuard>
       <ErrorGuard area="dialog" name="compare">
         <VisualCompare />
@@ -628,8 +647,8 @@ export default function App() {
         <WhatsNewDialog />
       </ErrorGuard>
       {/* The AI Usage & Capacity dashboard, opened from the sidebar's AI Capacity panel (CapacityDashboard.tsx). */}
-      <ErrorGuard area="dialog" name="capacity">
-        <CapacityDashboard />
+      <ErrorGuard area="dialog" name="capacity" onClose={closeCapacityDashboard}>
+        <CapacityDialog />
       </ErrorGuard>
       <ErrorGuard area="dialog" name="whatsnew-video">
         <WhatsNewVideo hidden={gated} toursSeen={state.settings.toursSeen} />

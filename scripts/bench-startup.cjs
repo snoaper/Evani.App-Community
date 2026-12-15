@@ -13,14 +13,23 @@ const fixture = require('../rust-shell/safety/sample-projects.json').projects[0]
 // This function runs inside the local app page. Type one character into the
 // controlled textarea and require React to enable Send. Never click Send.
 async function measure(projectId) {
-  const wait = async (label, check) => {
-    const until = performance.now() + 15000
-    while (!check()) {
-      if (performance.now() > until) throw Error('Timed out waiting for ' + label)
-      await new Promise(requestAnimationFrame)
+  // Hidden Windows can throttle animation frames to one a second. Observe
+  // actual DOM commits, and measure the first input frame separately.
+  const wait = (label, check) => new Promise((resolve, reject) => {
+    const observer = new MutationObserver(probe)
+    const timer = setTimeout(() => {
+      observer.disconnect()
+      reject(Error('Timed out waiting for ' + label))
+    }, 20000)
+    function probe() {
+      if (!check()) return
+      clearTimeout(timer)
+      observer.disconnect()
+      resolve(performance.now())
     }
-    return performance.now()
-  }
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+    probe()
+  })
   const visible = el => el && el.getClientRects().length && !el.closest('[hidden],[inert]')
   const project = await wait('selected project', () => visible(document.querySelector('.project.selected[data-project-id="' + projectId + '"]')))
   const box = () => document.querySelector('.chat .composer textarea:not(:disabled)')
@@ -34,31 +43,26 @@ async function measure(projectId) {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, 'x')
   input.dispatchEvent(new InputEvent('input', { data: 'x', inputType: 'insertText', bubbles: true }))
   input.dispatchEvent(new KeyboardEvent('keyup', { key: 'x', bubbles: true }))
+  const accepted = await wait('first character', () => box()?.value === 'x' && send()?.disabled === false)
   await new Promise(requestAnimationFrame)
-  const responsive = await wait('first character', () => box()?.value === 'x' && send()?.disabled === false)
+  const responsive = performance.now()
+  if (box()?.value !== 'x' || send()?.disabled !== false) throw Error('Input lost before the first frame')
   const nav = performance.getEntriesByType('navigation')[0]
-  return { origin: performance.timeOrigin, domReady: nav.domContentLoadedEventEnd,
-    project, composer, responsive, inputToFrame: responsive - start }
-}
-
-async function panels() {
   const open = async (trigger, content) => {
     const button = document.querySelector(trigger)
     if (!button) throw Error('Missing ' + trigger)
     const at = performance.now()
     button.click()
-    do {
-      await new Promise(requestAnimationFrame)
-      const el = document.querySelector(content)
-      if (el?.getClientRects().length && !el.closest('[hidden]')) return performance.now() - at
-    } while (performance.now() - at < 15000)
-    throw Error('Timed out waiting for ' + content)
+    return (await wait(content, () => visible(document.querySelector(content)))) - at
   }
   const files = await open('[data-tab-id="files"]', '.fa-tools')
   const threads = await open('[data-tab-id="threads"]', '.threads')
   const settings = await open('[data-tour="sidebar-settings"]', '.settings-search input')
-  if (document.querySelector('.chat .composer textarea')?.value !== 'x') throw Error('Draft lost while opening a panel')
-  return { files, threads, settings }
+  document.querySelector('.settings-close').click()
+  await wait('Settings to close', () => !document.querySelector('.settings-modal'))
+  if (box()?.value !== 'x') throw Error('Draft lost while opening a panel')
+  return { origin: performance.timeOrigin, domReady: nav.domContentLoadedEventEnd, project, composer, responsive,
+    inputToEnabled: accepted - start, inputToFrame: responsive - start, files, threads, settings }
 }
 
 function assets(files) {
@@ -109,8 +113,7 @@ if (process.versions.electron) {
         const url = new URL(win.webContents.getURL())
         if (url.protocol !== 'file:' || resolve(fileURLToPath(url)) !== join(renderer, 'index.html')) throw Error('Expected built desktop page')
         const result = await win.webContents.executeJavaScript('(' + measure.toString() + ')(' + JSON.stringify(fixture.id) + ')')
-        const views = await win.webContents.executeJavaScript('(' + panels.toString() + ')()')
-        writeFileSync(join(profile, 'timings.json'), JSON.stringify({ ...result, ...views }))
+        writeFileSync(join(profile, 'timings.json'), JSON.stringify(result))
         app.exit(0)
       } catch (e) { fail(e) }
     })

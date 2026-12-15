@@ -24,7 +24,7 @@ import { chatOpenInlineNow, newestRank, noteClosed, noteOpened, rememberClosed, 
 import { RichPre } from './RichBlocks'
 import ArtifactViewer from './ArtifactViewer'
 import AudioBar from './AudioBar'
-import MarkdownReader from './MarkdownReader'
+import MarkdownReader from './ReaderDialog'
 import '../chatEmbeds.css'
 import PhoneMedia from './PhoneMedia'
 

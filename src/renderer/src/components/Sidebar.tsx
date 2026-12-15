@@ -54,7 +54,7 @@ import { projectPauseItem, type ProjectPauseItem } from '../../../shared/project
 import { holdingText } from '../../../shared/stopWork'
 import type { UsagePauseView } from '../../../shared/usagePause'
 import { closeTess, openTess, tessNeedsYou, useTess } from '../tessStore'
-import { TessOrb } from './TessView'
+import { TessOrb } from './TessOrb'
 import DevicesSection from './DevicesSection'
 import { useRailTooltip } from './RailTooltip'
 import { useSidebarPanes } from '../sidebarPanes'

@@ -17,8 +17,6 @@ import { voiceSettings } from '../../../shared/voice'
 import { api, errorText } from '../util'
 import { runTessAction, type TessActionContext } from '../voice/tessActions'
 import { useTess, waitingActions } from '../tessStore'
-import EvaniMascot from '../mascot/EvaniMascot'
-import { useMascotState } from '../mascot/mascotStore'
 import ChatMessages from './ChatMessages'
 import ChatPanel from './ChatPanel'
 import '../tess.css'
@@ -26,13 +24,6 @@ import '../ask.css' // the "Recommended" mark
 
 let seq = 0
 const nextId = (kind: string) => `tess-${kind}-${Date.now().toString(36)}-${(seq++).toString(36)}`
-
-// EVANI AI's face: the mascot (mascot/EvaniMascot.tsx), showing what the voice
-// assistant is doing, or thinking while this conversation works.
-export function TessOrb({ busy = false, size = 'large' }: { busy?: boolean; size?: 'small' | 'large' | number }) {
-  const state = useMascotState(busy)
-  return <EvaniMascot state={state} size={typeof size === 'number' ? size : size === 'small' ? 22 : 30} className="tess-face" />
-}
 
 // What the window does for her: the same calls as the buttons; work she sends to a
 // project goes there without taking you away from her.
