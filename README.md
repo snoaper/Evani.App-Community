@@ -12,6 +12,9 @@ Build and run the Evani desktop client from source. Work with multiple AI accoun
 | Understand login, Plus or credit usage | [Accounts and credits](docs/accounts-and-credits.md) |
 | Set up a development copy or fix a failed build | [Developer setup and troubleshooting](docs/development.md) |
 | Follow a request through the code | [Architecture and data flow](docs/architecture.md) |
+| Check engine permissions or remote access | [Execution boundaries](docs/execution.md) |
+| Understand a held message after restart | [Recover interrupted work](docs/recovery.md) |
+| Change one component and test it | [Contributor map](CONTRIBUTING.md#choose-a-component) |
 | Review changes or become a maintainer | [Maintainer handbook](docs/maintainers.md) |
 
 ## Build on Windows
