@@ -12,7 +12,7 @@ const fixture = require('../rust-shell/safety/sample-projects.json').projects[0]
 
 // This function runs inside the local app page. Type one character into the
 // controlled textarea and require React to enable Send. Never click Send.
-async function measure(projectId) {
+async function measure(projectId, intent) {
   // Hidden Windows can throttle animation frames to one a second. Observe
   // actual DOM commits, and measure the first input frame separately.
   const wait = (label, check) => new Promise((resolve, reject) => {
@@ -51,6 +51,10 @@ async function measure(projectId) {
   const open = async (trigger, content) => {
     const button = document.querySelector(trigger)
     if (!button) throw Error('Missing ' + trigger)
+    if (intent) {
+      button.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+      await new Promise(resolve => setTimeout(resolve, 120))
+    }
     const at = performance.now()
     button.click()
     return (await wait(content, () => visible(document.querySelector(content)))) - at
@@ -60,9 +64,11 @@ async function measure(projectId) {
   const settings = await open('[data-tour="sidebar-settings"]', '.settings-search input')
   document.querySelector('.settings-close').click()
   await wait('Settings to close', () => !document.querySelector('.settings-modal'))
+  const filesAgain = await open('[data-tab-id="files"]', '.fa-tools')
+  await open('[data-tab-id="threads"]', '.threads')
   if (box()?.value !== 'x') throw Error('Draft lost while opening a panel')
   return { origin: performance.timeOrigin, domReady: nav.domContentLoadedEventEnd, project, composer, responsive,
-    inputToEnabled: accepted - start, inputToFrame: responsive - start, files, threads, settings }
+    inputToEnabled: accepted - start, inputToFrame: responsive - start, files, threads, settings, filesAgain }
 }
 
 function assets(files) {
@@ -72,6 +78,7 @@ function assets(files) {
   return { files: names.size, bytes }
 }
 
+const intent = process.argv.includes('--intent')
 function launch() {
   const profile = mkdtempSync(join(tmpdir(), 'evani-startup-'))
   try {
@@ -86,13 +93,13 @@ function launch() {
     Object.assign(env, { EVANI_PROFILE: profile, VIBEDECK_PROFILE: profile, EVANI_HEADLESS: '1', VIBEDECK_HEADLESS: '1' })
     const electron = require('electron')
     const started = Date.now()
-    const result = spawnSync(electron, [__filename, '--mute-audio', '--user-data-dir=' + profile],
+    const result = spawnSync(electron, [__filename, '--mute-audio', '--user-data-dir=' + profile, ...(intent ? ['--intent'] : [])],
       { cwd: root, env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'], timeout: 300000 })
     if (result.error) throw result.error
     if (result.status !== 0) throw Error('Startup probe failed. Exit ' + result.status)
-    const { origin, ...times } = JSON.parse(readFileSync(join(profile, 'timings.json'), 'utf8'))
+    const { origin, startMain, madeWindow, ...times } = JSON.parse(readFileSync(join(profile, 'timings.json'), 'utf8'))
     const navigation = origin - started
-    return { ms: Object.fromEntries(Object.entries({ navigation, ...times,
+    return { ms: Object.fromEntries(Object.entries({ launchToMain: startMain - started, launchToWindow: madeWindow - started, navigation, ...times,
       launchToComposer: navigation + times.composer, launchToInputFrame: navigation + times.responsive
     }).map(([key, ms]) => [key, +ms.toFixed(1)])) }
   } finally {
@@ -107,20 +114,22 @@ if (process.versions.electron) {
       !process.argv.includes('--user-data-dir=' + profile) || !basename(profile).startsWith('evani-startup-')) throw Error('Run with Node')
   const fail = e => { console.error(e); app.exit(1) }
   setTimeout(() => fail(Error('No startup result')), 100000).unref()
+  const startMain = Date.now()
   app.once('browser-window-created', (_, win) => {
+    const madeWindow = Date.now()
     win.webContents.once('dom-ready', async () => {
       try {
         const url = new URL(win.webContents.getURL())
         if (url.protocol !== 'file:' || resolve(fileURLToPath(url)) !== join(renderer, 'index.html')) throw Error('Expected built desktop page')
-        const result = await win.webContents.executeJavaScript('(' + measure.toString() + ')(' + JSON.stringify(fixture.id) + ')')
-        writeFileSync(join(profile, 'timings.json'), JSON.stringify(result))
+        const result = await win.webContents.executeJavaScript('(' + measure.toString() + ')(' + JSON.stringify(fixture.id) + ',' + intent + ')')
+        writeFileSync(join(profile, 'timings.json'), JSON.stringify({ startMain, madeWindow, ...result }))
         app.exit(0)
       } catch (e) { fail(e) }
     })
   })
   require('../out/main/index.js')
 } else {
-  const count = Number(process.argv[2] ?? 3)
+  const count = Number(process.argv.slice(2).find(arg => arg !== '--intent') ?? 3)
   if (!Number.isInteger(count) || count < 1 || count > 50) throw Error('Pass 1 to 50 launches')
   const html = readFileSync(join(renderer, 'index.html'), 'utf8')
   const referenced = assets([...html.matchAll(/(?:src|href)="([^"]+\.js)"/g)].map(m => m[1]))
@@ -133,5 +142,5 @@ if (process.versions.electron) {
     const sorted = runs.map(run => run.ms[key]).sort((a, b) => a - b)
     return [key, +((sorted[Math.floor((count - 1) / 2)] + sorted[Math.floor(count / 2)]) / 2).toFixed(1)]
   }))
-  console.log(JSON.stringify({ platform: process.platform, electron: require('electron/package.json').version, referenced, medians, runs }, null, 2))
+  console.log(JSON.stringify({ platform: process.platform, electron: require('electron/package.json').version, intent, referenced, medians, runs }, null, 2))
 }

@@ -24,6 +24,8 @@ import ProjectPanel from './components/ProjectPanel'
 import ProjectSide from './components/ProjectSide'
 import type { SettingsTab } from './components/SettingsDialog'
 import LoadingDialog from './components/LoadingDialog'
+import { onDemand } from './onDemand'
+import MotionHost from './components/MotionHost'
 import { closeTranscriptViewer, useTranscriptTarget } from './transcriptStore'
 import SchedulesDialog from './components/SchedulesDialog'
 import ShareToX from './components/ShareToX'
@@ -71,29 +73,19 @@ import { POPOUT_CHAT } from '../../shared/popoutWindows'
 
 // Voice control ("Hey Evani"): loaded only while it's on in Settings > Voice.
 const VoiceLayer = lazy(() => import('./voice/VoiceLayer'))
-// The Motion tab's hidden listener for checks and exports.
-const MotionHost = lazy(() => import('./components/MotionHost'))
-const SettingsDialog = lazy(() => import('./components/SettingsDialog'))
-const TranscriptViewer = lazy(() => import('./components/TranscriptViewer'))
-const CapacityDashboard = lazy(() => import('./components/CapacityDashboard'))
+const SettingsDialog = onDemand(() => import('./components/SettingsDialog'), p => <LoadingDialog title="Settings" close={p.onClose} />)
+const TranscriptViewer = onDemand(() => import('./components/TranscriptViewer'), () => <LoadingDialog title="transcript" close={closeTranscriptViewer} />)
+const CapacityDashboard = onDemand(() => import('./components/CapacityDashboard'), () => <LoadingDialog title="AI Usage & Capacity" close={closeCapacityDashboard} />)
 
 // Keep the subscriptions mounted, so requests arriving while a dialog's
 // code is still loading open the latest target, or stay closed if dismissed.
 function TranscriptDialog() {
   const target = useTranscriptTarget()
-  return target && (
-    <Suspense fallback={<LoadingDialog title="transcript" close={closeTranscriptViewer} />}>
-      <TranscriptViewer key={target.opened} target={target} />
-    </Suspense>
-  )
+  return target && <TranscriptViewer key={target.opened} target={target} />
 }
 
 function CapacityDialog() {
-  return useCapacityDashboardOpen() && (
-    <Suspense fallback={<LoadingDialog title="AI Usage & Capacity" close={closeCapacityDashboard} />}>
-      <CapacityDashboard />
-    </Suspense>
-  )
+  return useCapacityDashboardOpen() && <CapacityDashboard />
 }
 
 // Files changed on disk in the selected project. `version` goes up on every batch.
@@ -500,6 +492,7 @@ export default function App() {
         running={running}
         activities={activities}
         onChange={setState}
+        onSettingsIntent={SettingsDialog.preload}
         onOpenSettings={() => setShowSettings(true)}
         pause={pause}
         onRestart={() => setRestartRequest({})}
@@ -600,18 +593,16 @@ export default function App() {
       </ProjectSide>
       {showSettings && (
         <ErrorGuard area="settings" onClose={closeSettings}>
-          <Suspense fallback={<LoadingDialog title="Settings" close={closeSettings} />}>
-            <SettingsDialog
-              settings={state.settings}
-              onChange={setState}
-              projects={state.projects}
-              initialTab={settingsIntent?.tab}
-              initialSetting={settingsIntent?.setting}
-              voiceNotice={settingsIntent?.notice}
-              project={project ? { id: project.id, name: project.name, workerModels: project.workerModels, accountId: project.accountId, accountPin: project.accountPin, geminiWorkers: project.geminiWorkers } : undefined}
-              onClose={closeSettings}
-            />
-          </Suspense>
+          <SettingsDialog
+            settings={state.settings}
+            onChange={setState}
+            projects={state.projects}
+            initialTab={settingsIntent?.tab}
+            initialSetting={settingsIntent?.setting}
+            voiceNotice={settingsIntent?.notice}
+            project={project ? { id: project.id, name: project.name, workerModels: project.workerModels, accountId: project.accountId, accountPin: project.accountPin, geminiWorkers: project.geminiWorkers } : undefined}
+            onClose={closeSettings}
+          />
         </ErrorGuard>
       )}
       {state.settings.voice?.enabled && !gated && (
@@ -680,9 +671,7 @@ export default function App() {
       <ShredNotice onChange={setState} />
       <RelayPageNotice />
       <CliPathNotice />
-      <Suspense fallback={null}>
-        <MotionHost />
-      </Suspense>
+      <MotionHost />
       <UpdateReadyCard pausePhase={pause.phase} dialogOpen={!!restartRequest} noticeShown={!!update?.lastResult} onRestart={() => setRestartRequest({})} />
     </div>
     </>
