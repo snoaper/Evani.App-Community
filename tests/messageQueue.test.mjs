@@ -17,7 +17,8 @@ function fixture(t) {
   const events = []
   const open = deps => createMessageQueueStore(() => file, { log: (...args) => events.push(args), ...deps })
   const raw = () => readFileSync(file, 'utf8')
-  const saved = () => JSON.parse(raw())
+  // Open a separate reader on disk. A migrated root contains only a marker.
+  const saved = () => Object.fromEntries(Object.entries(open().load()))
   const copies = () => readdirSync(dir).filter(name => name.startsWith('message-queue.json.unreadable-')).map(name => readFileSync(join(dir, name), 'utf8'))
   return { file, events, open, raw, saved, copies, seed: value => writeFileSync(file, JSON.stringify(value)) }
 }
@@ -207,6 +208,7 @@ test('a failed reservation never sends, and a failed final save cannot replay a 
   for (const failAt of [1, 2]) {
     const f = fixture(t)
     f.seed({ p: queue() })
+    f.open().update('p', () => {}) // fault only the handoff and cleanup, after migration
     let writes = 0, sends = 0, notes = 0
     const store = f.open({ write(file, text) {
       if (++writes === failAt) throw Error('disk full')

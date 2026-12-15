@@ -1,14 +1,18 @@
-// The existing project-id -> queue file. Never replay a last-good or abandoned
-// temporary copy automatically. It may contain work that was already sent.
+// One authoritative queue per project. Never replay a backup, an abandoned
+// migration or a temporary copy. It may contain work that was already sent.
 import fs from 'node:fs'
+import path from 'node:path'
 import type { ImageAttachment, MessageQueue } from '../shared/types'
 import { keepUnreadableCopy, writeFileAtomicSync } from './atomicWriteCore'
 import { validReceipt } from './threadReceiptCore'
+import { QUIT_SAVE_MS, saveThread, type BatchWrite, type SavePart, type SaveThread, type WaitResult } from './saveThreadCore'
+import { checkedDirectory, generationName, projectKey, projectRecord, queueGeneration, queueMarker, queueRoot, readProjectRecord, type ImageIndex } from './queueFilesCore'
 
 type Queues = Record<string, MessageQueue>
 type RecordValue = Record<string, unknown>
 interface QueueStoreDeps {
   write?: (file: string, text: string) => void
+  writer?: Pick<SaveThread, 'writeBatch'>
   preserve?: (file: string) => string | null
   log?: (kind: string, data: Record<string, unknown>) => void
 }
@@ -27,8 +31,12 @@ function validQueue(q: unknown): q is MessageQueue {
   if (!q.chat.every(m => message(m) && pictures(m.images))) return false
   if (!q.threads.every(m => message(m) && id(m.agentId) && (m.mode === 'steer' || m.mode === 'queue')
     && (m.state === 'queued' || m.state === 'sent' || m.state === 'relayed' || m.state === 'delivered')
-    && (m.receipt === undefined || validReceipt(m.receipt))
+    && (m.receipt === undefined || (validReceipt(m.receipt)
+      && (m.receipt.phase === 'dispatching' ? m.state === 'queued' && m.waitingFor === 'retry'
+        : m.receipt.phase === 'sent' ? (m.state === 'sent' || m.state === 'relayed' || (m.state === 'queued' && m.waitingFor === 'retry'))
+        : m.state === 'delivered')))
     && (m.images === undefined || pictures(m.images)))) return false
+  if (new Set(q.threads.map(m => m.id)).size !== q.threads.length || new Set(q.chat.map(m => m.id)).size !== q.chat.length) return false
   if (q.skipped !== undefined && !(Array.isArray(q.skipped) && q.skipped.every(m => message(m)
     && (m.interrupted === undefined || m.interrupted === true)
     && typeof m.reason === 'string' && Number.isFinite(m.skippedAt) && pictures(m.images)))) return false
@@ -61,36 +69,88 @@ function draftOf(q: MessageQueue | undefined): MessageQueue {
   }
 }
 
+function populated(q: MessageQueue): boolean {
+  return !!(q.chat.length || q.threads.length || q.skipped?.length || q.threadNotes?.entries.length || q.directThreads?.length)
+}
+
+interface Pending {
+  job: BatchWrite
+  done: Promise<void>
+  finish(ok: boolean): void
+}
+
 export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps = {}) {
   const write = deps.write ?? writeFileAtomicSync
   const preserve = deps.preserve ?? keepUnreadableCopy
   let queues: Queues | undefined
   let blocked = false
+  let generation: string | undefined
+  let legacy: string | undefined
+  const damaged = new Set<string>()
+  const indexes = new Map<string, ImageIndex>()
+  const pending = new Map<string, Pending>()
+  let migrating: Pending | undefined
 
   const note = (kind: string, count = 0) => {
     try { deps.log?.(kind, { affectedProjects: count }) } catch { /* No message content in diagnostics. */ }
   }
 
+  function loadGeneration(name: string): Queues {
+    const all: Queues = Object.create(null)
+    const dir = path.join(queueRoot(file()), name)
+    checkedDirectory(dir)
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!/^[a-f0-9]{32}\.json$/.test(entry.name)) continue
+      const key = entry.name.slice(0, -5)
+      const location = path.join(dir, entry.name)
+      try {
+        if (!entry.isFile()) throw Error('Invalid project record.')
+        const record = readProjectRecord(dir, key, JSON.parse(fs.readFileSync(location, 'utf8')))
+        if (!validQueue(record.queue)) throw Error('Invalid message queue.')
+        const q = persistent(record.queue)
+        if (populated(q)) all[record.projectId] = q
+        if (record.images.size) indexes.set(record.projectId, record.images)
+      } catch {
+        // Keep the entire project intact. Do not silently drop a missing
+        // image, load an older entry, or prevent edits to healthy siblings.
+        damaged.add(key)
+      }
+    }
+    if (damaged.size) note('queue-project-unavailable', damaged.size)
+    generation = name
+    return all
+  }
+
   function load(): Queues {
     if (queues) return queues
     const all: Queues = Object.create(null)
+    const marker = file()
+    const root = queueRoot(marker)
     let text: string
     try {
-      text = fs.readFileSync(file(), 'utf8')
-    } catch (error) {
-      // An inaccessible file may be intact. Never replace it with an empty store.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        blocked = true
-        note('queue-unreadable')
-      }
+      checkedDirectory(root, true)
+      const stat = fs.lstatSync(marker, { throwIfNoEntry: false })
+      if (!stat && !fs.existsSync(root)) return (queues = all)
+      if (!stat?.isFile()) throw Error('Missing or inaccessible queue marker.')
+      text = fs.readFileSync(marker, 'utf8')
+    } catch {
+      blocked = true
+      note('queue-unreadable')
       return (queues = all)
     }
     let raw: unknown
     try { raw = JSON.parse(text) } catch { /* preserve below */ }
     if (record(raw) && (typeof raw.version === 'number' || typeof raw.schema === 'number')) {
-      // A newer envelope has different semantics. Leave it for its own version.
+      const current = queueGeneration(raw)
+      if (current) {
+        try { return (queues = loadGeneration(current)) } catch { note('queue-unreadable') }
+      } else note('queue-unknown-version')
       blocked = true
-      note('queue-unknown-version')
+      return (queues = all)
+    }
+    if (!record(raw) && fs.existsSync(root)) {
+      blocked = true
+      note('queue-marker-damaged')
       return (queues = all)
     }
     let invalid = 0
@@ -101,38 +161,144 @@ export function createMessageQueueStore(file: () => string, deps: QueueStoreDeps
       }
     }
     if (!record(raw) || invalid) {
-      // Keep the entire original before using any healthy siblings. Never
-      // guess which entries in a damaged project are safe to dispatch.
-      if (text.length && !preserve(file())) {
+      if (text.length && !preserve(marker)) {
         blocked = true
         note('queue-preserve-failed', invalid)
         return (queues = Object.create(null))
       }
       note('queue-damaged', invalid)
     }
+    legacy = text
     return (queues = all)
   }
 
-  function update(projectId: string, change: (q: MessageQueue) => void): MessageQueue {
+  function prepare(projectId: string, change: (q: MessageQueue) => void) {
     const all = load()
-    if (blocked) throw Error('The saved message queue is unavailable. Check the profile and restart Evani before queuing more work.')
     if (!id(projectId)) throw Error('A project ID is required.')
-    const draft = draftOf(all[projectId])
-    change(draft)
-    const entry = persistent(draft)
-    const next = Object.assign(Object.create(null), all) as Queues
-    if (entry.chat.length || entry.threads.length || entry.skipped?.length || entry.threadNotes?.entries.length || entry.directThreads?.length) {
-      next[projectId] = entry
-    } else delete next[projectId]
+    if (blocked || damaged.has(projectKey(projectId))) throw Error('The saved message queue is unavailable. Check the profile and restart Evani before queuing more work.')
+    const entry = draftOf(all[projectId])
+    change(entry)
+    const draft = persistent(entry)
+    if (!validQueue(draft)) throw Error('The message queue change is invalid.')
+    const marker = file()
+    const next = generation ?? generationName()
+    const dir = path.join(queueRoot(marker), next)
+    const parts: SavePart[] = []
+    const refs = new Map<string, ImageIndex>()
+    if (!generation) {
+      // If the very first write is interrupted there is still an explicit
+      // empty legacy store. A later *missing* marker is an error, never a
+      // reason to dispatch an abandoned generation.
+      if (legacy === undefined) parts.push({ file: marker, text: '{}' })
+      if (legacy && legacy !== '{}') parts.push({ file: path.join(dir, 'legacy.json'), text: legacy })
+      for (const [other, q] of Object.entries(all)) if (other !== projectId) {
+        const sibling = projectRecord(dir, other, q)
+        parts.push(...sibling.parts)
+        refs.set(other, sibling.images)
+      }
+    }
+    const updated = projectRecord(dir, projectId, draft, indexes.get(projectId))
+    parts.push(...updated.parts)
+    refs.set(projectId, updated.images)
+    if (!generation) parts.push({ file: marker, json: queueMarker(next) })
+    function publish() {
+      generation = next
+      legacy = undefined
+      for (const [key, index] of refs) {
+        if (index.size) indexes.set(key, index)
+        else indexes.delete(key)
+      }
+      // Other projects can finish while this one is on the writer thread.
+      const current: Queues = Object.assign(Object.create(null), queues)
+      if (populated(draft)) current[projectId] = draft
+      else delete current[projectId]
+      queues = current
+    }
+    return { parts, retire: updated.retire, publish, draft }
+  }
+
+  const active = (projectId: string) => migrating ?? pending.get(projectId)
+  const saving = (projectId: string) => active(projectId)?.done
+
+  async function updateAsync(projectId: string, change: (q: MessageQueue) => void): Promise<MessageQueue> {
+    // At most one outstanding copy per project. A later edit is always
+    // based on the previous *committed* snapshot. Unrelated projects don't
+    // have to wait to prepare their saves once migration has committed.
+    while (active(projectId)) await active(projectId)!.done
+    const tx = prepare(projectId, change)
+    const job = (deps.writer ?? saveThread()).writeBatch(tx.parts, tx.retire)
+    function finish(ok: boolean) {
+      if (pending.get(projectId) !== task) return
+      pending.delete(projectId)
+      if (migrating === task) migrating = undefined
+      if (ok) tx.publish()
+      else note('queue-save-failed', 1)
+    }
+    const done = job.done.then(result => {
+      finish(result.ok)
+      if (!result.ok) throw Error('Could not save your message queue. Check available disk space and profile access.')
+    })
+    const task = { job, done, finish }
+    pending.set(projectId, task)
+    if (!generation) migrating = task
+    await done
+    return tx.draft
+  }
+
+  function settle(task: Pending, ms: number): WaitResult {
+    const result = task.job.wait(ms)
+    if (result !== 'timeout') task.finish(result === 'written')
+    return result
+  }
+
+  // Compatibility for callbacks that have to return input synchronously
+  // (notably a running worker's tool hook). Never overtake an earlier save.
+  function update(projectId: string, change: (q: MessageQueue) => void): MessageQueue {
+    const prior = active(projectId)
+    if (prior && settle(prior, 50) !== 'written') throw Error('The previous queue save is still pending or failed. Try again.')
+    const tx = prepare(projectId, change)
     try {
-      write(file(), JSON.stringify(next))
+      for (const part of tx.parts) write(part.file, 'text' in part ? part.text : JSON.stringify(part.json))
     } catch (error) {
       note('queue-save-failed', 1)
       throw error
     }
-    queues = next
-    return entry
+    tx.publish()
+    for (const old of tx.retire) {
+      try { fs.unlinkSync(old) } catch { /* unused data cannot be dispatched */ }
+    }
+    return tx.draft
   }
 
-  return { load, update }
+  function flush(limitMs = QUIT_SAVE_MS): WaitResult {
+    const end = Date.now() + limitMs
+    let result: WaitResult = 'written'
+    for (const task of pending.values()) {
+      const status = settle(task, Math.max(0, end - Date.now()))
+      if (status === 'timeout') return 'timeout'
+      if (status === 'failed') result = 'failed'
+    }
+    return result
+  }
+
+  // Offline downgrade only. A partial export would silently abandon a
+  // project. Never offer an archived migration input as a current queue.
+  function exportLegacy(): Queues {
+    const all = load()
+    if (blocked || damaged.size || pending.size) throw Error('A complete queue export is unavailable. Check the profile and close Evani first.')
+    return Object.fromEntries(Object.entries(all).map(([project, q]) => {
+      const copy = draftOf(q)
+      for (const m of copy.threads) {
+        if (m.receipt && (m.receipt.phase === 'dispatching' || (m.receipt.phase === 'sent' && m.direct))) {
+          m.state = 'queued'
+          m.waitingFor = 'retry'
+          m.deliveryError = 'Delivery is unconfirmed. Check the conversation before retrying.'
+        }
+        delete m.receipt
+      }
+      return [project, copy]
+    }))
+  }
+
+  return { load, update, updateAsync, saving, flush, exportLegacy }
 }
