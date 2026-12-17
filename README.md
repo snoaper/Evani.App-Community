@@ -49,8 +49,14 @@ Only sign in on builds you trust. A modified desktop application can access the 
 | `rust-shell` | Native Windows shell and helper sources |
 | `tests` | Standalone client tests |
 
-This first community build uses the Electron development runtime. It includes native shell source for contributors. Official installer packaging, signing and automatic release distribution stay separate. Proprietary Evani.Link, separately distributed tabs, mobile packages, model weights, media packs and hosted server infrastructure are excluded. Controls that depend on those components may be unavailable. Some source comments refer to the original development tree.
+This first community build uses the Electron development runtime. It includes native shell source for contributors. Official installer packaging, signing and automatic release distribution stay separate. [Evani.Link](https://github.com/snoaper/Evani.Link), separately distributed tabs, mobile packages, model weights, media packs and hosted server infrastructure are excluded. Controls that depend on those components may be unavailable. Some source comments refer to the original development tree.
 
 ## Licensing
 
 The community client is released under the [MIT License](LICENSE), including commercial use. Existing third-party licenses and notices remain in effect. See [third-party notices](THIRD_PARTY_NOTICES.md), [name policy](TRADEMARKS.md) and [hosted services](TERMS.md).
+
+## Project governance
+
+[Chris Pearson (@snoaper)](https://github.com/snoaper) is the sole maintainer of this official repository. He sets the project's direction, decides which contributions to merge, appoints maintainers and publishes official releases.
+
+Community contributions are welcome. [Component maintainers](docs/maintainers.md) can triage issues, review changes and test fixes. The role grants no write or release access. You can fork this project, maintain your own version and share it under the [MIT License](LICENSE). Independent forks are unofficial unless Chris explicitly endorses them.
