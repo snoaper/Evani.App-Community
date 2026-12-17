@@ -8,7 +8,7 @@ import type { ChatItem } from '../shared/types'
 import type { CodexModel, CodexUsage } from '../shared/providers'
 import { allowedModelEffort } from '../shared/modelToggles'
 import { codexCapacity, codexCapacityFailure, mergeCodexUsage } from '../shared/codexUsage'
-import { ChatInbox, type ChatRuntime } from './chatRuntime'
+import { ChatInbox, RuntimeRequests, type ChatRuntime, type ChatTurnOutcome } from './chatRuntime'
 import { CODEX_STARTUP_TIMEOUT_MS, MODEL_LIST_MAX_PAGES, parseCodexAccount, parseCodexModelPages, parseCodexRateLimits } from './codexAppServerCore'
 import { chatHookTrustEdits } from './codexOrchestratorCore'
 import { DELEGATION_REQUIRED } from './orchestratorExecutionCore'
@@ -85,7 +85,7 @@ export type CodexChatEvent =
   | { kind: 'item'; item: ChatItem; history?: boolean }
   | { kind: 'busy'; busy: boolean }
   | { kind: 'seen'; id: string }
-  | { kind: 'done'; outcome: 'ok' | 'error' | 'stopped'; inputIds?: string[]; compacting?: true }
+  | { kind: 'done'; outcome: ChatTurnOutcome; inputIds?: string[]; compacting?: true }
   | { kind: 'usage'; usage: CodexUsage }
   | { kind: 'tokens'; usage: unknown }
   | { kind: 'recovering'; reason: string }
@@ -188,7 +188,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
   private usageRevision = 0
   private pending = new Map<number, { resolve: (result: any) => void; reject: (error?: Error) => void; timer: ReturnType<typeof setTimeout>; method: string; clientId?: string }>()
   private reconciledReplies = new Map<number, string>()
-  private requests = new Map<string | number, AbortController>()
+  private requests = new RuntimeRequests()
   private next = 0
   private closed = false
   private started = false
@@ -363,17 +363,20 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
     }
   }
 
+  private clearTransportRequests(): void {
+    this.requests.clear()
+    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject() }
+    this.pending.clear()
+    this.reconciledReplies.clear()
+  }
+
   private async replaceTransport(reason: string, method: string): Promise<boolean> {
     const old = this.child
     if (!old || !this.deps.retireForRecovery || this.closed) return false
     this.child = undefined
     this.initialized = false
     this.authRecovering = false
-    for (const request of this.requests.values()) request.abort()
-    this.requests.clear()
-    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject() }
-    this.pending.clear()
-    this.reconciledReplies.clear()
+    this.clearTransportRequests()
     // A replacement process establishes fresh connections for all the configured tools.
     for (const [name, state] of this.connectorRepairs) if (state === 'pending') this.connectorRepairs.set(name, 'attempted')
     this.emit({ kind: 'recovering', reason })
@@ -712,8 +715,8 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
 
   async pause(): Promise<void> {
     this.paused = true
+    this.requests.interrupt()
     await this.interrupt()
-    for (const controller of this.requests.values()) controller.abort()
   }
 
   resume(): void {
@@ -759,6 +762,9 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
 
   private finishTurn(turn: { id: string; status: string; error?: any }, recovered = false): void {
     if (this.completedTurns.has(turn.id)) return
+    // Permission cards and questions belong to this turn. A later turn on
+    // the same transport may reuse a request ID.
+    this.requests.clear()
     const authFailure = turn.status === 'failed' && codexAuthFailure(turn.error)
     const capacityFailure = turn.status === 'failed' && !authFailure && codexCapacityFailure(String(turn.error?.message ?? ''))
     if (capacityFailure) this.noteCapacityFailure()
@@ -1003,9 +1009,10 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
 
   private async serverRequest(id: string | number, method: string, p: any): Promise<void> {
     const context = { id, method }
-    const controller = new AbortController()
+    const request = this.requests.begin(id)
+    if (!request) return this.protocolHold('duplicate-request-id', context)
     const child = this.child
-    this.requests.set(id, controller)
+    const current = () => this.child === child && !this.closed && request.current()
     try {
       let result: unknown
       if (this.deps.protectedProfile && (method === 'item/commandExecution/requestApproval' || method === 'item/fileChange/requestApproval')) {
@@ -1019,15 +1026,16 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         const item = this.items.get(p.itemId)
         const command = p.command ?? item?.command
         if (typeof command !== 'string') return this.protocolHold('missing-approval-command', context, item)
-        const allowed = await this.deps.approve('Bash', { command, cwd: p.cwd ?? this.deps.cwd }, p.itemId, controller.signal)
+        const allowed = await this.deps.approve('Bash', { command, cwd: p.cwd ?? this.deps.cwd }, p.itemId, request.signal)
         result = { decision: allowed ? 'accept' : 'decline' }
       } else if (method === 'item/fileChange/requestApproval') {
         const item = this.items.get(p.itemId)
         if (item?.type !== 'fileChange' || !Array.isArray(item.changes) || !item.changes.length) return this.protocolHold('missing-approval-changes', context, item)
         let allowed = true
         for (const change of item.changes) {
+          if (!current() || request.signal.aborted) { allowed = false; break }
           if (typeof change.path !== 'string') return this.protocolHold('invalid-approval-path', context, item)
-          if (!await this.deps.approve('Write', { file_path: change.path, content: change.diff ?? '', change: change.kind }, `${p.itemId}-${change.path}`, controller.signal)) { allowed = false; break }
+          if (!await this.deps.approve('Write', { file_path: change.path, content: change.diff ?? '', change: change.kind }, `${p.itemId}-${change.path}`, request.signal)) { allowed = false; break }
         }
         result = { decision: allowed ? 'accept' : 'decline' }
       } else if (method === 'item/permissions/requestApproval') {
@@ -1035,7 +1043,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         result = { permissions: {}, scope: 'turn' }
       } else if (method === 'item/tool/requestUserInput') {
         if (!Array.isArray(p.questions)) return this.protocolHold('invalid-user-questions', context)
-        result = { answers: await this.deps.ask(p.questions, controller.signal) }
+        result = { answers: await this.deps.ask(p.questions, request.signal) }
       } else if (method === 'mcpServer/elicitation/request') {
         // URL/form elicitation is not an Evani.App approval. Refuse instead of
         // accepting a remote form or letting it replace the existing cards.
@@ -1044,14 +1052,15 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
         this.write({ id, error: { code: -32601, message: 'Unsupported request; chat held.' } })
         return this.protocolHold('unsupported-request', context)
       }
-      if (this.child !== child || this.closed) return
-      if (!controller.signal.aborted) this.write({ id, result })
+      if (!current()) return
+      if (!request.signal.aborted) this.write({ id, result })
       else this.write({ id, error: { code: -32000, message: 'Turn interrupted.' } })
     } catch {
-      if (this.child !== child || this.closed) return
+      if (!current()) return
+      if (request.signal.aborted) return this.write({ id, error: { code: -32000, message: 'Turn interrupted.' } })
       this.write({ id, error: { code: -32000, message: 'Evani.App could not approve this step.' } })
       this.hold('OpenAI chat is held because its approval check did not finish safely.')
-    } finally { if (this.requests.get(id) === controller) this.requests.delete(id) }
+    } finally { request.finish() }
   }
 
   private now(): number { return this.deps.now?.() ?? Date.now() }
@@ -1093,11 +1102,7 @@ export class CodexChatRuntime implements ChatRuntime<CodexChatInput, CodexChatEv
     if (this.closed) return
     this.closed = true
     clearTimeout(this.compactStart)
-    for (const request of this.requests.values()) request.abort()
-    this.requests.clear()
-    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject() }
-    this.pending.clear()
-    this.reconciledReplies.clear()
+    this.clearTransportRequests()
     this.items.clear()
     this.text.clear()
     this.events.close()

@@ -51,7 +51,7 @@ import {
   jobsState,
   type SortContext
 } from './diskScanCore'
-import { COPY_IDLE_MS, COPY_IGNORED_WHY, COPY_UNWATCHED_WHY, COPY_WHY } from './diskCopiesCore'
+import { COPY_IDLE_MS, COPY_IGNORED_WHY, COPY_UNWATCHED_WHY, COPY_WHY } from './copyKeepCore'
 import { CLONE_UNSURE_WHY, LINKED_INSIDE_WHY } from './cloneKeepCore'
 
 export interface FirmContext {

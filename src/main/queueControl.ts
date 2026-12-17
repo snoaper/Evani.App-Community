@@ -11,17 +11,18 @@ import type { WebContents } from 'electron'
 import type { MessageQueue } from '../shared/types'
 import * as chat from './chat'
 import { getActivity, onHookEvent, restoreForOwnerMessage } from './activity'
-import { findProject, getMessageQueues, updateMessageQueue } from './store'
+import { afterStateSaved, findProject, getMessageQueues, messageQueueSaving, updateMessageQueue, updateMessageQueueAsync } from './store'
 import { workerFileByIdSoon } from './transcript'
 import { createLookupCache } from './lookupCacheCore'
 import { transcriptLookupKey } from './workerTranscriptCore'
 import { createQueue } from './queue'
+import { queueForWindow } from './queueViewCore'
+import { beforeLaunch } from './threadReceiptCore'
 import { checkQueuedMessage, postSkipped, queueTest } from './queueCheck'
 import { requestTitle, sweepTitles } from './queueTitle'
 import { savePictures } from './messagePictures'
 import { startNowMessage, toolGate } from './toolGate'
 import { startNowShown } from '../shared/heldLabels'
-import { deliverDirectThread, startFresh } from './threadDirect'
 import { setDirectThreadBridge } from './threadDirectCore'
 import { ownSessionWorkers } from './ownSessionWorkers'
 import { resumeOn } from './jobResumeMode'
@@ -52,13 +53,9 @@ function tellQueue(projectId: string, text: string, event: 'queued' | 'removed')
 }
 
 // Others that want to go on when the orchestrator is ready for more (Next steps' send line).
-// stepSendQueue registers at module time and sits in an import cycle with this
-// file, so the storage is hoisted (var) and created on first use, like chat.ts's.
-// eslint-disable-next-line no-var
-var readyListeners: ((projectId: string) => void)[]
-readyListeners ??= []
+const readyListeners: ((projectId: string) => void)[] = []
 export function onQueueReady(listener: (projectId: string) => void): void {
-  (readyListeners ??= []).push(listener)
+  readyListeners.push(listener)
 }
 function tellReady(projectId: string): void {
   for (const listener of readyListeners) {
@@ -71,15 +68,12 @@ function tellReady(projectId: string): void {
 }
 
 // Others that follow a thread message after it was sent (a recalled answer's record: askUserControl.ts, OWN-14).
-// Hoisted and created on first use, like readyListeners above.
-// eslint-disable-next-line no-var
-var updateListeners: ((projectId: string, queue: MessageQueue) => void)[]
-updateListeners ??= []
+const updateListeners: ((projectId: string, queue: MessageQueue) => void)[] = []
 export function onQueueUpdate(listener: (projectId: string, queue: MessageQueue) => void): void {
-  (updateListeners ??= []).push(listener)
+  updateListeners.push(listener)
 }
 function tellUpdate(projectId: string, q: MessageQueue): void {
-  for (const listener of updateListeners ?? []) {
+  for (const listener of updateListeners) {
     try {
       listener(projectId, q)
     } catch {
@@ -126,6 +120,9 @@ export function threadWorking(projectId: string, agentId: string): boolean {
 export const queue = createQueue({
   queues: getMessageQueues,
   update: (projectId, change) => void updateMessageQueue(projectId, change),
+  updateAsync: updateMessageQueueAsync,
+  saving: messageQueueSaving,
+  afterStateSaved,
   // Stage 5 S4 (jobs.resume on): a message held by a passing problem is a wait that sends itself (WORKERS-107).
   waitsForPassing: () => resumeOn(),
   // A test copy's fake orchestrator stands in for the real one (queueCheck.ts queueTest).
@@ -135,14 +132,26 @@ export const queue = createQueue({
   send: (projectId, text, images, options) =>
     queueTest ? queueTest.send(projectId, text, images) : chat.sendMessage(findProject(projectId), text, images, options),
   savePictures,
-  direct: (projectId, agentId, messages, current) => queueTest ? Promise.resolve(null) : deliverDirectThread(projectId, agentId, messages, current),
+  direct: (projectId, agentId, messages, current, attempt) => queueTest ? Promise.resolve(null)
+    : beforeLaunch(attempt, async guard => {
+      const { deliverDirectThread } = await import('./threadDirect')
+      if (!current()) throw Error('The messages changed while delivery was preparing.')
+      return deliverDirectThread(projectId, agentId, messages, current, guard)
+    }),
   // The owner's words to a helper that can't be reached: a fresh helper of the same type (docs/owner-last-word.md).
-  fresh: (projectId, agentId, messages, why) => queueTest ? Promise.resolve(null) : startFresh(projectId, agentId, messages, why),
+  fresh: (projectId, agentId, messages, why, attempt) => queueTest ? Promise.resolve(null)
+    : beforeLaunch(attempt, async guard => {
+      const { startFresh } = await import('./threadDirect')
+      return startFresh(projectId, agentId, messages, why, { attempt: guard })
+    }),
   helperLive: (projectId, agentId) => ownSessionWorkers(projectId).includes(agentId),
   restoreForOwner: (projectId, agentId) => void restoreForOwnerMessage(projectId, agentId),
   run: (projectId, agentId) => {
     const run = getActivity(projectId).runs.find((r) => r.id === agentId)
-    return run ? { title: run.task, paused: run.paused, working: threadWorking(projectId, agentId) } : null
+    return run ? {
+      title: run.task, paused: run.paused, working: threadWorking(projectId, agentId),
+      stoppedAt: run.end?.kind === 'stopped' && !run.end.restored ? run.end.at : undefined
+    } : null
   },
   // At once when the file is known (one stat, as before); otherwise later (queue.ts awaits it before sending), the look
   // running off the blocking path and its answer kept for the delivery checks that follow.
@@ -196,7 +205,7 @@ export const queue = createQueue({
     }
   },
   emit: (projectId: string, q: MessageQueue) => {
-    if (ui && !ui.isDestroyed()) ui.send('queue:update', projectId, q)
+    if (ui && !ui.isDestroyed()) ui.send('queue:update', projectId, queueForWindow(q))
     tellUpdate(projectId, q)
   },
   now: Date.now,
@@ -205,7 +214,7 @@ export const queue = createQueue({
   onRemoved: (projectId, item) => tellQueue(projectId, item.text, 'removed'),
   onReady: (projectId) => tellReady(projectId),
   // A short plain title for a waiting message with no known shape: the small model makes it once (queueTitle.ts).
-  needsTitle: (projectId, item) => requestTitle(projectId, item, (title) => void queue.setTitle(projectId, item.id, item.text, title)),
+  needsTitle: (projectId, item) => requestTitle(projectId, item, (title) => void queue.setTitle(projectId, item.id, item.text, title).catch(() => {})),
   // Still needed? Checked once before it goes; held back with a note in the chat if not.
   check: checkQueuedMessage,
   onSkipped: postSkipped,
@@ -229,7 +238,7 @@ if (!queueTest) for (const projectId of Object.keys(getMessageQueues())) void qu
 toolGate.onHeldChange((projectId) => queue.refresh(projectId))
 
 // Messages already waiting (before a restart) get their titles too, and again when a chat is opened (a try that failed earlier).
-const sweep = () => sweepTitles((projectId, item, title) => void queue.setTitle(projectId, item.id, item.text, title))
+const sweep = () => sweepTitles((projectId, item, title) => void queue.setTitle(projectId, item.id, item.text, title).catch(() => {}))
 sweep()
 chat.onChatOpened(() => sweep())
 

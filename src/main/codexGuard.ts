@@ -28,6 +28,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { app } from 'electron'
+import { smokeTest } from './health'
 import { limitTimer } from './limitTimerCore'
 import type { Project } from '../shared/types'
 import {
@@ -53,6 +54,7 @@ import { pollLoopDenial } from '../shared/workHabits'
 import { toolGate } from './toolGate'
 import {
   codexDenyPaths,
+  codexExecutionRequirements,
   codexMxcArgs,
   codexMxcProfile,
   mxcWorthTrying,
@@ -297,17 +299,19 @@ export async function setUpCodexGuard(
   o: { mode?: 'work' | 'read' | 'text'; investigation?: boolean; pictures?: boolean; chat?: { pre: GuardHook[]; post: GuardHook[] }; workIn?: () => string | null; keys?: boolean; runtime?: boolean; smoke?: boolean; external?: { servers: string[]; ask: NonNullable<import('./codexGuardCore').CodexGuardRun['mcpPermission']> } } = {}
 ): Promise<{ guard: CodexGuardSetup } | { error: string }> {
   const mode = o.mode ?? 'work'
-  const builds = mode === 'work' && !o.smoke ? projectBuildEnv(p, add) : {}
   // Stage 6 T11b (`smoke`): the post-update conformance smoke's OpenAI helper (conformanceSmoke.ts), only in the hidden test
   // copy against a stand-in model on this PC. Its steps are Evani.App's own tools, never a command or an edit, so it runs
   // with Codex's own read-only sandbox instead of MXC (whose check would cost the update's time limit), and a step the safety
   // list has nothing to check (an Evani.App tool) isn't refused while the hidden copy has no safety list running. A command
   // or an edit is still refused: the list's "off" stands for every step it would check, and the folder lock is unchanged.
-  const smoke = o.smoke === true && !o.chat && mode === 'work'
+  const { smoke, protectedWindows } = codexExecutionRequirements({
+    platform: process.platform, mode, chat: !!o.chat, smokeTest, standIn: o.smoke === true
+  })
+  const builds = mode === 'work' && !smoke ? projectBuildEnv(p, add) : {}
   // Chats and workers both verify the project servers' PermissionRequest hook on startup.
   const external = mode === 'work' && !smoke ? o.external : undefined
   // The safety list and the protected sandbox are both required on Windows (text-only helpers run no steps).
-  if (mode !== 'text' && !smoke && process.platform === 'win32' && !ownerOn()) return { error: 'Evani.App’s safety list isn’t running, so its checks on a Codex worker’s steps couldn’t be set up.' }
+  if (protectedWindows && !ownerOn()) return { error: 'Evani.App’s safety list isn’t running, so its checks on a Codex worker’s steps couldn’t be set up.' }
   let script: string
   let srv: CodexGuardServer
   // Stage 6 T3: with the card desk on, a worker's step that needs the owner's OK waits on its card up to an hour, as
@@ -426,7 +430,7 @@ export async function setUpCodexGuard(
     : current
   // A text-only helper runs no command: Codex's read-only sandbox, no MXC check needed.
   const sandbox = mode === 'text' ? { args: null, mode: 'Codex’s read-only sandbox, every step refused (text only)' } : smoke ? { args: null, mode: 'the post-update smoke: Codex’s read-only sandbox, Evani.App’s own tools only' } : await codexSandboxFor(p, runId, codex, env, mode === 'read' ? [] : (l.allowedPaths ?? []), mode === 'read', o.investigation)
-  if ((o.chat || mode !== 'text') && process.platform === 'win32' && !sandbox.args?.length && !smoke) {
+  if (protectedWindows && !sandbox.args?.length) {
     await end()
     log(`protected sandbox for ${runId} refused: ${sandbox.mode}`)
     return { error: `OpenAI ${o.chat ? 'chat' : mode === 'read' ? 'reading helper' : 'worker'} is held because the protected Windows sandbox could not be verified. ${sandbox.mode} No work was started.` }

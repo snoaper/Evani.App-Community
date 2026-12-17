@@ -1,9 +1,10 @@
 import type { ClaudeJob, ClaudePlacement, ClaudePendingDispatch } from '../shared/claudePlacement'
 import type { AgentRun, ThreadMark } from '../shared/types'
 import { HELP_LABEL_TAG } from '../shared/threadHelp'
+import type { ChatTurnOutcome } from './chatRuntime'
 
 export type QueuedClaudeDispatch = ClaudePendingDispatch
-export type DispatchTurnOutcome = 'ok' | 'error' | 'stopped'
+export type DispatchTurnOutcome = ChatTurnOutcome
 export interface DispatchCurrent {
   owner: string; open: boolean; safe: boolean; why?: string; movable?: boolean; moveWhy?: string; model: string; stop?: number; account?: string
   // Held only because it is Evani.App's own message and a card is open (shared/chatSendGate.ts): the owner's own

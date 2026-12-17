@@ -5,7 +5,7 @@ import { listModelProviders, refreshModelProviderList } from './modelProviders'
 import { getState, updateState } from './store'
 import { getActivity } from './activity'
 import { workerByName, workerRunOf } from '../shared/workers'
-import { changedModelSettings, configuredModelUses, providerModelGroups, withCloudChoices } from '../shared/providerModelSettings'
+import { changedModelSettings, configuredModelUses, providerModelGroups, withCloudChoices, withModelUsage } from '../shared/providerModelSettings'
 import { changedModelMode, newModelsOff } from '../shared/modelDefaults'
 import { modelMode, togglesOf } from '../shared/modelToggles'
 import { codexRefreshNote } from './codexModelsRefreshCore'
@@ -35,6 +35,14 @@ export function getProviderModelGroups() {
     s.settings.accountOrchestrators = settings.accountOrchestrators
     if (settings.claudeOrchestrator) s.settings.claudeOrchestrator = settings.claudeOrchestrator
   })
+  return groups
+}
+
+// Only the Settings list needs labels for every project and running
+// worker. Resolving a chat model must not open other projects' histories.
+function groupsWithUsage() {
+  const groups = getProviderModelGroups()
+  const state = getState()
   const uses = configuredModelUses(state.settings, state.projects, groups)
   for (const p of state.projects) for (const r of getActivity(p.id).runs) {
     if (r.endedAt) continue
@@ -42,11 +50,11 @@ export function getProviderModelGroups() {
     const model = r.codexModel || r.model || (worker ? workerRunOf(worker).model : undefined)
     if (model) uses.push({ model, label: `${p.name}: ${r.task || r.worker}` })
   }
-  return providerModelGroups(getCatalog(), listAccounts(false), listProviderAccounts(), listModelProviders(), uses)
+  return withModelUsage(groups, uses)
 }
 
 export function registerProviderModelSettings(handle: (channel: string, fn: (...args: any[]) => unknown) => void): void {
-  const settingsGroups = () => withCloudChoices(getProviderModelGroups(), evaniCloudConnections()?.cachedManagement())
+  const settingsGroups = () => withCloudChoices(groupsWithUsage(), evaniCloudConnections()?.cachedManagement())
   handle('models:groups', () => {
     for (const a of listProviderAccounts()) if (a.status === 'connected' && !a.models?.length) void readCodexUsage(a.id).catch(() => {})
     return settingsGroups()

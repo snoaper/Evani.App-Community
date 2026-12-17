@@ -100,6 +100,7 @@ export function smokeEnv(extra: Record<string, string>): Record<string, string> 
 }
 
 export interface SmokeDeps {
+  signal?: AbortSignal // the check runner's overall deadline
   program?: string | null // the bundled Claude Code (safetyGate.ts finds it)
   codex?: string | null // the installed Codex (undefined: codexProgram() finds it; null: none)
   limitMs?: number // one conversation's limit
@@ -253,8 +254,9 @@ export async function smokeEngine(project: Project, engine: SmokeEngine, d: Smok
     // own gate that no update ever closes, against a stand-in model on this PC (no real session), as the helper-claude check does.
     // Its limit doesn't count time this process was held up: what the conversation said meanwhile is read first
     // (limitTimerCore.ts; loaded gates of 8 Dec 2026 recorded "Claude Code" with no version, cut off before its first line).
-    const clearLimit = limitTimer(Math.max(1_000, (d.limitMs ?? 30_000) - (Date.now() - t0)), () => abort.abort())
+    const clearLimit = limitTimer(Math.max(1_000, (d.limitMs ?? 30_000) - (Date.now() - t0)), () => abort.abort(), { signal: d.signal })
     try {
+      abort.signal.throwIfAborted()
       for await (const m of query({ prompt: SMOKE_BRIEF, options })) {
         if (m.type === 'system' && m.subtype === 'init' && 'claude_code_version' in m) runtime = `Claude Code ${String((m as { claude_code_version?: string }).claude_code_version ?? '')}`.trim()
         if (m.type === 'result') lastWords = 'result' in m ? String(m.result ?? '') : null
@@ -290,6 +292,7 @@ export const standInProvider = (url: string): string[] => [
  * (workerAccount.ts runCodexWorker), plays the scripted helper against the stand-in on this PC: no account, nothing spent.
  */
 async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRecord> {
+  const started = Date.now()
   const runId = `smoke-codex-${randomUUID().slice(0, 8)}`
   const at = new Date().toISOString()
   const exe = d.codex === undefined ? codexProgram() : d.codex
@@ -311,12 +314,25 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
   let end: (() => Promise<void>) | null = null
   let child: ChildProcess | null = null
   let timedOut = false
+  // The timer, the runtime and finally can all ask to close the same child.
+  // Share one teardown and never launch a second taskkill on a recycled PID.
+  let stopping: Promise<boolean> | undefined
+  const stopChild = (c = child) => {
+    if (c?.pid && c.exitCode === null) stopping ??= killTree(c.pid)
+    return stopping
+  }
+  let stopRuntime: (() => void) | undefined
+  const stop = () => {
+    stopRuntime?.()
+    void stopChild()
+  }
   // Time this process was held up isn't counted against the conversation (limitTimerCore.ts).
-  const clearLimit = limitTimer(limitMs, () => {
+  const clearLimit = limitTimer(Math.max(0, limitMs - (Date.now() - started)), () => {
     timedOut = true
-    if (child?.pid && child.exitCode === null) void killTree(child.pid)
-  })
+    stop()
+  }, { signal: d.signal })
   try {
+    d.signal?.throwIfAborted()
     if (!exe) throw new Error(CODEX_NOT_INSTALLED)
     await checkCodexRecovery()
     const version = await codexVersion(exe)
@@ -327,9 +343,7 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
     startOwnSessionRun(project, { agentId: runId, worker: 'haiku-low', task: 'Conformance smoke on codex', prompt: SMOKE_BRIEF }, { model: 'Codex stand-in', account: 'smoke', codexModel: CODEX_SMOKE_MODEL })
     // Startup reconciliation can run between two tool calls. Keep the same
     // live-session registration as an actual Codex worker for this whole run.
-    addOwnSessionWorker(runId, project.id, () => {
-      if (child?.pid && child.exitCode === null) void killTree(child.pid)
-    })
+    addOwnSessionWorker(runId, project.id, stop)
     // The orchestrator that answers its request: the project's Claude orchestrator, as for the other engines.
     answerer.s.orchestrator = orchestratorOptions(project, async (_tool, input) => ({ behavior: 'allow', updatedInput: input }))
     tools = await codexDeviceTools(project.id, runId)
@@ -338,6 +352,7 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
     if ('error' in set) throw new Error(set.error)
     const guard = set.guard
     end = guard.end
+    if (timedOut) throw new Error('The conformance check ended during setup.')
     const env = { ...guard.env, OTEL_SDK_DISABLED: 'true' }
     const toolArgs = tools.args
     const provider = standInProvider(standIn.url)
@@ -347,9 +362,7 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
       const helperRun = runCodexHelper({
         cliVersion: version?.join('.'),
         start: () => (child = spawn(exe, [...guard.args, ...toolArgs, ...provider, '-c', 'cli_auth_credentials_store="file"', 'app-server'], { cwd: project.path, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })),
-        stop: (c) => {
-          if (c.pid && c.exitCode === null) void killTree(c.pid)
-        },
+        stop: c => { void stopChild(c) },
         cwd: project.path,
         model: CODEX_SMOKE_MODEL,
         instructions: 'You are a Codex worker agent run by Evani.App. Your brief is your first message: follow it, and its rules, to the end of the task.',
@@ -364,10 +377,12 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
         standIn: true
       })
       // Messages for it are steered into its running turn, as for a real helper on the runtime (workerAccount.ts).
+      stopRuntime = () => helperRun.stop()
       addCodexRuntimeHelper(runId, project.id, { steer: (t) => helperRun.steer(t), canSteer: () => helperRun.canSteer() })
       try {
         r = await helperRun.done
       } finally {
+        stopRuntime = undefined
         removeCodexRuntimeHelper(runId)
       }
     } else {
@@ -390,8 +405,7 @@ async function smokeCodex(project: Project, d: SmokeDeps): Promise<ConformanceRe
     failure = timedOut ? `the conversation didn't finish in ${Math.round(limitMs / 1000)} s` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 200)
   } finally {
     clearLimit()
-    const c = child as ChildProcess | null
-    if (c?.pid && c.exitCode === null) await killTree(c.pid)
+    await stopChild()
     removeOwnSessionWorker(runId)
     await answerer.stop()
     try {
@@ -579,6 +593,7 @@ export async function runConformanceSmoke(project: Project, mode: FlagMode, d: S
   const engines = d.engines ?? smokeEngines(codex)
   let skipped = !d.engines && !codex ? `; codex skipped: ${CODEX_NOT_INSTALLED}` : ''
   for (const engine of engines) {
+    d.signal?.throwIfAborted()
     // Within the check's own deadline (the post-update list runs on one budget, this check last): an engine starts only when
     // its conversation can still finish in the time left (never cut off half way, its runtime left running), else it is
     // skipped with its reason and leaves no record.
@@ -591,6 +606,7 @@ export async function runConformanceSmoke(project: Project, mode: FlagMode, d: S
     const limit = Math.min(own, left - SMOKE_TIDY_MS)
     records.push(await smokeEngine(project, engine, { ...d, codex, ...(engine === 'codex' ? { codexLimitMs: limit } : { limitMs: limit }) }))
   }
+  d.signal?.throwIfAborted()
   const failed = records.filter((r) => !recordPassed(r))
   const inUse = enginesInUse((d.env ?? process.env).EVANI_SMOKE_ENGINES)
   const counted = mode === 'on' ? failed.filter((r) => !inUse || inUse.includes(r.engine)) : []

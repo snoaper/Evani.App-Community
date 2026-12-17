@@ -741,10 +741,17 @@ fn proofs(h: &H) -> Result<Value, String> {
             // What each frame shows now (same origin, so readable; an error page isn't).
             let shown = h.eval(f, "[...document.querySelectorAll('iframe')].map(f => { try { return f.contentWindow.location.href + ' | ' + (f.contentDocument.body ? f.contentDocument.body.innerText : '') } catch (e) { return 'unreadable' } })")?;
             let at = |i: usize| shown[i].as_str().unwrap_or("").to_string();
-            let refused_kept_out = !at(0).contains("blocked-frame") && !at(0).contains("not found");
-            let ok = asked && refused_kept_out && at(1).contains("/ok-frame.html") && !at(2).contains("win.ini") && h.served("/ok-frame.html") == 1;
-            // Whether the refused frame's request went out at all (the server saw it) is
-            // recorded, not judged: the page never got it either way.
+            // WebView2 can either leave the old document in place or show
+            // the guest filter's local 403 at the requested URL. In both
+            // cases require a real cancellation and zero network requests.
+            let url = h.url("/blocked-frame");
+            let cancelled = blocked.iter().any(|info| info["url"] == url && info["isMainFrame"] == false);
+            let local_refusal = at(0) == format!("{url} | not allowed") && NOTES.lock().unwrap().iter().any(|(t, n, v)| {
+                t == "f" && n == "blocked-request" && v["document"] == true && v["url"] == url
+            });
+            let refused_kept_out = matches!(at(0).as_str(), "about:blank | " | "unreadable") || local_refusal;
+            let ok = asked && cancelled && refused_kept_out && h.served("/blocked-frame") == 0
+                && at(1).contains("/ok-frame.html") && !at(2).contains("win.ini") && h.served("/ok-frame.html") == 1;
             Ok((ok, json!({ "asked": navs, "blocked": blocked, "framesShow": shown, "blockedFrameRequested": h.served("/blocked-frame"), "okFrameServed": h.served("/ok-frame.html") })))
         })(),
     );

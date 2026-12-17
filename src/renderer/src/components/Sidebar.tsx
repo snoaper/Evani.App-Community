@@ -54,7 +54,7 @@ import { projectPauseItem, type ProjectPauseItem } from '../../../shared/project
 import { holdingText } from '../../../shared/stopWork'
 import type { UsagePauseView } from '../../../shared/usagePause'
 import { closeTess, openTess, tessNeedsYou, useTess } from '../tessStore'
-import { TessOrb } from './TessView'
+import { TessOrb } from './TessOrb'
 import DevicesSection from './DevicesSection'
 import { useRailTooltip } from './RailTooltip'
 import { useSidebarPanes } from '../sidebarPanes'
@@ -81,6 +81,7 @@ interface Props {
   activities: Record<string, ProjectActivity>
   onChange: (state: AppState) => void
   onOpenSettings: () => void
+  onSettingsIntent?: () => void
   pause: PauseState
   onRestart: () => void
   onPauseAndQuit: () => void // "Pause all and quit" (the ⏻ button)
@@ -94,7 +95,7 @@ interface Props {
   extraWaiting?: Record<string, number>
 }
 
-export default function Sidebar({ state, running, activities, onChange, onOpenSettings, pause, onRestart, onPauseAndQuit, width, collapsed, onToggleCollapsed, readOnly, extraWaiting }: Props) {
+export default function Sidebar({ state, running, activities, onChange, onOpenSettings, onSettingsIntent, pause, onRestart, onPauseAndQuit, width, collapsed, onToggleCollapsed, readOnly, extraWaiting }: Props) {
   // Remote's phone drawer keeps its full list and its existing controls.
   const compact = !!collapsed && !readOnly && !!onToggleCollapsed
   const railTip = useRailTooltip(compact)
@@ -1274,7 +1275,7 @@ ${tessWorking ? 'Working' : tessNeeds ? 'Needs you' : 'Idle'}`}
             ✨ What’s New
             {whatsNewUnseen && <span className="wn-dot" data-test="whatsnew-dot" aria-label="New release notes" />}
           </button>
-          <button className="text-button" data-tour="sidebar-settings" onClick={onOpenSettings}>
+          <button className="text-button" data-tour="sidebar-settings" onPointerEnter={onSettingsIntent} onFocus={onSettingsIntent} onClick={onOpenSettings}>
             ⚙ Settings
           </button>
           {/* Icon only, so the row (which wraps) stays short. */}

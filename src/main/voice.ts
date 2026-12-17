@@ -44,6 +44,7 @@ import type { TessRequest } from '../shared/tessTools'
 import { isArtifactUrl } from '../shared/artifactViewer'
 import { getActivity } from './activity'
 import { headless } from './health'
+import { onServiceQuit } from './serviceShutdown'
 import { watchMayCapture } from './watchGrant'
 import { getNextSteps, getState } from './store'
 import voiceFileHashes from '../shared/voiceFileHashes.json' with { type: 'json' }
@@ -258,7 +259,7 @@ export function setHotkey(accelerator: string): { ok: boolean; error?: string } 
   }
 }
 
-app.on('will-quit', () => {
+onServiceQuit('voice shortcut', () => {
   if (hotkey) globalShortcut.unregister(hotkey)
 })
 

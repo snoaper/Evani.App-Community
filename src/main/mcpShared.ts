@@ -14,6 +14,7 @@ import { accountOf, configDirFor, defaultGlobalConfigFile, DEFAULT_ACCOUNT } fro
 import { findProject, getState } from './store'
 import { removeMcp } from './mcp'
 import { lastLoadout } from './plugins'
+import { usageFor } from './toolUsage'
 import {
   buildLibrary,
   claudeMcpReadConfig,
@@ -21,24 +22,19 @@ import {
   keepHere,
   mcpChatOptionsFor,
   mcpEntriesFor,
-  noteUsage,
   projectFileServers,
   projectMcpServers,
   readProjectInstructions,
   readSharedFile,
-  readUsage,
   remoteServerConfigOf,
   remoteServersOf,
   setOnHere,
   uninstallPlan,
-  usageKeysOf,
   type CheckedServer,
-  type ProjectRef,
-  type UsageStore
+  type ProjectRef
 } from './mcpSharedCore'
 
 const sharedFile = () => path.join(app.getPath('userData'), 'mcp-shared.json')
-const usageFile = () => path.join(app.getPath('userData'), 'tool-usage.json')
 
 function writeJson(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -64,29 +60,7 @@ const globalJsonFor = (project: Project, account = accountOf(project)): string =
 const refs = (): ProjectRef[] => getState().projects.map((p) => ({ id: p.id, name: p.name, path: p.path }))
 const libraryFor = (project: Project, account?: string) => buildLibrary(readJson(globalJsonFor(project, account)), refs(), readSharedFile(sharedFile()).here)
 
-// ---- "Used here" ----
-
-let usage: UsageStore | null = null
-let usageTimer: NodeJS.Timeout | null = null
-const allUsage = (): UsageStore => (usage ??= readUsage(usageFile()))
-
-// chat.ts calls this with every SDK message (workers' included): MCP tools and
-// plugin skills or agents it used mark them "used here". No model calls.
-export function noteToolUse(projectId: string, m: unknown): void {
-  const keys = usageKeysOf(m)
-  if (!keys.length) return
-  usage = noteUsage(allUsage(), projectId, keys, Date.now())
-  usageTimer ??= setTimeout(() => {
-    usageTimer = null
-    try {
-      writeJson(usageFile(), { version: 1, projects: usage })
-    } catch {
-      // Kept in memory; written with the next mark.
-    }
-  }, 2000)
-}
-
-export const usageFor = (projectId: string): Record<string, number> => allUsage()[projectId] ?? {}
+export { noteToolUse, usageFor } from './toolUsage'
 
 // ---- What a chat gets ----
 

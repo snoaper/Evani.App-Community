@@ -33,6 +33,7 @@ Replace the example with your own experience. Include a link to a public contrib
 - [ ] Read the change and its dependency diff before executing anything. Use a disposable environment without customer data, provider credentials or signing access.
 - [ ] Confirm the change solves the reported problem. Ask for a regression test when behavior changes.
 - [ ] Run `npm run check`. If a test fails intermittently, run the file alone and record both outcomes. Investigate the reason before approving.
+- [ ] Check the [component map](../CONTRIBUTING.md#choose-a-component) for focused checks. Inspect changed runtime boundaries with `npm run architecture`. For changes to a stored record, verify a restart and an older reader on a disposable copy.
 - [ ] Check the interface with a narrow window and keyboard. Confirm labels remain readable and that an error explains how to recover.
 - [ ] For account changes, check sign-out, a different account, an expired session and an unavailable server. For model changes, check Off, Manual and Auto.
 - [ ] Review any new network destination, data collection, permissions or dependency. Escalate changes to login, billing, release workflows and repository governance to the owner.

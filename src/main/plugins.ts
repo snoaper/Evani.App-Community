@@ -34,7 +34,7 @@ import { evaniSkillPlugins, evaniSkillsFolder } from './evaniSkillsCore'
 import { hiddenTabsFor } from '../shared/projectTabs'
 import { findProject, getState } from './store'
 import { headless } from './health'
-import { usageFor } from './mcpShared'
+import { usageFor } from './toolUsage'
 import { createPluginScanner, pluginChangeQueue } from './pluginsScanCore'
 
 const pluginsFile = () => path.join(app.getPath('userData'), 'plugins.json')

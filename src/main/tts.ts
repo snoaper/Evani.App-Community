@@ -12,6 +12,7 @@
 //             uses the computer's own voices instead.
 
 import { app, BrowserWindow, net, utilityProcess, type UtilityProcess } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -356,7 +357,7 @@ export async function warm(voice: unknown, speed: number): Promise<void> {
   await synth('Yes?', voice, speed).catch(() => {})
 }
 
-app.on('will-quit', () => stopProcess())
+onServiceQuit('speech synthesis', () => stopProcess())
 
 // ---- IPC (index.ts passes its `handle`) ----
 

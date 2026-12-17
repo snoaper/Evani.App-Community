@@ -5,7 +5,7 @@ import { isLocalArtifactMarker, localArtifactMarker, localArtifactPath, LOCAL_AR
 import { api } from '../util'
 import { openInBrowserTab } from '../browserStore'
 import ArtifactViewer from './ArtifactViewer'
-import MarkdownReader from './MarkdownReader'
+import MarkdownReader from './ReaderDialog'
 import ClearedPicture from './ClearedPicture'
 
 export const LocalArtifactScope = createContext<{ projectId?: string; projectPath?: string }>({})

@@ -49,7 +49,7 @@ export const CODEX_RUNTIME_ASK_ORCHESTRATOR_NOTE =
 export const CODEX_SHARED_TOOLS_NOTE =
   'The other evani tools are Evani.App’s own (ask_user, key_list and key_get, Next steps, the Evani library, Mail, resource_check, request_tab and more): each goes through Evani.App’s checks and cards, and a refusal says why. Never try another way round one.'
 
-export const CODEX_ENTRIES: readonly BibleEntry[] = [
+export const CODEX_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'CODEX-01', core: "Sandboxed: write only in the project; scratch in .evani/tmp; start every test or build with {tempSet}; report \"Access is denied\", EPERM and missing process lists.", topic: 'codex', title: 'A Codex helper in the Windows sandbox',
     summary: 'What the sandbox lets a command do and not do, and where its temp folder is.',
@@ -100,7 +100,7 @@ export const CODEX_ENTRIES: readonly BibleEntry[] = [
     source: ref('src/shared/bible/codex.ts#codexIdentity'), text: [codexIdentity('<worker>', '<project folder>'), codexRunsOn('<model>'), CODEX_CHECK_LINE, CODEX_TOOLS_LEAD, codexStopByName('Stop only processes you started, by PID; never by program name.'), CODEX_REPORT_LINE].join(' '),
     origin: 'design audit', enforcedBy: [ref('src/main/codexSharedTools.ts#codexBrief')]
   })
-]
+])()
 
 // ---- from src/main/deviceMcpHttpCore.ts: what the Codex tools endpoint tells a session (its MCP instructions) ----
 

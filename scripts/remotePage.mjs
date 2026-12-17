@@ -32,7 +32,7 @@ export async function buildRemotePage({ viteBuild, react, root, mode, outDir, so
   const files = new Set()
   await viteBuild({
     configFile: false,
-    envFile: false,
+    envDir: false,
     root,
     base: './',
     mode,

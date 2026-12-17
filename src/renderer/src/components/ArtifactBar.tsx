@@ -43,7 +43,7 @@ import { openInBrowserTab } from '../browserStore'
 import { api, errorText } from '../util'
 import { openHtmlInBrowserTab } from './CardLinks'
 import ArtifactViewer, { type Viewing } from './ArtifactViewer'
-import MarkdownReader, { type Reading } from './MarkdownReader'
+import MarkdownReader, { type Reading } from './ReaderDialog'
 import '../artifacts.css'
 
 const SHOWN = 6

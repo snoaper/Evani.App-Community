@@ -15,6 +15,7 @@
 
 import type { ContextInfo } from '../shared/context'
 import { NUDGE_TOKENS, leanLines } from './leanCore'
+import { DeliveryRefused, DeliveryUnconfirmed } from './threadReceiptCore'
 
 /** A woken helper (200k-window or unknown model) whose memory is at least this long gets a fresh helper instead of its own conversation. */
 export const TAB_WAKE_FRESH_TOKENS = NUDGE_TOKENS
@@ -47,8 +48,6 @@ export interface TabWakeDeps {
   deliver(agentId: string): Promise<Delivered>
   /** A fresh helper of the same kind carries the old one on with the tab's message (threadDirect.ts startFresh). */
   startFresh(agentId: string, why: string): Promise<Fresh>
-  /** Whether a failed delivery means the old conversation can't be reached (threadDirectCore deliveryFailureKind). */
-  unreachable(why: string): boolean
   /** It handed over at full memory (its run's handedOver, its memory not otherwise known): a fresh helper, never its own conversation. */
   handedOver?(agentId: string): boolean
   threshold?: number
@@ -69,6 +68,8 @@ export async function wakeTabHelper(agentId: string, deps: TabWakeDeps): Promise
     try {
       fresh = await deps.startFresh(agentId, full ? fullMemoryWhy(tokens!) : HANDED_OVER_WHY)
     } catch (e) {
+      if (e instanceof DeliveryUnconfirmed) return { ok: false, error: e.message }
+      if (!(e instanceof DeliveryRefused)) throw e
       // It handed over: its own conversation is never the way on, so the reason the fresh helper couldn't start is the answer.
       if (handed) return { ok: false, error: String((e as Error)?.message ?? e) }
       // A fresh helper couldn't start (paused, pictures, a start problem): the message goes the usual way below.
@@ -84,11 +85,11 @@ export async function wakeTabHelper(agentId: string, deps: TabWakeDeps): Promise
   try {
     r = await deps.deliver(target)
   } catch (e) {
-    // Its conversation can't be picked back up (no confirmed end, gone): a fresh helper of the same kind carries it on
-    // with its notes and this message, as Threads' "message a finished helper" does; a passing problem is reported.
-    const why = String((e as Error)?.message ?? e)
-    if (!deps.unreachable(why)) throw e
-    const fresh = await deps.startFresh(target, why)
+    if (e instanceof DeliveryUnconfirmed) return { ok: false, error: e.message }
+    // Only the adapter can confirm the conversation was missing before
+    // launch. A timeout or storage error cannot authorize a second start.
+    if (!(e instanceof DeliveryRefused) || !e.missing) throw e
+    const fresh = await deps.startFresh(target, e.message)
     if (!fresh) throw e
     // Nothing started: its old session is still closing (startFresh handed back the same helper). A wait, never "woken".
     if (!fresh.started && fresh.agentId === target) return { ok: false, busy: true, error: STILL_CLOSING }

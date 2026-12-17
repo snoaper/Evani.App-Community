@@ -45,11 +45,17 @@ import { isTypingTarget } from '../../../shared/liveDevices'
 import { goToProject } from '../askStore'
 import LiveSavePower from './LiveSavePower'
 import LiveStudio, { EditDetails, EndConfirm, ReviewModal, clockWords, type Act, type Busy, type LiveTab } from './LiveStudio'
-import { ComputerSetup, ProjectSetup } from './LiveSetup'
+import { onDemand } from '../onDemand'
 import { introCall } from './LiveIntroVideo'
 import '../evaniDev.css'
 import '../live.css'
 import '../liveStudio.css'
+
+// Setup uses several controls from this panel. Load it after the studio
+// has initialized and only when a setup page is actually opened.
+const setupPending = () => <p role="status" className="muted padded">Loading setup…</p>
+const ProjectSetup = onDemand(async () => ({ default: (await import('./LiveSetup')).ProjectSetup }), setupPending)
+const ComputerSetup = onDemand(async () => ({ default: (await import('./LiveSetup')).ComputerSetup }), setupPending)
 
 /** The stream's watch address in the top bar: click opens the computer's default browser (main's shell.openExternal, never the in-app Browser tab); Copy link copies it. */
 function LiveWatchLink({ url, onOpen }: { url: string; onOpen: () => void }) {

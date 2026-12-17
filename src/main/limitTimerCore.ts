@@ -13,17 +13,31 @@
 export const LATE_MS = 1_000
 export const SETTLE_MS = 500
 
-/** Calls onLimit `ms` from now (see above). Returns a clear(). The timer never keeps the process alive. */
-export function limitTimer(ms: number, onLimit: () => void, { lateMs = LATE_MS, settleMs = SETTLE_MS, now = Date.now } = {}): () => void {
+/** A parent cancellation takes effect immediately, even during the grace period. */
+export function limitTimer(ms: number, onLimit: () => void, {
+  lateMs = LATE_MS, settleMs = SETTLE_MS, now = Date.now, signal
+}: { lateMs?: number; settleMs?: number; now?: () => number; signal?: AbortSignal } = {}): () => void {
   const due = now() + ms
-  let t: ReturnType<typeof setTimeout>
+  let t: ReturnType<typeof setTimeout> | undefined
+  const clear = () => {
+    clearTimeout(t)
+    signal?.removeEventListener('abort', expire)
+  }
+  const expire = () => {
+    clear()
+    onLimit()
+  }
   const arm = (wait: number, fn: () => void) => {
     t = setTimeout(fn, wait)
     t.unref?.()
   }
-  arm(ms, () => {
-    if (now() - due > lateMs) arm(settleMs, onLimit)
-    else onLimit()
-  })
-  return () => clearTimeout(t)
+  if (signal?.aborted) expire()
+  else {
+    signal?.addEventListener('abort', expire, { once: true })
+    arm(ms, () => {
+      if (now() - due > lateMs) arm(settleMs, expire)
+      else expire()
+    })
+  }
+  return clear
 }

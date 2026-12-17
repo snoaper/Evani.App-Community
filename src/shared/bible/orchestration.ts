@@ -503,7 +503,7 @@ export function rightSizeSuggestion(models: WorkerModel[]): string {
 export const DELEGATION_REQUIRED =
   'Delegate this step to a worker. The orchestrator only answers from available context and coordinates workers; workers own execution and task progress, even for a quick command or one-line edit. (ORCH-01)'
 
-export const ORCHESTRATION_ENTRIES: readonly BibleEntry[] = [
+export const ORCHESTRATION_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   entry({
     id: 'ORCH-40', topic: 'orchestration', title: 'Direct project work',
     core: 'Handle routine project work and follow-ups yourself. Delegate for isolation, specialist tools, required reviews or genuinely independent work.',
@@ -777,4 +777,4 @@ export const ORCHESTRATION_ENTRIES: readonly BibleEntry[] = [
     source: ref('src/shared/bible/orchestration.ts#ORCH_ENGINE_LINES'), text: Object.values(ORCH_ENGINE_LINES).join(' '), rulebookId: 'orch-start-tool', origin: 'design audit',
     enforcedBy: [ref('src/shared/rulebook.ts#ORCHESTRATOR_RULES')]
   })
-]
+])()

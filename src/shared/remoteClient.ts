@@ -1,7 +1,6 @@
-// The phone's side of Evani Remote (docs/remote.md): pairing from the QR code,
-// the sealed session with the desktop (src/main/remoteHubCore.ts), calls and
-// live events. No React and no DOM here (the socket and storage are passed in),
-// so tests/remote.test.mjs runs it against the real hub in Node.
+// Evani Remote's client for both the phone page and the desktop smoke probe.
+// The host supplies storage and a socket. Pairing, the sealed session with
+// src/main/remoteHubCore.ts, calls and live events stay independent of the UI.
 //
 // What the phone keeps (localStorage on the page): its own long-term key pair
 // and the desktop's public key. Nothing else: every view is fetched live, and
@@ -25,7 +24,7 @@ import {
   type PairOffer,
   type RemoteScope,
   type Session
-} from '../../../shared/remoteProtocol'
+} from './remoteProtocol'
 
 // ---- What it needs from the page ----
 
@@ -153,6 +152,7 @@ export function createRemoteClient(deps: ClientDeps) {
   let ephemeral: KeyPair | null = null
   let session: Session | null = null
   let stopped = false
+  let generation = 0 // stop, forget and terminal refusal invalidate calls still waiting for a slot
   let retries = 0
   let cancelRetry: (() => void) | null = null
   let cancelPing: (() => void) | null = null
@@ -177,12 +177,17 @@ export function createRemoteClient(deps: ClientDeps) {
     if (next) next() // the place passes straight on
     else outstanding--
   }
-  const readyWaiters = new Set<() => void>()
+  const readyWaiters = new Set<(why?: string) => void>()
   const statusListeners = new Set<(s: ClientStatus) => void>()
   const eventListeners = new Map<string, Set<(...args: unknown[]) => void>>()
 
   function setStatus(s: ClientStatus): void {
     status = s
+    if (s.kind === 'refused' || s.kind === 'unpaired') {
+      generation++
+      const why = s.kind === 'refused' ? s.why : 'Not connected to Evani.App.'
+      for (const done of readyWaiters) done(why)
+    }
     // The time limit for reaching the PC runs while it is trying (connecting, or offline and retrying).
     if (s.kind === 'connecting' || (s.kind === 'offline' && !s.pcOff)) {
       if (!cancelReach && !stopped) cancelReach = timer(onReachTimeout, REACH_MS)
@@ -262,6 +267,7 @@ export function createRemoteClient(deps: ClientDeps) {
     offer = null
     cancelRetry?.()
     cancelRetry = null
+    clearSessionTimers()
     setStatus({ kind: 'refused', why: WHY[code] ?? WHY.refused })
     const s = socket
     socket = null
@@ -287,16 +293,20 @@ export function createRemoteClient(deps: ClientDeps) {
     onClosed(s)
   }
 
-  function onClosed(s: SocketLike | null): void {
-    if (s && socket && s !== socket) return // an old socket
-    socket = null
-    session = null
+  function clearSessionTimers(): void {
     cancelPing?.()
     cancelPing = null
     cancelPong?.()
     cancelPong = null
     cancelHello?.()
     cancelHello = null
+  }
+
+  function onClosed(s: SocketLike | null): void {
+    if (s && socket && s !== socket) return // an old socket
+    socket = null
+    session = null
+    clearSessionTimers()
     const was = stage
     stage = null
     failCalls(WHY.lost)
@@ -482,24 +492,26 @@ export function createRemoteClient(deps: ClientDeps) {
   }
 
   function whenReady(): Promise<void> {
-    if (status.kind === 'ready') return Promise.resolve()
     if (status.kind === 'refused' || status.kind === 'unpaired' || stopped) return Promise.reject(new Error(status.kind === 'refused' ? status.why : 'Not connected to Evani.App.'))
+    if (status.kind === 'ready') return Promise.resolve()
     return new Promise((resolve, reject) => {
-      const done = () => {
+      const done = (why?: string) => {
         readyWaiters.delete(done)
         cancel()
-        resolve()
+        if (why) reject(new Error(why))
+        else resolve()
       }
-      const cancel = timer(() => {
-        readyWaiters.delete(done)
-        reject(new Error('Not connected to Evani.App.'))
-      }, READY_WAIT_MS)
+      const cancel = timer(() => done('Not connected to Evani.App.'), READY_WAIT_MS)
       readyWaiters.add(done)
     })
   }
 
   function stop(): void {
     stopped = true
+    generation++
+    for (const done of readyWaiters) done('Not connected to Evani.App.')
+    cancelReach?.()
+    cancelReach = null
     cancelRetry?.()
     cancelRetry = null
     const s = socket
@@ -563,10 +575,13 @@ export function createRemoteClient(deps: ClientDeps) {
   }
 
   async function callNow(method: string, args: unknown[]): Promise<unknown> {
+    const started = generation
     await whenReady()
     await takePlace()
     try {
+      if (started !== generation) throw new Error('Not connected to Evani.App.')
       await whenReady() // the connection may have dropped while it waited
+      if (started !== generation) throw new Error('Not connected to Evani.App.')
       const id = nextId++
       return await new Promise((resolve, reject) => {
         const cancel = timer(() => {

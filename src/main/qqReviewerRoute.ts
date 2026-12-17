@@ -1,6 +1,6 @@
 import { createQQReviewerRouter } from './qqReviewerRouteCore'
 import { getCatalog } from './modelCatalog'
-import { accountCandidates } from './tess'
+import { accountCandidates } from './accountCandidates'
 import { autoPickable } from '../shared/accountPolicy'
 import { lastUsage, freshUsage, usageFailureKind } from './usage'
 import { accountSignIn } from './accounts'

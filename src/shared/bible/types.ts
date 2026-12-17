@@ -82,6 +82,9 @@ export interface BibleEntry {
   conflicts?: readonly string[]
 }
 
+// Topic arrays are built inside pure initializers. Keep them data-only so
+// a renderer importing one label can omit the unused reference catalogue.
+// The full index and engines that use a topic still receive its entire array.
 /** Shorthand used by the topic files. */
 export function entry(e: Omit<BibleEntry, 'needs' | 'enforcedBy'> & { needs?: readonly string[]; enforcedBy?: readonly BibleRef[] }): BibleEntry {
   return { ...e, needs: e.needs ?? [], enforcedBy: e.enforcedBy ?? [] }

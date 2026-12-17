@@ -6,7 +6,7 @@ import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { BUILTIN_TABS_DIR, COMMONS_TAB_ID } from '../shared/commons'
+import { COMMONS_TAB_ID } from '../shared/commons'
 import { MY_ITEMS_HOME } from '../shared/commonsMine'
 import { onAttentionAnswer, raiseAttention, settleAttention } from './askUserControl'
 import { writeFileAtomicSync } from './atomicWriteCore'
@@ -39,11 +39,7 @@ import { librarySynced } from './evaniLibrary'
 import { hiddenTabsFor, isTabShown } from '../shared/projectTabs'
 import { devWorkDir } from '../../scripts/devWork.mjs'
 
-// Where the built-in tabs are: the installed app's resources (package.mjs copies resources/builtin-tabs), then the
-// source folder when Evani.App runs from it. The first that has a tab wins (customTabsCore.ts builtinRoots).
-export function builtinTabRoots(): string[] {
-  return [app.getAppPath(), path.join(__dirname, '..', '..')].map((root) => path.join(root, 'resources', BUILTIN_TABS_DIR))
-}
+export { builtinTabRoots } from './tabBundles'
 
 let desk: CommonsDesk | null = null
 let loader: CommonsLoad | null = null

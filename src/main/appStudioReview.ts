@@ -811,7 +811,7 @@ export async function decide(
     })
     const text = pictures.length ? `${base}\n\nI also attached ${picturesLabel(pictures.length)} of my own${shot ? ', after the screenshot' : ''}.` : base
     if (!chat.chatStatus(project.id).open) await chat.openChat(project)
-    const view = queue.send(project.id, text, [...(shot ? [{ mediaType: 'image/png', data: shot }] : []), ...pictures], 'queue')
+    const view = await queue.submit(project.id, text, [...(shot ? [{ mediaType: 'image/png', data: shot }] : []), ...pictures], 'queue')
     sent = true
     queued = view.chat.some((m) => m.text === text)
   }

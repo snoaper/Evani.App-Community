@@ -1,6 +1,7 @@
 // Direct thread delivery has no dependency on chat.sendMessage. The queue owns
 // persistence; engine adapters own only the addressed helper's session.
 import type { AgentRun, ThreadMessage } from '../shared/types'
+import { DeliveryRefused, type ThreadAttempt } from './threadReceiptCore'
 import { plainPermission } from '../shared/plainPermission'
 import { isVisibleText } from '../shared/cardContract'
 import { RESEARCHER } from '../shared/research'
@@ -30,8 +31,8 @@ export interface DirectDeliveryDeps {
   run(projectId: string, agentId: string): AgentRun | undefined
   working(projectId: string, run: AgentRun): boolean
   pictures(messages: ThreadMessage[], owner?: { projectId: string; agentId: string }): string[]
-  resumeClaude(projectId: string, run: AgentRun, text: string, current: () => boolean): Promise<void>
-  resumeCodex(projectId: string, run: AgentRun, text: string, images: string[], current: () => boolean): Promise<void>
+  resumeClaude(projectId: string, run: AgentRun, text: string, current: () => boolean, attempt?: ThreadAttempt): Promise<void>
+  resumeCodex(projectId: string, run: AgentRun, text: string, images: string[], current: () => boolean, attempt?: ThreadAttempt): Promise<void>
   // The owner's own words to this stopped helper lift its stop, as his Restore does (activity.ts liftStopForOwnerMessage).
   liftStop?(projectId: string, agentId: string): void
   // The owner's own reply to a helper that ended: its earlier session's leftover claim ("no confirmed execution end", left
@@ -52,19 +53,22 @@ export function directResumeOutcome(wasFinished: boolean, message: string): { ou
 }
 
 export function createDirectDelivery(d: DirectDeliveryDeps) {
-  return async (projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean = () => true): Promise<DirectResult | null> => {
+  return async (projectId: string, agentId: string, messages: ThreadMessage[], current: () => boolean = () => true, attempt?: ThreadAttempt): Promise<DirectResult | null> => {
     const run = d.run(projectId, agentId)
     if (!run) return null
-    // A research helper that has finished its report isn't resumed (its session can't take more work):
-    // the message stays queued with a plain notice to start a fresh helper instead.
-    if (run.worker === RESEARCHER && run.endedAt) throw new Error(FINISHED_HELPER_NOTICE)
     // A Stop holds (stopHold.ts): a message from anyone but the owner waits, with the reason, and never resumes it; the
     // owner's own reply lifts his stop first. Checked again just before it resumes (the stop may come meanwhile).
     if (stopHolds(run)) {
-      if (!ownersOwnReply(messages)) throw new Error(`${stopRefusal(run) ?? STOP_HOLDS} This message waits until then.`)
+      const stoppedAt = run.end!.at
+      const replyToThisStop = messages.some(m => (m.owner === 'thread' || m.owner === 'phone')
+        && (m.replyToStopAt === undefined ? m.createdAt > stoppedAt : m.replyToStopAt === stoppedAt))
+      if (!replyToThisStop) throw new DeliveryRefused(`${stopRefusal(run) ?? STOP_HOLDS} This message waits until then.`)
       d.liftStop?.(projectId, agentId)
       if (stopHolds(d.run(projectId, agentId) ?? run)) throw new Error(`${STOP_NOT_LIFTED} Your message is still queued.`)
     }
+    // A finished researcher cannot take another turn. Check the stop before
+    // offering an owner message to a replacement of the same kind.
+    if (run.worker === RESEARCHER && run.endedAt) throw new DeliveryRefused(FINISHED_HELPER_NOTICE, true)
     const codex = !!run.codexThreadId || /^codex\b/i.test(run.model ?? '')
     if (d.working(projectId, run)) return { state: 'queued', reason: codex || messages.every((m) => m.mode === 'queue') ? 'finish' : 'step' }
     const images = d.pictures(messages, { projectId, agentId })
@@ -77,15 +81,16 @@ export function createDirectDelivery(d: DirectDeliveryDeps) {
     // The owner's own reply picks it back up in its own conversation: a leftover claim of its earlier session never holds
     // it (2026-11-22, a customer's "Stopped before finishing" and "partly delivered" threads: his "finish it" did nothing).
     if (!codex && ownersOwnReply(messages)) await d.releaseEnd?.(projectId, run)
-    if (codex) await d.resumeCodex(projectId, run, text, images, live)
-    else await d.resumeClaude(projectId, run, text, live)
+    if (!live()) throw new DeliveryRefused(stopRefusal(d.run(projectId, agentId) ?? run) ?? 'The messages changed while delivery was preparing.')
+    if (codex) await d.resumeCodex(projectId, run, text, images, live, attempt)
+    else await d.resumeClaude(projectId, run, text, live, attempt)
     return { state: 'sent', resumed: true }
   }
 }
 export interface DirectThreadBridge {
   takeInput(projectId: string, agentId: string): string | null
-  finished(projectId: string, agentId: string, outcome: string): boolean
-  acknowledged(projectId: string, agentId: string): void
+  finished(projectId: string, agentId: string, outcome: string, attempt?: string): boolean
+  acknowledged(projectId: string, agentId: string, attempt?: string): void
   takeNotes(projectId: string): string | null
 }
 let bridge: DirectThreadBridge | undefined
@@ -93,12 +98,12 @@ export const setDirectThreadBridge = (value: DirectThreadBridge): void => { brid
 export const directThreadInput = (projectId: string, agentId: string): string | null => bridge?.takeInput(projectId, agentId) ?? null
 // A helper's turn ended. A helper a custom tab started reports to that tab instead of the orchestrator (TOOL-26,
 // tabAgentSink.ts); the owner's own direct messages to it are still settled here.
-export const finishDirectThread = (projectId: string, agentId: string, outcome: string): boolean => {
+export const finishDirectThread = (projectId: string, agentId: string, outcome: string, attempt?: string): boolean => {
   const tab = tabAgentFinished(projectId, agentId, outcome)
-  const direct = bridge?.finished(projectId, agentId, outcome) ?? false
+  const direct = bridge?.finished(projectId, agentId, outcome, attempt) ?? false
   return tab || direct
 }
-export const acknowledgeDirectThread = (projectId: string, agentId: string): void => bridge?.acknowledged(projectId, agentId)
+export const acknowledgeDirectThread = (projectId: string, agentId: string, attempt?: string): void => bridge?.acknowledged(projectId, agentId, attempt)
 export const takeDirectThreadNotes = (projectId: string): string | null => bridge?.takeNotes(projectId) ?? null
 
 export interface ThreadNote { agentId: string; title: string; said: string; outcome?: string }
@@ -136,9 +141,8 @@ export function directInputText(messages: Pick<ThreadMessage, 'text' | 'owner' |
   return [...messages.map(said), ...pictures.map((p) => `Attached picture: ${p}`)].join('\n\n')
 }
 
-// Why a direct delivery failed, for what happens next (queue.ts): a passing problem (a usage limit, signed
-// out, offline, Evani.App pausing) is tried again by itself; anything else means the helper's conversation
-// can't be reached, so the owner's message goes to a fresh helper of the same type with its notes.
+// Only known pre-launch refusals can be retried automatically. A string
+// alone never establishes that input was refused or authorizes a replacement.
 export function deliveryFailureKind(message: string): 'transient' | 'unreachable' {
   const m = String(message ?? '')
   if (/usage limit|rate.?limit|limit (?:reached|resets)|too many requests|\b429\b|overloaded|\b529\b|not signed in|signed out|sign in again|log ?in again|offline|network|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|timed? ?out|paus(?:e|ing)|held|Restart & update|is back|changed while delivery|Pictures could not be saved|earlier session is still open|couldn't check that no earlier session/i.test(m)) return 'transient'

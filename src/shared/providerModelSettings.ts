@@ -33,9 +33,21 @@ export function withCloudChoices(groups: ProviderModelGroup[], catalogue?: Cloud
   })
 }
 
+// Display labels for Settings only. Index once, even when a model is on
+// multiple accounts, preserving first use order and removing duplicates.
+export function withModelUsage(groups: ProviderModelGroup[], uses: readonly ModelUse[]): ProviderModelGroup[] {
+  const labels = new Map<string, Set<string>>()
+  for (const { model, label } of uses) {
+    let rows = labels.get(model)
+    if (!rows) labels.set(model, rows = new Set())
+    rows.add(label)
+  }
+  return groups.map(g => ({ ...g, models: g.models.map(m => ({ ...m, inUse: [...(labels.get(m.id) ?? [])] })) }))
+}
+
 export function providerModelGroups(claude: CatalogList, accounts: readonly { id: string; label?: string; status?: string }[], openai: readonly ProviderAccountInfo[], own: readonly ModelProviderView[], uses: readonly ModelUse[] = []): ProviderModelGroup[] {
-  const rows = (models: readonly { id: string; name: string; efforts?: readonly string[] }[]): ProviderModelRow[] => models.map((m) => ({ ...m, efforts: [...(m.efforts ?? [])], inUse: [...new Set(uses.filter((u) => u.model === m.id).map((u) => u.label))] }))
-  return [
+  const rows = (models: readonly { id: string; name: string; efforts?: readonly string[] }[]): ProviderModelRow[] => models.map((m) => ({ ...m, efforts: [...(m.efforts ?? [])], inUse: [] }))
+  const groups = [
     ...accountEntries(accounts, openai).map((entry) => {
       const a = entry.account
       return entry.provider === 'claude'
@@ -44,6 +56,7 @@ export function providerModelGroups(claude: CatalogList, accounts: readonly { id
     }),
     ...own.map((p) => ({ id: p.id, name: p.name, managedCloud: p.managedCloud, aliases: p.aliases, aliasModels: p.aliasModels, inactiveModels: p.inactiveModels, modelModes: p.modelModes, disabledModelEfforts: p.disabledModelEfforts, engine: 'custom' as const, eligible: !p.chatOnly, account: p.badge, models: rows(p.models.filter(id => !p.caps || !providerUnusable(p, id)).map((id) => ({ id, name: p.modelLabels?.[id] || id, efforts: p.modelEfforts?.[id] }))) }))
   ]
+  return uses.length ? withModelUsage(groups, uses) : groups
 }
 
 // OpenAI's models, newest version first ("gpt-6.2-sol" before "gpt-6.1-terra" before "gpt-5.6-sol"), read from

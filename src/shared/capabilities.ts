@@ -91,6 +91,9 @@ export interface RecordInput {
   caps?: Pick<ModelProviderCaps, 'tools' | 'images' | 'contextTokens'>
   // OpenAI (Codex): what the account's model list says the model takes, when it says (model/list input modalities).
   inputs?: readonly string[]
+  // Only an attached app-server helper has live steer and pause controls.
+  // A candidate or a saved model ID alone cannot establish that.
+  codexRuntime?: boolean
   // Evani Cloud: its live test, when another source than CLOUD_LIVE_TESTS has one (tests). Stage 6 T11 (tools.conformanceGate
   // on, conformanceRouting.ts): the newest live conformance record of the model's family on every engine; null means the
   // records hold none (Evani Cloud then no longer reads the hand-written list, which seeded them).
@@ -113,7 +116,12 @@ export function capabilitiesOf(i: RecordInput): Capabilities {
   }
   if (i.engine === 'codex') {
     const imagesIn = i.inputs ? i.inputs.some((x) => /image/i.test(x)) : true
-    return withLiveRun({ engine: 'codex', model: i.model, label, tools: true, imagesIn, context: 272_000, wait: true, steer: false, pause: false, chrome: false, plugins: false, web: true, shell: true, orchestrate: true, discovery: 'named', source: i.inputs ? 'OpenAI, by the account’s model list' : 'OpenAI, by model family' }, i.proven)
+    const live = i.codexRuntime === true
+    return withLiveRun({
+      engine: 'codex', model: i.model, label, tools: true, imagesIn, context: 272_000,
+      wait: true, steer: live, pause: live, chrome: false, plugins: false, web: true, shell: true,
+      orchestrate: true, discovery: 'named', source: i.inputs ? 'OpenAI, by the account’s model list' : 'OpenAI, by model family'
+    }, i.proven)
   }
   const caps = i.caps ?? { tools: null, images: false }
   const context = Number.isFinite(caps.contextTokens) && (caps.contextTokens as number) > 0 ? Number(caps.contextTokens) : 0

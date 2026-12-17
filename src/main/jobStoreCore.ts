@@ -384,15 +384,17 @@ export function createJobStore(dir: string, deps: JobStoreDeps = {}) {
       try {
         if (rec.text === undefined) throw new Error('unreadable')
         job = JSON.parse(rec.text) as Job
+        // A later schema may no longer have today's id/tasks layout. Check
+        // the version before deciding to rebuild anything from the timeline.
+        if (job && Number(job.schema) > JOB_SCHEMA) {
+          p.readOnly = `job ${jobId} has schema ${Number(job.schema)}, newer than this version knows (${JOB_SCHEMA}): the project's jobs are read-only`
+          return job.id === jobId && Array.isArray(job.tasks) ? job : undefined
+        }
         if (!job || typeof job !== 'object' || job.id !== jobId || !Array.isArray(job.tasks)) throw new Error('not a job record')
       } catch {
         unreadable = true
         job = undefined
       }
-    }
-    if (job && Number(job.schema) > JOB_SCHEMA) {
-      p.readOnly = `job ${jobId} has schema ${job.schema}, newer than this version knows (${JOB_SCHEMA}): the project's jobs are read-only`
-      return job
     }
     // A readable record and a timeline whose last line it already holds (timeline lines are appended in seq order and
     // rewritten sorted, so the last is the newest): nothing to apply again and nothing cut, so only that line is read.
@@ -402,27 +404,35 @@ export function createJobStore(dir: string, deps: JobStoreDeps = {}) {
     if (upToDate) return job
     const t = src.timeline()
     const entries = t.items.filter((e) => e && Number.isInteger(e.seq) && e.jobId === jobId).sort((a, b) => a.seq - b.seq)
-    if (!t.clean && !(job && Number(job.schema) > JOB_SCHEMA)) {
+    // Keep the original bytes before any rewrite, including when both a
+    // middle line and the tail are damaged. A copy made afterwards is too late.
+    const skipped = t.bad + t.items.length - entries.length
+    if (skipped) {
+      const kept = keepUnreadableCopy(f.timeline)
+      if (!kept) p.readOnly = `${jobId}: could not preserve the damaged timeline. The project's jobs are read-only.`
+      p.problems.push(`${jobId}: ${skipped} unreadable timeline line(s) skipped (${kept ? 'a copy was kept' : 'original left in place'})`)
+    }
+    if (!t.clean && !p.readOnly) {
       // A crash cut the last line short (set aside, the rest kept), or left it without its newline.
       try {
-        if (t.cut !== null) fs.writeFileSync(`${f.timeline}.cut-${now()}`, t.cut)
+        if (t.cut !== null) fs.writeFileSync(`${f.timeline}.cut-${now()}`, t.cut, { flag: 'wx' })
         writeFile(f.timeline, entries.map((e) => JSON.stringify(e) + '\n').join(''))
         if (t.cut !== null) p.problems.push(`${jobId}: a cut-off last timeline line was set aside`)
       } catch (e) {
+        // Appending behind a partial JSON line would destroy the next event.
+        p.readOnly = `${jobId}: could not repair the timeline. The project's jobs are read-only.`
         p.problems.push(`${jobId}: could not set a cut-off line aside (${String(e)})`)
       }
-    }
-    if (t.bad) {
-      keepUnreadableCopy(f.timeline)
-      p.problems.push(`${jobId}: ${t.bad} unreadable timeline line(s) skipped (a copy was kept)`)
     }
     let replayed = 0
     try {
       if (!job) {
-        if (unreadable) keepUnreadableCopy(f.job)
+        if (unreadable && rec.text !== '' && !keepUnreadableCopy(f.job)) {
+          p.readOnly = `${jobId}: could not preserve the unreadable record. The project's jobs are read-only.`
+        }
         job = entries.length ? replay(entries) : undefined
         replayed = entries.length
-        if (job && unreadable) p.problems.push(`${jobId}: an unreadable record was kept aside and rebuilt from its timeline`)
+        if (job && unreadable) p.problems.push(`${jobId}: an unreadable record was rebuilt from its timeline`)
       } else {
         for (const e of entries) if (e.seq > job.seq) { job = apply(job, e); replayed++ }
         if (replayed) p.problems.push(`${jobId}: ${replayed} event(s) newer than the record were applied again`)
@@ -430,7 +440,7 @@ export function createJobStore(dir: string, deps: JobStoreDeps = {}) {
     } catch (e) {
       p.problems.push(`${jobId}: its timeline could not be replayed (${String(e)})`)
     }
-    if (job && replayed) {
+    if (job && replayed && !p.readOnly) {
       try { writeFile(f.job, JSON.stringify(job)) } catch { /* the timeline still holds it; the next write saves it */ }
     }
     return job

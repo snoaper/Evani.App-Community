@@ -206,6 +206,7 @@ import { parseProjectId } from './browserCore'
 import { findProject, getState } from './store'
 import { chatLogAttachment, chatLogDir, createEchoes, openChatLog, recoverChatLogs, type ChatLogDone, type ChatLogEntry, type ChatLogWriter } from './liveChatLogCore'
 import { headless } from './health'
+import { onServiceQuit } from './serviceShutdown'
 import { queue } from './queueControl'
 import { accountName, ownSession } from './procOwner'
 import { accountOf } from './accountDirs'
@@ -4393,8 +4394,8 @@ function syncSceneKeys(): void {
   keyCheck.unref?.()
 }
 
-app.on('will-quit', () => sceneKeys?.clear())
-app.on('will-quit', () => deviceKeys?.clear())
+onServiceQuit('scene shortcuts', () => sceneKeys?.clear())
+onServiceQuit('device shortcuts', () => deviceKeys?.clear())
 
 // ---- Camera and microphone shortcuts from anywhere, while live (src/shared/liveDevices.ts) ----
 //

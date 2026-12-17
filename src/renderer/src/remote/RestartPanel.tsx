@@ -44,7 +44,7 @@ import { errorText } from '../util'
 import { UpdateBullets } from '../components/UpdateSummaryPanel'
 import { ViewOnlyNote } from '../components/PhoneCards'
 import { client } from './remoteApi'
-import type { ClientStatus } from './remoteClient'
+import type { ClientStatus } from '../../../shared/remoteClient'
 
 // ---- What the phone knows (one store for the whole page) ----
 

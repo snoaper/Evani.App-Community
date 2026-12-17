@@ -96,13 +96,14 @@ import { runCodexHelper, type CodexHelperResult, type CodexHelperRun } from './c
 import { CODEX_CHAT_CLI_VERSIONS } from './codexChatRuntimeCore'
 import { observeRuntime } from './workerMonitorCore'
 import { codexRuntimeMode, tripCodexRuntime } from './codexRuntimeMode'
-import { addCodexRuntimeHelper, codexGateWhy, codexPauseRefused, noteCodexRuntimeShadow, removeCodexRuntimeHelper } from './codexHelperLive'
+import { addCodexRuntimeHelper, codexGateWhy, codexPauseRefused, noteCodexRuntimeShadow, onCodexRuntime, removeCodexRuntimeHelper } from './codexHelperLive'
 import { queueEngineResume } from './jobResumeHook'
 import { resumeOn } from './jobResumeMode'
 import { codexWorkerDesk } from './codexWorkerDesk'
 import { codexWorkerModelsLine } from '../shared/codexWorkerChoices'
 import { tabModelChoices, type TabModelChoice } from '../shared/tabModelChoices'
 import { codexThreadFor, findCodexRollout, parseRolloutName, rememberCodexThread } from './codexTranscriptCore'
+import { DeliveryRefused, type ThreadAttempt } from './threadReceiptCore'
 import { FRESH_HELPER_WHY, acknowledgeDirectThread, finishDirectThread } from './threadDirectCore'
 import { tabAgentBackground, tabAgentMessage } from './tabAgentSink'
 import { CODEX_GUARD_MIN_VERSION, codexUntrustArgs, versionAtLeast } from './codexGuardCore'
@@ -130,7 +131,7 @@ import { raisedNotice, raisedReason, requestRefOf, rootCauseDesk } from './rootC
 import { confirmedCodexChoice, userWorkerAccount, userWorkerModel } from '../shared/modelDefaults'
 import { chosenModelNoRoom, chosenWorkerRefusal, ownerChosenWorker, startedOnLine, workerModelId } from '../shared/chosenWorker'
 import { chosenByUser } from '../shared/rightSize'
-import { accountCandidates } from './tess'
+import { accountCandidates } from './accountCandidates'
 import { usagePauses } from './usagePauseControl'
 import { usageReference } from './nextsteps'
 import { providerSessionFor, providerViews, type ProviderSession } from './modelProviderTool'
@@ -1849,10 +1850,11 @@ async function runWorkerNow(project: Project, args: RunWorkerArgs, optionsFor: O
 
 // `pictures`: pictures already saved as files (a fresh helper's owner message), added to the job's own.
 // `registered`: its run id, as soon as its Threads row exists (a fresh helper, startFreshCodexHelper).
-async function runCodexWorker(p: Project, w: { worker: string; task: string; prompt: string; model?: string; effort?: string; images?: ImageAttachment[]; pictures?: string[]; reviewer?: RunWorkerArgs['reviewer']; start?: StartContext; carriesOn?: string; request?: SubmittedRequest; tabId?: string; requireWorkspace?: boolean }, d: Decision, accountLabel: string, granted = false, resume?: { run: AgentRun; threadId: string; images: string[]; current: () => boolean; attach?: { conn: HostConnection; rec: HostedRecord } }, onStarted?: (id: string) => void, current?: () => boolean, registered?: (runId: string) => void) {
+async function runCodexWorker(p: Project, w: { worker: string; task: string; prompt: string; model?: string; effort?: string; images?: ImageAttachment[]; pictures?: string[]; reviewer?: RunWorkerArgs['reviewer']; start?: StartContext; carriesOn?: string; request?: SubmittedRequest; tabId?: string; requireWorkspace?: boolean; attempt?: ThreadAttempt }, d: Decision, accountLabel: string, granted = false, resume?: { run: AgentRun; threadId: string; images: string[]; current: () => boolean; attach?: { conn: HostConnection; rec: HostedRecord } }, onStarted?: (id: string) => void, current?: () => boolean, registered?: (runId: string) => void) {
   const account = d.account
   // After a restart (helperHost.ts): its Codex still runs on the helper host; this window takes it back (no new start).
   const attach = resume?.attach
+  const threadAttempt = attach?.rec.meta.threadAttempt ?? w.attempt?.id
   // A Codex run can't be paused at a step: it runs to its end. So none starts while Restart & update is pending,
   // except one you chose to start now from the held list (`granted`): the update waits for it (or its backstop).
   const gate = granted ? ({ go: true } as const) : pauseGate.ask('codex', { projectId: p.id })
@@ -2001,6 +2003,13 @@ async function runCodexWorker(p: Project, w: { worker: string; task: string; pro
     await guard.end()
     return text(budget.reason, true)
   }
+  // Everything above can still refuse a launch. Below, a registered
+  // worker can continue independently of the promise returned to the queue.
+  try { w.attempt?.begin(runId) } catch (error) {
+    deviceTools?.end()
+    await guard.end()
+    throw error
+  }
   if (resume) handleHook(p, { hook_event_name: 'SubagentStart', agent_id: runId, agent_type: w.worker, delegation_pending: true })
   else startOwnSessionRun(
     p,
@@ -2145,7 +2154,7 @@ async function runCodexWorker(p: Project, w: { worker: string; task: string; pro
         rememberCodexThread(runId, ev.thread_id)
         updateExternalRun(p.id, runId, { codexThreadId: ev.thread_id, codexModel: model.id })
       }
-      if (ev?.type === 'turn.started') acknowledgeDirectThread(p.id, runId)
+      if (ev?.type === 'turn.started') acknowledgeDirectThread(p.id, runId, threadAttempt)
     }
     const watch = (ev: any) => {
       const why = child && isHosted(child) ? guard.watch(ev, child.guardFrame()) : guard.watch(ev)
@@ -2161,7 +2170,7 @@ async function runCodexWorker(p: Project, w: { worker: string; task: string; pro
       if (attach) hosted = await attachCodex(attach.conn, attach.rec, { env, args: onRuntime ? spawnArgs : args, meta: { projectId: p.id, runId } })
       else {
         const host = await helperHost()
-        if (host) hosted = await hostCodex(host, { exe, args: onRuntime ? spawnArgs : args, env, cwd: workIn ?? p.path, runtime: onRuntime, meta: { projectId: p.id, runId, worker: w.worker, mcpFingerprint: connectors.fingerprint, ...(resume ? { threadId: resume.threadId } : {}) } })
+        if (host) hosted = await hostCodex(host, { exe, args: onRuntime ? spawnArgs : args, env, cwd: workIn ?? p.path, runtime: onRuntime, meta: { projectId: p.id, runId, worker: w.worker, mcpFingerprint: connectors.fingerprint, threadAttempt, ...(resume ? { threadId: resume.threadId } : {}) } })
       }
     } catch (e) {
       if (attach) log(`${runId}: couldn't take it back from the helper host: ${(e as Error).message}`)
@@ -2294,7 +2303,7 @@ async function runCodexWorker(p: Project, w: { worker: string; task: string; pro
     // Its plan's usage moved: read it again (no quota used).
     void readCodexUsage(account, true)
     if (switched || getActivity(p.id).runs.find((r) => r.id === runId)?.editReplaced) return
-    if (finishDirectThread(p.id, runId, report || failed || (stopped ? 'It was stopped.' : 'It ended without a report.'))) return
+    if (finishDirectThread(p.id, runId, report || failed || (stopped ? 'It was stopped.' : 'It ended without a report.'), threadAttempt)) return
     if (handedOverOnly(p.id, runId, !!stopped, failed)) return
     if (stopped && (pauseState().phase !== 'none' || !chat.chatStatus(p.id).connected)) return
     try {
@@ -2432,7 +2441,7 @@ export async function startEditedWorker(record: SentRecord, oldId: string, revis
   return next
 }
 
-export async function resumeCodexHelper(project: Project, run: AgentRun, prompt: string, images: string[], current: () => boolean): Promise<void> {
+export async function resumeCodexHelper(project: Project, run: AgentRun, prompt: string, images: string[], current: () => boolean, attempt?: ThreadAttempt): Promise<void> {
   refuseIfShredding(project.id) // Shred project (shredGate.ts): nothing new starts for it
   if (!run.account) throw new Error('This Codex helper has no saved account. Your message is still queued.')
   const credential = getProviderCredential(run.account)
@@ -2442,7 +2451,7 @@ export async function resumeCodexHelper(project: Project, run: AgentRun, prompt:
     const file = findCodexRollout({ home: credential.codexHome, startedAt: run.startedAt, projectPath: project.path, task: run.task })
     threadId = file ? parseRolloutName(path.basename(file))?.threadId : undefined
   }
-  if (!threadId) throw new Error('The saved Codex conversation could not be found. Your message is still queued; retry when it is available.')
+  if (!threadId) throw new DeliveryRefused('The saved Codex conversation could not be found. Your message is still queued; retry when it is available.', true)
   const model = run.codexModel ?? codexModelsFor(run.account).find((m) => `Codex ${m.name}` === run.model)?.id
   if (!model) throw new Error('The original Codex model could not be identified. Your message is still queued.')
   const account = await (await import('./accountContinuation')).codexContinuationAccount(run.account, model)
@@ -2454,7 +2463,7 @@ export async function resumeCodexHelper(project: Project, run: AgentRun, prompt:
     await copyCodexConversation({ fromHome: credential.codexHome, toHome: target.codexHome, projectPath: project.path, threadId, startedAt: run.startedAt, current })
     if (!current()) throw new Error('The queued continuation changed. No second worker was started.')
   }
-  const result = await runCodexWorker(project, { worker: run.worker, task: run.task, prompt, model, effort: run.codexEffort ?? run.effort },
+  const result = await runCodexWorker(project, { worker: run.worker, task: run.task, prompt, attempt, model, effort: run.codexEffort ?? run.effort },
     { account, source: 'manual', ownSession: true }, accountName(accountOptions(), account), true, { run, threadId, images, current })
   if (result.isError) throw new Error(result.content.map((c) => c.text).join('\n'))
 }
@@ -2496,14 +2505,14 @@ export async function reattachCodexHelper(project: Project, run: AgentRun, conn:
 // The owner wrote to a finished Codex helper whose conversation can't be reached (threadDirect.ts startFresh,
 // docs/owner-last-word.md): a fresh Codex helper of the same type, on the same account, model and effort, with
 // the same task identity, starts with its notes and the owner's message. Its new run id, linked to the old run.
-export async function startFreshCodexHelper(project: Project, old: AgentRun, prompt: string, pictures: string[] = []): Promise<string> {
+export async function startFreshCodexHelper(project: Project, old: AgentRun, prompt: string, pictures: string[] = [], attempt?: ThreadAttempt): Promise<string> {
   refuseIfShredding(project.id) // Shred project (shredGate.ts): nothing new starts for it
   if (!old.account) throw new Error('This Codex helper has no saved account.')
   const p = { ...liveProject(project), activeWorkerModelJob: old.workerModelJob, activeQQTaskId: old.qqTaskId }
   const model = old.codexModel ?? codexModelsFor(old.account).find((m) => `Codex ${m.name}` === old.model)?.id
   let newId: string | undefined
   // It carries the old run's task on from its start (its thread, and Stage 5b C5's copy of the project, are the task's).
-  const result = await runCodexWorker(p, { worker: old.worker, task: old.task, prompt, pictures, carriesOn: old.id, ...(model ? { model } : {}), ...(old.effort ? { effort: old.effort } : {}) },
+  const result = await runCodexWorker(p, { worker: old.worker, task: old.task, prompt, pictures, attempt, carriesOn: old.id, ...(model ? { model } : {}), ...(old.effort ? { effort: old.effort } : {}) },
     { account: old.account, source: 'manual', ownSession: true }, accountName(accountOptions(), old.account), true, undefined, undefined, undefined, (id) => { newId = id })
   if (result.isError) throw new Error(result.content.map((c) => c.text).join('\n'))
   if (!newId) throw new Error('The fresh helper did not start.')
@@ -2735,7 +2744,12 @@ export function registerCapabilities(): void {
       const run = getActivity(projectId).runs.find((r) => r.id === runId)
       if (!run) return null
       const project = getState().projects.find((x) => x.id === projectId)
-      return { runId, worker: run.worker, task: run.task, caps: runRecord(run, { chromeOn: !!project && chromeEnabled(project), openAi: isOpenAiAccount }) }
+      const caps = runRecord(run, {
+        chromeOn: !!project && chromeEnabled(project),
+        openAi: isOpenAiAccount,
+        codexRuntime: onCodexRuntime(runId) && codexRuntimeMode() === 'on'
+      })
+      return { runId, worker: run.worker, task: run.task, caps }
     },
     start: async (projectId, o) => {
       const project = getState().projects.find((x) => x.id === projectId)

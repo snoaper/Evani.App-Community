@@ -9,12 +9,14 @@
 // there. Only "Open the tab" and a row's "Show in folder" (the PC's own window and File Explorer) stay off the phone.
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { onDemand } from '../onDemand'
 import { ASSISTANT_ID } from '../../../shared/assistant'
-import DiskAllProjectsPanel from './DiskAllProjectsPanel'
 import { onPhone } from '../onPhone'
 import { phoneDiskCard } from '../phoneCalls'
 import '../disk.css'
 import { CardDismissSlot } from './CardDismissSlot'
+
+const DiskAllProjectsPanel = onDemand(() => import('./DiskAllProjectsPanel'), () => <p role="status" className="muted">Loading disk usage…</p>)
 
 // The cards shown now, so each knows whether it is the newest.
 const shown = new Map<string, number>()

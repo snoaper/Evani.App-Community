@@ -90,7 +90,7 @@ export default function ThreadMessages({ project, run }: { project: Project; run
           </span>
           <button
             className="icon-button small"
-            title={m.state === 'queued' ? 'Cancel this message' : 'Stop showing this message'}
+            title={m.state === 'queued' && !m.receipt ? 'Cancel this message' : 'Stop showing this message'}
             onClick={() => api.removeThreadMessage(project.id, m.id).catch((e) => setError(errorText(e)))}
           >
             ×

@@ -14,7 +14,7 @@
 // up after a second, so a held drive can't hold the quit for long. No Electron here: tests/saveThread.test.mjs.
 
 import { Worker } from 'node:worker_threads'
-import { meterWrite } from './writeMeterCore'
+import { meterWrite, writeMeterOn } from './writeMeterCore'
 
 export const SLOW_SAVE_MS = 10_000 // a write this slow is reported (onSlow)
 export const STUCK_WAIT_MS = 1_000 // a wait on a write an earlier wait already gave up on
@@ -47,9 +47,20 @@ export interface SaveWrite {
   done: Promise<SaveResult>
 }
 
+export type SavePart = { file: string } & (
+  { text: string } | { json: unknown } | { chunks: Uint8Array<ArrayBuffer>[] } | { copyFrom: string; bytes: number }
+)
+export interface BatchWrite extends SaveWrite {
+  // A result for this batch alone, even if several writes have failed since.
+  wait(ms: number): WaitResult
+}
+
 export interface SaveThread {
   /** Write `text` to `file` on the thread. `durable`: flushed to the disk before the rename. */
   write(file: string, text: string, opts?: { durable?: boolean }): SaveWrite
+  /** Flush in order and stop at the first error. Put the commit record last.
+   * Only after it lands, retire any unreferenced files, best effort. */
+  writeBatch(parts: SavePart[], retire?: string[]): BatchWrite
   /** Block the calling thread until write `id` (and every write before it) is done, or `ms` passed. Quitting only. */
   waitSync(id: number, ms: number): WaitResult
   /** Writes asked for and not finished yet. */
@@ -65,7 +76,7 @@ export interface SaveThread {
 // --input-type=module (which a worker's eval code inherits, and where require doesn't exist).
 const THREAD_CODE = `
 const load = typeof require === 'function' ? require : process.getBuiltinModule
-const { parentPort, workerData } = load('node:worker_threads')
+const { parentPort, workerData, threadId } = load('node:worker_threads')
 const fs = load('node:fs')
 const path = load('node:path')
 const done = new Int32Array(workerData.done) // [0] the last write finished, [1] the last one that failed
@@ -76,12 +87,20 @@ let n = 0
 function writeOne(m) {
   if (workerData.delayMs) sleep(workerData.delayMs)
   if (gate) while (Atomics.load(gate, 0) === 1) Atomics.wait(gate, 0, 1, 1000)
-  const temp = m.file + '.' + process.pid + '.' + (1000000000 + ++n) + '.tmp'
+  const temp = m.file + '.' + process.pid + '.' + (1000000000 + ++n) + threadId + '.tmp'
+  let created = false
   try {
-    fs.mkdirSync(path.dirname(m.file), { recursive: true })
-    const fd = fs.openSync(temp, 'w')
+    fs.mkdirSync(path.dirname(m.file), { recursive: true, mode: 0o700 })
+    if ('copyFrom' in m) {
+      fs.copyFileSync(m.copyFrom, temp, fs.constants.COPYFILE_EXCL)
+      created = true
+    }
+    const fd = created ? fs.openSync(temp, 'r+') : fs.openSync(temp, 'wx', 0o600)
+    created = true
     try {
-      fs.writeFileSync(fd, m.text)
+      if (m.chunks) {
+        for (const chunk of m.chunks) fs.writeFileSync(fd, chunk)
+      } else if (!('copyFrom' in m)) fs.writeFileSync(fd, 'json' in m ? JSON.stringify(m.json) : m.text)
       if (m.durable) fs.fsyncSync(fd)
     } finally {
       fs.closeSync(fd)
@@ -98,16 +117,30 @@ function writeOne(m) {
     }
     return { ok: true }
   } catch (e) {
-    try { fs.rmSync(temp, { force: true }) } catch {}
+    if (created) try { fs.rmSync(temp, { force: true }) } catch {}
     return { ok: false, error: String((e && e.message) || e).slice(0, 300), code: e && e.code }
   }
 }
+function writeBatch(m) {
+  for (const part of m.parts) {
+    const result = writeOne({ ...part, durable: true })
+    if (!result.ok) return result
+  }
+  for (const file of m.retire) {
+    try { fs.unlinkSync(file) } catch { /* never invalidate a successful commit */ }
+  }
+  return { ok: true }
+}
 parentPort.on('message', (m) => {
   const started = Date.now()
-  const r = writeOne(m)
+  const r = m.parts ? writeBatch(m) : writeOne(m)
   r.id = m.id
   r.ms = Date.now() - started
   if (!r.ok) Atomics.store(done, 1, m.id)
+  if (m.status) {
+    Atomics.store(m.status, 0, r.ok ? 1 : -1)
+    Atomics.notify(m.status, 0)
+  }
   Atomics.store(done, 0, m.id)
   Atomics.notify(done, 0)
   parentPort.postMessage(r)
@@ -119,14 +152,16 @@ export function createSaveThread(opts: SaveThreadOptions = {}): SaveThread {
   // [0] the last write the thread finished, [1] the last one that failed (both written by the thread). A write lost
   // because the thread itself died (never seen outside tests) is reported to its promise as failed, not here.
   const done = new Int32Array(new SharedArrayBuffer(8))
-  const waiting = new Map<number, { file: string; resolve: (r: SaveResult) => void }>()
+  const waiting = new Map<number, { file: string; resolve: (r: SaveResult) => void; status?: Int32Array }>()
   let worker: Worker | null = null
   let nextId = 0
   let stuckAt = 0 // a write a wait gave up on (0: none)
 
   const settleAll = (error: string): void => {
     for (const [id, w] of waiting) {
-      w.resolve({ ok: false, ms: 0, error })
+      if (w.status) Atomics.compareExchange(w.status, 0, 0, -1)
+      if (w.status && Atomics.load(w.status, 0) > 0) w.resolve({ ok: true, ms: 0 })
+      else w.resolve({ ok: false, ms: 0, error })
       waiting.delete(id)
     }
   }
@@ -161,20 +196,49 @@ export function createSaveThread(opts: SaveThreadOptions = {}): SaveThread {
     return w
   }
 
+  function submit(file: string, payload: object, status?: Int32Array, transfers: ArrayBuffer[] = []): SaveWrite {
+    const id = ++nextId
+    const promise = new Promise<SaveResult>(resolve => waiting.set(id, { file, resolve, status }))
+    try {
+      worker ??= start()
+      worker.ref()
+      worker.postMessage({ id, ...payload, status }, transfers)
+    } catch (e) {
+      if (status) Atomics.store(status, 0, -1)
+      waiting.get(id)?.resolve({ ok: false, ms: 0, error: String((e as Error)?.message ?? e) })
+      waiting.delete(id)
+      if (!waiting.size) worker?.unref()
+    }
+    return { id, done: promise }
+  }
+
   return {
     write(file, text, o = {}) {
-      const id = ++nextId
       meterWrite(file, text)
-      const promise = new Promise<SaveResult>((resolve) => waiting.set(id, { file, resolve }))
-      try {
-        worker ??= start()
-        worker.ref()
-        worker.postMessage({ id, file, text, durable: !!o.durable })
-      } catch (e) {
-        waiting.get(id)?.resolve({ ok: false, ms: 0, error: String((e as Error)?.message ?? e) })
-        waiting.delete(id)
+      return submit(file, { file, text, durable: !!o.durable })
+    },
+    writeBatch(parts, retire = []) {
+      if (!parts.length) throw Error('A save batch needs a commit record.')
+      const transfers: ArrayBuffer[] = []
+      for (const part of parts) {
+        if ('chunks' in part) {
+          let bytes = 0
+          for (const chunk of part.chunks) {
+            transfers.push(chunk.buffer)
+            bytes += chunk.byteLength
+          }
+          meterWrite(part.file, bytes)
+        } else if (writeMeterOn()) {
+          meterWrite(part.file, 'text' in part ? part.text : 'bytes' in part ? part.bytes : JSON.stringify(part.json))
+        }
       }
-      return { id, done: promise }
+      const status = new Int32Array(new SharedArrayBuffer(4))
+      const job = submit(parts[parts.length - 1].file, { parts, retire }, status, transfers)
+      return { ...job, wait(ms) {
+        if (!Atomics.load(status, 0)) Atomics.wait(status, 0, 0, Math.max(0, ms))
+        const code = Atomics.load(status, 0)
+        return code > 0 ? 'written' : code < 0 ? 'failed' : 'timeout'
+      } }
     },
     waitSync(id, ms) {
       const result = (): WaitResult => (Atomics.load(done, 1) === id ? 'failed' : 'written')

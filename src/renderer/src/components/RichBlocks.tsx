@@ -10,6 +10,7 @@
 // Logic and rules: src/shared/richBlocks.ts. Look: richblocks.css.
 
 import { Children, isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { onDemand } from '../onDemand'
 import {
   fenceKindOf,
   languageLabel,
@@ -18,10 +19,10 @@ import {
   mermaidSourceOf,
   svgDataUrl,
   svgSize,
-  type CodePiece,
+  highlightLanguageOf,
+  MAX_HIGHLIGHT_CHARS,
   type SiteTheme
 } from '../../../shared/richBlocks'
-import { highlightCode } from '../highlight'
 import { useTheme } from '../theme'
 import '../richblocks.css'
 
@@ -51,24 +52,14 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
 
 // ---- Code ----
 
-function Pieces({ pieces }: { pieces: CodePiece[] }): ReactElement {
-  return (
-    <>
-      {pieces.map((p, i) =>
-        typeof p === 'string' ? (
-          p
-        ) : (
-          <span key={i} className={p.cls}>
-            <Pieces pieces={p.kids} />
-          </span>
-        )
-      )}
-    </>
-  )
-}
+// Show and copy plain text immediately, even when the optional language
+// bundle is missing. A plain or oversized block never requests the bundle.
+const HighlightedCode = onDemand(() => import('./HighlightedCode').catch(() => ({
+  default: ({ code }: { code: string; lang: string }) => <>{code}</>
+})), p => p.code)
 
 export const CodeBlock = memo(function CodeBlock({ lang, code, note }: { lang: string; code: string; note?: string }) {
-  const pieces = useMemo(() => highlightCode(code, lang), [code, lang])
+  const highlight = code.length > 0 && code.length <= MAX_HIGHLIGHT_CHARS && highlightLanguageOf(lang)
   const label = languageLabel(lang)
   return (
     <div className="rich-block rich-code">
@@ -79,7 +70,9 @@ export const CodeBlock = memo(function CodeBlock({ lang, code, note }: { lang: s
         <CopyButton text={code} />
       </div>
       <pre>
-        <code className={label ? `hljs language-${lang.toLowerCase()}` : 'hljs'}>{pieces ? <Pieces pieces={pieces} /> : code}</code>
+        <code className={label ? `hljs language-${lang.toLowerCase()}` : 'hljs'}>
+          {highlight ? <HighlightedCode code={code} lang={lang} /> : code}
+        </code>
       </pre>
     </div>
   )

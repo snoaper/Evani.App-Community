@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { AppState, ArchivedChange, PermissionModeName, Project } from '../shared/types'
 import type { NextStepsState, ThreadMark } from '../shared/types'
-import type { MessageQueue } from '../shared/types'
+import { createMessageQueueStore } from './messageQueueStoreCore'
 import type { SchedulesFile } from '../shared/types'
 import { DEFAULT_VIEWER_SETTINGS, type ViewerProjectData } from '../shared/viewer'
 import { DEFAULT_REPLY_DETAIL, replyDetailOf } from '../shared/replyDetail'
@@ -25,7 +25,7 @@ import { togglesOf } from '../shared/modelToggles'
 import { qqRoundsOf } from '../shared/qqLoop'
 import { keepUnreadableCopy, sweepStaleTemps, writeFileAtomic, writeFileAtomicSync } from './atomicWriteCore'
 import { loadStateFile } from './stateFileCore'
-import { createSaveQueue } from './saveQueueCore'
+import { createSaveQueue, createSaveReceipts } from './saveQueueCore'
 import { QUIT_SAVE_MS, saveThread } from './saveThreadCore'
 import { applySavedSelection, parseSavedSelection, savedSelectionText } from '../shared/projectSwitch'
 import { marksOf, parseThreadMarks, withThreadMark, type ThreadMarksFile } from './threadMarksCore'
@@ -173,16 +173,20 @@ export function switchProject(id: string): AppState {
 let settingsQueued = false
 let settingsQuitting = false
 let settingsSwept = false
+const receipts = createSaveReceipts()
+export const afterStateSaved = receipts.afterSave
 const settingsText = (): string => JSON.stringify(getState(), null, 2)
 const settingsSaves = createSaveQueue<'settings'>({
   snapshot: () => settingsText(),
   write: (_key, text) => {
+    const saved = receipts.snapshot()
     if (!settingsSwept) {
       settingsSwept = true
       sweepStaleTemps(filePath()) // a crash's leftover temporary files (atomicWriteCore.ts)
     }
     return saveThread().write(filePath(), text, { durable: true }).done.then((r) => {
       if (!r.ok) throw Object.assign(new Error(r.error ?? 'not saved'), r.code ? { code: r.code } : {})
+      saved()
       return true
     })
   },
@@ -196,6 +200,7 @@ const settingsLateCheck = setInterval(() => settingsSaves.check(), 10_000)
 settingsLateCheck.unref?.()
 
 function saveState(): void {
+  receipts.changed()
   if (settingsQuitting) {
     writeStateNow(QUIT_SAVE_MS)
     return
@@ -214,11 +219,19 @@ function saveState(): void {
 // a drive that holds it can't hold the quit for long. Returns what happened ('written' also when nothing waited).
 function writeStateNow(limitMs: number): 'written' | 'failed' | 'timeout' {
   settingsQueued = false
-  settingsSaves.settled('settings')
   const thread = saveThread()
+  const saved = receipts.snapshot()
   const w = thread.write(filePath(), settingsText(), { durable: true })
   const r = thread.waitSync(w.id, limitMs)
-  if (r !== 'written') logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
+  if (r === 'written') {
+    settingsSaves.settled('settings')
+    saved()
+  } else {
+    // A failed flush must not acknowledge pending outbox transfers.
+    if (settingsQuitting) settingsQueued = true // the exit hook can try once more
+    else settingsSaves.request('settings')
+    logStateEvent(r === 'timeout' ? 'settings-save-quit-timeout' : 'settings-save-quit-failed', { waitedMs: limitMs })
+  }
   return r
 }
 
@@ -419,42 +432,20 @@ export function setThreadMark(projectId: string, agentId: string, mark: ThreadMa
   writeFileAtomicSync(threadMarksFile(), JSON.stringify(all))
 }
 
-// ---- Queued and thread messages (userData/message-queue.json, see queue.ts) ----
-// Messages held until the orchestrator is ready, and messages for threads.
+// The marker picks one complete generation of per-project queues.
 
-type MessageQueueFile = Record<string, MessageQueue> // project id -> its queue
-
-let messageQueues: MessageQueueFile | null = null
-const messageQueueFile = () => path.join(app.getPath('userData'), 'message-queue.json')
-
-function loadMessageQueues(): MessageQueueFile {
-  if (!messageQueues) {
-    try {
-      messageQueues = JSON.parse(fs.readFileSync(messageQueueFile(), 'utf8'))
-    } catch {
-      keepUnreadableCopy(messageQueueFile()) // your queued messages, kept before an empty queue is saved over them
-      messageQueues = {}
-    }
-  }
-  return messageQueues!
+const messageQueues = createMessageQueueStore(() => path.join(app.getPath('userData'), 'message-queue.json'), { log: logStateEvent })
+export const getMessageQueues = messageQueues.load
+export const updateMessageQueue = messageQueues.update
+export const updateMessageQueueAsync = messageQueues.updateAsync
+export const messageQueueSaving = messageQueues.saving
+export function flushMessageQueues(limitMs = QUIT_SAVE_MS): void {
+  const result = messageQueues.flush(limitMs)
+  if (result !== 'written') logStateEvent('queue-quit-' + result, { limitMs })
 }
-
-// Every project's queue (the stored objects; change them with updateMessageQueue).
-export function getMessageQueues(): MessageQueueFile {
-  return loadMessageQueues()
-}
-
-// Change one project's queue in place, then write it to disk.
-export function updateMessageQueue(projectId: string, change: (queue: MessageQueue) => void): MessageQueue {
-  const all = loadMessageQueues()
-  const entry = all[projectId] ?? { chat: [], threads: [] }
-  change(entry)
-  if (entry.chat.length || entry.threads.length || entry.skipped?.length || entry.threadNotes?.entries.length || entry.directThreads?.length) all[projectId] = entry
-  else delete all[projectId]
-  // `held` and `checking` are worked out live, not stored.
-  writeFileAtomicSync(messageQueueFile(), JSON.stringify(all, (key, value) => (key === 'held' || key === 'checking' ? undefined : value)))
-  return entry
-}
+process.on('exit', () => {
+  try { flushMessageQueues(2_000) } catch { /* best effort on app.exit */ }
+})
 
 // ---- Schedules (userData/schedules.json, see scheduler.ts) ----
 // Each schedule and its run history.

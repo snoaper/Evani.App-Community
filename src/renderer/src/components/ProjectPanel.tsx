@@ -10,16 +10,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import type { AppState, Project, ProjectActivity, Settings } from '../../../shared/types'
 import type { FileChanges } from '../App'
 import ThreadsPanel from './ThreadsPanel'
-import FilesPanel from './FilesPanel'
-import GitPanel from './GitPanel'
-import McpPanel from './McpPanel'
-import NextStepsPanel from './NextStepsPanel'
-import CostsPanel from './CostsPanel'
-import WorkflowsPanel from './WorkflowsPanel'
-import EvaniMapPanel from './EvaniMapPanel'
-import EvaniMapAllPanel from './EvaniMapAllPanel'
-import DiskAllProjectsPanel from './DiskAllProjectsPanel'
-import DesignPanel from './DesignPanel'
+import { onDemand } from '../onDemand'
 import { ScheduleBadge } from './SchedulesDialog'
 import { SplitExpandButton } from './SplitExpandButton'
 import { useViewerBadge } from '../viewer/badge'
@@ -98,6 +89,22 @@ function TabPage({ id, hidden, children }: { id: string; hidden: boolean; childr
 // The Viewer (models, textures, scenery and approvals) brings three.js, so it's
 // only loaded the first time you open its tab.
 const ViewerPanel = lazy(() => import('../viewer/ViewerPanel'))
+// The initial Threads page stays ready with the composer. For the other
+// pages, the existing opened set now controls both loading and lifetime.
+const FilesPanel = onDemand(() => import('./FilesPanel'))
+const GitPanel = onDemand(() => import('./GitPanel'))
+const McpPanel = onDemand(() => import('./McpPanel'))
+const NextStepsPanel = onDemand(() => import('./NextStepsPanel'))
+const CostsPanel = onDemand(() => import('./CostsPanel'))
+const WorkflowsPanel = onDemand(() => import('./WorkflowsPanel'))
+const EvaniMapPanel = onDemand(() => import('./EvaniMapPanel'))
+const EvaniMapAllPanel = onDemand(() => import('./EvaniMapAllPanel'))
+const DiskAllProjectsPanel = onDemand(() => import('./DiskAllProjectsPanel'))
+const DesignPanel = onDemand(() => import('./DesignPanel'))
+const preparePage: Partial<Record<ProjectTab, () => void>> = {
+  files: FilesPanel.preload, git: GitPanel.preload, mcp: McpPanel.preload, next: NextStepsPanel.preload,
+  costs: CostsPanel.preload, workflows: WorkflowsPanel.preload, disk: DiskAllProjectsPanel.preload, design: DesignPanel.preload
+}
 // App Studio (mobile app designs in a device frame) also loads on first use.
 const AppStudioPanel = lazy(() => import('./AppStudioPanel'))
 // The Browser (any web page, marked up for the orchestrator) also loads on first use.
@@ -192,7 +199,18 @@ export default function ProjectPanel({ project, changes, activity, orchestratorR
   const frameTiming = useRef<string | null>(null)
   useEffect(() => {
     if (frameTiming.current === tab) return
-    return afterPaint(() => tabFirstContent(project.id, tab, 'page'))
+    const report = () => tabFirstContent(project.id, tab, 'page')
+    const page = document.getElementById('tabpanel-' + tab)
+    if (!page?.querySelector('[data-tab-loading]')) return afterPaint(report)
+    // Measure real content instead of the temporary loading line.
+    let cancel: (() => void) | undefined
+    const observer = new MutationObserver(() => {
+      if (page.querySelector('[data-tab-loading]')) return
+      observer.disconnect()
+      cancel = afterPaint(report)
+    })
+    observer.observe(page, { childList: true, subtree: true })
+    return () => { observer.disconnect(); cancel?.() }
   }, [tab, project.id])
   // Hidden tabs sleep (src/shared/tabSleep.ts, SAFE-20): a loaded tab hidden for 5 minutes is unloaded; opening it again
   // loads it fresh from its saved state. When each loaded tab was last hidden:
@@ -690,6 +708,8 @@ export default function ProjectPanel({ project, changes, activity, orchestratorR
   const renderTab = (t: BarItem) => {
     const drop = dragView && others.length ? (dragView.index < others.length ? (others[dragView.index].id === t.id ? 'before' : undefined) : others[others.length - 1].id === t.id ? 'after' : undefined) : undefined
     const label = labelOf(t.id)
+    const prepare = t.id === 'map' ? (mapScopeFor(project.id).kind === 'all' ? EvaniMapAllPanel.preload : EvaniMapPanel.preload)
+      : preparePage[t.id as ProjectTab]
     return (
       <button
         key={t.id}
@@ -708,6 +728,8 @@ export default function ProjectPanel({ project, changes, activity, orchestratorR
         data-dragged={dragView?.id === t.id || undefined}
         data-drop={drop}
         title={outOf(t.id) ? `${label} is open in its own window. Right-click for more.` : t.role === 'fixed' ? roleTitle[t.role] : `${label}. ${roleTitle[t.role]}`}
+        onPointerEnter={prepare}
+        onFocus={prepare}
         onPointerDown={(e) => onTabPointerDown(e, t)}
         onPointerMove={onTabPointerMove}
         onPointerUp={onTabPointerUp}

@@ -421,9 +421,9 @@ fn owner_holds_helpers_work_off_throttling_and_the_switch_gives_it_back() {
         .spawn()
         .unwrap();
     o.send(&format!("started s1 {}", launcher.id()));
-    // Someone else's program on the same PC: never ours to change.
-    let outsider_dir = base.join("outsider");
-    let mut outsider = Command::new(fixture()).args(tree_args(0, 0, &outsider_dir, &["--quiet"])).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    // Outside the owner's job. The same guard as the stand-in app reaps
+    // this fixture even when an assertion fails before normal teardown.
+    let (_outsider, outsider_pid) = stand_in_app(&base.join("outsider"));
     let procs = wait_tree(&dir);
     assert!(procs.len() >= 3, "{procs:?}");
     let r: Value = serde_json::from_str(&o.ask("qos q1")).unwrap();
@@ -434,7 +434,7 @@ fn owner_holds_helpers_work_off_throttling_and_the_switch_gives_it_back() {
         let (c, s) = throttle_of(*pid).expect("read it");
         assert!(c & 1 == 1 && s & 1 == 0, "{pid} ({kind}) isn't held off throttling: control {c} state {s}");
     }
-    assert_eq!(throttle_of(outsider.id()).map(|t| t.0 & 1), Some(0), "a program outside the family was touched");
+    assert_eq!(throttle_of(outsider_pid).map(|t| t.0 & 1), Some(0), "a program outside the family was touched");
     // The switch, with no build: everything back to Windows.
     std::fs::write(data.join("qos-off"), "").unwrap();
     let r: Value = serde_json::from_str(&o.ask("qos q2")).unwrap();
@@ -447,8 +447,6 @@ fn owner_holds_helpers_work_off_throttling_and_the_switch_gives_it_back() {
     o.ask("stop r1 s1");
     let _ = launcher.kill();
     let _ = launcher.wait();
-    let _ = outsider.kill();
-    let _ = outsider.wait();
     o.send("quit");
     wait_until("the owner to quit", Duration::from_secs(10), || o.ended());
 }

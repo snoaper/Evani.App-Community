@@ -14,8 +14,9 @@
 //   session/cancel        -> stop the turn
 // Anything else agy asks (fs/*, terminal/*) is answered "not offered".
 //
-// Electron-free: the process is passed in (tests/googleAgyWorker.test.mjs drives a fake `agy acp`,
-// tests/fixtures/fake-agy-acp.mjs). Only plain text, tool titles and ids are kept: never a token.
+// Electron-free. tests/agyAcp.test.mjs supplies an in-memory process.
+
+import { RuntimeRequests } from './chatRuntime'
 
 export const ACP_PROTOCOL_VERSION = 1
 
@@ -56,7 +57,7 @@ export type AcpPermissionAnswer = 'allow' | 'deny'
 
 export interface AcpHandlers {
   onUpdate(u: AcpUpdate): void
-  onPermission(ask: AcpPermissionAsk): Promise<AcpPermissionAnswer>
+  onPermission(ask: AcpPermissionAsk, signal: AbortSignal): Promise<AcpPermissionAnswer>
 }
 
 export class AcpError extends Error {
@@ -371,15 +372,19 @@ export interface AcpClient {
 export function acpClient(proc: AcpProcess, h: AcpHandlers, o: { timeoutMs?: number; clientVersion?: string } = {}): AcpClient {
   let next = 1
   let closed = false
+  const permissions = new RuntimeRequests()
+  let promptSession: string | undefined
+  let cancelling = false
   const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> | null }>()
   let exitCode: (c: number | null) => void = () => {}
   const exited = new Promise<number | null>((r) => (exitCode = r))
-  const send = (msg: object) => {
-    if (closed) return
+  const send = (msg: object): boolean => {
+    if (closed) return false
     try {
       proc.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)
+      return true
     } catch {
-      // Its stdin closed: the exit says why.
+      return false
     }
   }
   const request = (method: string, params: unknown, timeoutMs: number | null = o.timeoutMs ?? 60_000): Promise<any> =>
@@ -391,12 +396,45 @@ export function acpClient(proc: AcpProcess, h: AcpHandlers, o: { timeoutMs?: num
         reject(new AcpError(`Google’s tool didn’t answer ${method} in time.`))
       }, timeoutMs) : null
       pending.set(id, { resolve, reject, timer })
-      send({ id, method, params })
+      if (!send({ id, method, params })) {
+        pending.delete(id)
+        if (timer) clearTimeout(timer)
+        reject(new AcpError('Google’s tool could not receive the request.'))
+      }
     })
-  const answer = (id: unknown, result: unknown) => send({ id, result })
-  const refuse = (id: unknown, code: number, message: string) => send({ id, error: { code, message } })
+  const answer = (id: unknown, result: unknown) => { send({ id, result }) }
+  const refuse = (id: unknown, code: number, message: string) => { send({ id, error: { code, message } }) }
+  const cancelled = (id: unknown) => answer(id, { outcome: { outcome: 'cancelled' } })
+
+  async function permission(id: number | string, ask: AcpPermissionAsk): Promise<void> {
+    const request = permissions.begin(id)
+    if (!request) return cancelled(id)
+    try {
+      let decision: AcpPermissionAnswer = 'deny'
+      try { decision = await h.onPermission(ask, request.signal) } catch { /* a failed check refuses the step */ }
+      if (!request.current()) return
+      const optionId = !request.signal.aborted && acpOptionFor(ask, decision)
+      if (optionId) answer(id, { outcome: { outcome: 'selected', optionId } })
+      else cancelled(id)
+    } finally {
+      request.finish()
+    }
+  }
+
+  // A killed process may never report an exit. Settle requests on close,
+  // including session/prompt which has no RPC timeout. Keep exited factual.
+  function finish(why: string): void {
+    closed = true
+    permissions.clear()
+    for (const p of pending.values()) {
+      if (p.timer) clearTimeout(p.timer)
+      p.reject(new AcpError(why))
+    }
+    pending.clear()
+  }
 
   proc.onLine((raw) => {
+    if (closed) return
     const line = raw.trim()
     if (!line) return
     let msg: any
@@ -424,26 +462,17 @@ export function acpClient(proc: AcpProcess, h: AcpHandlers, o: { timeoutMs?: num
     }
     // A request from agy.
     if (msg.method === 'session/request_permission' && msg.id != null) {
+      if (typeof msg.id !== 'string' && !Number.isSafeInteger(msg.id)) return refuse(null, -32600, 'Invalid request ID.')
+      if (cancelling || !promptSession || (msg.params?.sessionId != null && msg.params.sessionId !== promptSession)) return cancelled(msg.id)
       const ask = acpPermissionOf(msg.params)
-      if (!ask) return answer(msg.id, { outcome: { outcome: 'cancelled' } })
-      void h
-        .onPermission(ask)
-        .catch(() => 'deny' as const)
-        .then((a) => {
-          const optionId = acpOptionFor(ask, a)
-          answer(msg.id, optionId ? { outcome: { outcome: 'selected', optionId } } : { outcome: { outcome: 'cancelled' } })
-        })
+      if (!ask) return cancelled(msg.id)
+      void permission(msg.id, ask)
       return
     }
     if (msg.id != null) refuse(msg.id, -32601, `Evani.App doesn’t offer ${String(msg.method).slice(0, 60)}.`)
   })
   proc.onExit((code) => {
-    closed = true
-    for (const p of pending.values()) {
-      if (p.timer) clearTimeout(p.timer)
-      p.reject(new AcpError(`Google’s tool stopped (exit code ${code ?? 'none'}).`))
-    }
-    pending.clear()
+    finish(`Google’s tool stopped (exit code ${code ?? 'none'}).`)
     exitCode(code)
   })
 
@@ -492,15 +521,27 @@ export function acpClient(proc: AcpProcess, h: AcpHandlers, o: { timeoutMs?: num
     },
     async prompt(sessionId, text) {
       // A turn has no time limit of its own here: the worker's own limit stops it (geminiWorkerCore.ts).
-      const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text }] }, null)
-      return String(r?.stopReason ?? 'end_turn')
+      if (promptSession) throw new AcpError('Google’s tool already has an active turn.')
+      promptSession = sessionId
+      cancelling = false
+      try {
+        const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text }] }, null)
+        return String(r?.stopReason ?? 'end_turn')
+      } finally {
+        promptSession = undefined
+        permissions.clear()
+      }
     },
     cancel(sessionId) {
+      if (sessionId === promptSession) {
+        cancelling = true
+        permissions.interrupt()
+      }
       send({ method: 'session/cancel', params: { sessionId } })
     },
     close() {
       if (closed) return
-      closed = true
+      finish('Google’s tool has stopped.')
       try {
         proc.kill()
       } catch {

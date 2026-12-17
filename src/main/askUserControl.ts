@@ -636,7 +636,7 @@ const controller = createAskController({
   },
   sendToOrchestrator: async (projectId, text, images, owner) => {
     if (!chat.chatStatus(projectId).open) await chat.openChat(findProject(projectId))
-    queue.send(projectId, text, images ?? [], 'steer', owner ? { byYou: true, owner } : {})
+    await queue.submit(projectId, text, images ?? [], 'steer', owner ? { byYou: true, owner } : {})
   },
   // "Recall & apply new answer" (OWN-14): the owner's new answer goes to the job that asked. To the orchestrator as one
   // message of Evani.App's own (`auto`: it never counts as his answer to another open question), to a helper as one
@@ -648,7 +648,7 @@ const controller = createAskController({
         working: (p, a) => (a === 'orchestrator' ? chat.chatStatus(p).busy : threadWorking(p, a)),
         toOrchestrator: async (p, words, pictures) => {
           if (!chat.chatStatus(p).open) await chat.openChat(findProject(p))
-          queue.send(p, words, pictures, 'steer', { byYou: true, as: { auto: true, shown: recallShown(answer) } })
+          await queue.submit(p, words, pictures, 'steer', { byYou: true, as: { auto: true, shown: recallShown(answer) } })
         },
         toThread: (p, a, words, pictures, id) => queue.sendToThread(p, a, words, 'steer', pictures, true, undefined, { recall: true, id }),
         newId: randomUUID

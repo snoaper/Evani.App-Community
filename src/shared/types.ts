@@ -1532,6 +1532,7 @@ export interface QueuedMessage {
   id: string
   text: string
   images: ImageAttachment[]
+  pictures?: number // image count in the desktop view, with the payload left in the main process
   createdAt: number
   // Typed in the chat's message box and queued: checked once, just before it goes,
   // that it's still needed (src/main/queueCheckCore.ts). `checked`: done, send it.
@@ -1559,14 +1560,25 @@ export interface QueuedMessage {
 
 // A queued message the check held back (already done, cancelled or repeated since):
 // shown in the chat with its reason and Send it anyway, kept a few days.
-export interface SkippedMessage {
-  id: string
-  text: string
-  images: ImageAttachment[]
-  createdAt: number
+export interface SkippedMessage extends QueuedMessage {
+  // A queue-to-outbox handoff without a confirmed save. Older clients also
+  // leave it in the skipped list until the owner explicitly restores it.
+  interrupted?: true
   skippedAt: number
   reason: string
   restoredAt?: number // you pressed Send it anyway
+}
+
+// One batch sent to the same worker shares an attempt ID. Its containing
+// project and message IDs never change. A replacement's run can be known
+// before its first output or even before startFresh() returns.
+export interface ThreadReceipt {
+  id: string
+  route: 'direct' | 'replacement' | 'relay' | 'orchestrator' | 'step'
+  phase: 'dispatching' | 'sent' | 'acknowledged' | 'completed'
+  startedAt: number
+  target?: string
+  completedAt?: number
 }
 
 // A message you wrote to one thread (worker agent). The orchestrator relays it
@@ -1589,6 +1601,10 @@ export interface ThreadMessage {
   sentAt?: number
   relayedAt?: number
   deliveredAt?: number
+  receipt?: ThreadReceipt
+  // Only the stop the owner replied to may be lifted. A later Stop wins
+  // even if the message spent time in a disk write or a retry queue.
+  replyToStopAt?: number | null
   byYou?: boolean // you wrote it (QueuedMessage.byYou): relayed even while a pause holds the rest
   // The owner typed it in Evani.App (or answered a card): it carries the owner's last word, and where
   // it was typed (src/shared/ownerWord.ts). Unset: Evani.App's own notice, no owner authority.

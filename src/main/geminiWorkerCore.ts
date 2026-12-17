@@ -7,7 +7,7 @@
 // Never: an automatic "always allow", a paid-credit Yes (any ask that would buy credits is answered no
 // and told to the person), a model-only proxy (every turn is agy's own agent loop in the work folder).
 
-import { acpClient, acpOddAsk, acpPaidAsk, AcpError, type AcpModes, type AcpPermissionAnswer, type AcpPermissionAsk, type AcpProcess, type AcpUpdate } from './agyAcpCore'
+import { ACP_PROTOCOL_VERSION, acpClient, acpOddAsk, acpPaidAsk, AcpError, type AcpModes, type AcpPermissionAnswer, type AcpPermissionAsk, type AcpProcess, type AcpUpdate } from './agyAcpCore'
 import fs from 'node:fs'
 import path from 'node:path'
 import { agyProblem, agyProblemWords, type AgyRun } from '../shared/googleAgy'
@@ -435,7 +435,7 @@ export interface GeminiRunDeps {
   // The headless fallback only on the person's own OK (review 4 L2): there agy decides its permissions itself and
   // Evani.App can't check its steps. Not given, or no: the run ends with plain words instead.
   confirmHeadless?(why: string): Promise<boolean>
-  askPermission(ask: AcpPermissionAsk): Promise<AcpPermissionAnswer> // Evani.App's checks, then the person's Allow card (geminiStepAnswer)
+  askPermission(ask: AcpPermissionAsk, signal: AbortSignal): Promise<AcpPermissionAnswer> // Evani.App's checks, then the person's Allow card (geminiStepAnswer)
   onUpdate(u: AcpUpdate | { kind: 'note'; text: string }): void
   // Nobody there for real (away, Burn or CEO mode), read again as agy starts each step and before the headless fallback
   // (review 6 N6): its words stop the helper there, not only at its next permission ask. null: carry on.
@@ -510,6 +510,11 @@ export function headlessEvent(line: string): { conversation?: string; text?: str
 export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Promise<GeminiRunResult>; stop(): void } {
   let stopNow: () => void = () => {}
   let stoppedByPerson = false
+  function stop(): void {
+    if (stoppedByPerson) return
+    stoppedByPerson = true
+    stopNow()
+  }
   // Away, Burn or CEO mode came on while it runs: stopped at the step agy starts (review 6 N6). A check that throws stops it.
   let awayWhy: string | null = null
   const nobodyNow = (): string | null => {
@@ -521,7 +526,7 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
     }
     if (awayWhy) {
       d.onUpdate({ kind: 'note', text: awayWhy })
-      stopNow()
+      stop()
     }
     return awayWhy
   }
@@ -536,7 +541,8 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
       return headless(input.resume.sessionId)
     }
     const acp = await viaAcp()
-    if (acp.fallback && !stoppedByPerson) {
+    if (acp.fallback) {
+      if (stoppedByPerson) return { via: 'acp', report: '', stopped: true }
       const why = `Google’s ACP channel didn’t start (${acp.fallback}).`
       const gone = nobodyNow()
       if (gone) return { via: 'acp', report: '', failed: `${why} ${gone}` }
@@ -566,32 +572,39 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
           d.onUpdate(u)
           if (u.kind === 'tool' || u.kind === 'plan') nobodyNow()
         },
-        onPermission: async (ask) => {
+        onPermission: async (ask, signal) => {
           // Money, by meaning, and any option ACP doesn't define: no, with no card (review 4 H1).
           if (acpPaidAsk(ask) || acpOddAsk(ask)) {
             paidRefused = true
             d.onUpdate({ kind: 'note', text: GEMINI_MONEY_REFUSAL })
             return 'deny'
           }
-          return d.askPermission(ask)
+          return d.askPermission(ask, signal)
         }
       },
       { timeoutMs: 60_000 }
     )
     let timer: unknown = null
-    stopNow = () => {
-      stoppedByPerson = true
-      if (sessionId) client.cancel(sessionId)
-      d.setTimeout(() => client.close(), 3000)
+    let forceClose: unknown = null
+    const cancelTurn = () => {
+      // Only a live prompt can acknowledge session/cancel. During startup
+      // close immediately so a late handshake cannot dispatch a new prompt.
+      if (!sessionId || timer === null) return client.close()
+      if (forceClose !== null) return
+      client.cancel(sessionId)
+      forceClose = d.setTimeout(() => client.close(), 3000)
     }
+    stopNow = cancelTurn
     const end = (r: GeminiRunResult): { result: GeminiRunResult } => {
-      if (timer) d.clearTimeout(timer)
+      if (timer !== null) d.clearTimeout(timer)
+      if (forceClose !== null) d.clearTimeout(forceClose)
+      stopNow = () => {}
       client.close()
       return { result: { ...r, ...(awayWhy ? { failed: awayWhy } : {}), ...(paidRefused ? { paidRefused: true } : {}), ...(stoppedByPerson && !awayWhy ? { stopped: true } : {}) } }
     }
     try {
       const init = await client.initialize()
-      if (init.protocolVersion !== 1) {
+      if (init.protocolVersion !== ACP_PROTOCOL_VERSION) {
         client.close()
         return { fallback: `it speaks protocol version ${init.protocolVersion}` }
       }
@@ -613,8 +626,7 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
       }
       timer = d.setTimeout(() => {
         d.onUpdate({ kind: 'note', text: 'The Gemini helper reached its time limit and was stopped.' })
-        if (sessionId) client.cancel(sessionId)
-        d.setTimeout(() => client.close(), 3000)
+        cancelTurn()
       }, d.timeoutMs ?? GEMINI_RUN_TIMEOUT_MS)
       const stopReason = await Promise.race([client.prompt(sessionId, input.prompt), client.exited.then((c) => Promise.reject(new AcpError(`Google’s tool stopped (exit code ${c ?? 'none'}).`)))])
       if (stopReason === 'cancelled') return end({ via: 'acp', sessionId, report, stopReason, ...(stoppedByPerson ? {} : { failed: 'It was stopped before it finished.' }) })
@@ -640,10 +652,7 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
     let conv = conversation
     let status: string | undefined
     const abort = new AbortController()
-    stopNow = () => {
-      stoppedByPerson = true
-      abort.abort()
-    }
+    stopNow = () => abort.abort()
     const r = await d.runHeadless(headlessArgs(input.prompt, { ...(input.model ? { model: input.model } : {}), ...(conversation ? { conversation } : {}) }), (line) => {
       const e = headlessEvent(line)
       if (!e) return
@@ -671,5 +680,5 @@ export function runGemini(d: GeminiRunDeps, input: GeminiRunInput): { done: Prom
     return { via: 'headless', ...(conv ? { sessionId: conv } : {}), report: final }
   }
 
-  return { done, stop: () => stopNow() }
+  return { done, stop }
 }

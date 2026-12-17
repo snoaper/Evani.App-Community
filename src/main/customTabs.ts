@@ -107,7 +107,9 @@ import { setTabAgentSink } from './tabAgentSink'
 import { tabAgentBriefLead, tabAgentMessageLead } from '../shared/bible/tools'
 import { keepTabMessage } from './taskBriefs'
 import { memoryOf, wakeTabHelper } from './tabWakeCore'
-import { deliveryFailureKind } from './threadDirectCore'
+import { beforeLaunch, type ThreadAttempt } from './threadReceiptCore'
+import { randomUUID } from 'node:crypto'
+import { stopRefusal } from '../shared/stopHold'
 import { safetyGuideNote } from './safety'
 import { endRuns, getActivity, onActivityChange, setCommonsWritable, setRunEnd, unarchiveThread, updateExternalRun } from './activity'
 import { tabWakeArchive } from '../shared/tabHelper'
@@ -380,14 +382,24 @@ function abilities(): TabAbilitiesCore {
         // conversation; otherwise its conversation is resumed (src/main/tabWakeCore.ts).
         const tabId = abilities().tabOfHelper(agentId)
         const fromTab = { lead: tabAgentBriefLead(tabName, tabId ? tabOffersFor(tabId) : undefined) }
+        // A tab's live request has no owner authority. Recheck the target
+        // after asynchronous preparation and report an ambiguous start to
+        // the tab without dispatching the same work through another route.
+        const launch = <T>(id: string, start: (guard: ThreadAttempt) => Promise<T>) => {
+          const check = () => {
+            const run = getActivity(projectId).runs.find(r => r.id === id)
+            const why = stopRefusal(run) || pauseGate.blocked('worker', projectId) || threadWakeHold(projectId, id)?.words
+            if (why) throw Error(why)
+          }
+          return beforeLaunch({ id: randomUUID(), begin: check }, guard => { check(); return start(guard) })
+        }
         return wakeTabHelper(agentId, {
           tokens: async (id) => {
             const { getThreadContexts } = await import('./contextInfo')
             return memoryOf((await getThreadContexts(findProject(projectId), [id]))[id])
           },
-          deliver: (id) => deliverDirectThread(projectId, id, messages),
-          startFresh: (id, why) => startFresh(projectId, id, messages, why, { fromTab }),
-          unreachable: (why) => deliveryFailureKind(why) === 'unreachable',
+          deliver: id => launch(id, guard => deliverDirectThread(projectId, id, messages, undefined, guard)),
+          startFresh: (id, why) => launch(id, attempt => startFresh(projectId, id, messages, why, { fromTab, attempt })),
           // It handed over at full memory: a fresh helper carries it on, never its full conversation (2026-12-07, column 150).
           handedOver: (id) => !!getActivity(projectId).runs.find((r) => r.id === id && r.endedAt && !r.handedOverWhy && handedOverRun(r))
         })

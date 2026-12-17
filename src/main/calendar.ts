@@ -12,6 +12,7 @@
 //     VIBEDECK_CAL_TEST_IMPORT names a file to import, VIBEDECK_MAIL_TEST_SAVE a folder to export to.
 
 import { app, dialog, Notification, type WebContents } from 'electron'
+import { onServiceQuit } from './serviceShutdown'
 import fs from 'node:fs'
 import path from 'node:path'
 import { MAX_ICS_BYTES, type CalEventData, type CalEventView, type CalImportResult, type CalInviteView, type CalOccurrence, type CalReminder, type CalResponse, type CalScope, type CalendarInfo } from '../shared/calendar'
@@ -610,7 +611,7 @@ export function registerCalendar(wiring: CalendarWiring): void {
     subTimer = setInterval(() => void refreshDue(), 30 * 60_000)
     subTimer.unref?.()
   }
-  app.on('will-quit', () => {
+  onServiceQuit('calendar', () => {
     if (timer) clearInterval(timer)
     if (subTimer) clearInterval(subTimer)
     for (const s of stores.values()) s.close()

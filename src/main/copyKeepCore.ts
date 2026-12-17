@@ -69,6 +69,42 @@ export function unwatchedFrom(copy: string, out: string): string[] {
 }
 export const UNWATCHED_WHAT = 'files git was told not to watch'
 
+// Shared between the scanner, the policy and the final eligibility check.
+export const COPY_IDLE_MS = 86_400_000 // a day: a copy touched since then is still being worked in (no finished job on it)
+export const COPY_WHY = {
+  unmerged: 'Holds work that is not in the main version yet',
+  changed: 'Has changes that are not committed',
+  merging: 'A merge is in progress in it',
+  locked: 'Locked in git',
+  job: 'A job that is not finished, or is on hold, works in it',
+  jobOpen: 'The job that made it is not finished',
+  jobHeld: 'The job that made it is paused, on hold or was stopped: it stays until you archive or resolve its thread',
+  notes: 'Holds a job’s notes or pictures in its own .evani folder, which would go with it: tick it yourself to remove it',
+  goneNotes: 'All its work is in the main version and nothing in it is unsaved; its job’s notes, pictures and results are kept in the main folder first; its branch stays',
+  submodules: 'Holds a git submodule, whose own history is kept with this copy and may be in no other place: tick it yourself to remove it',
+  stashed: 'Work was put aside (stashed) from its branch: it stays until that stash is applied or dropped',
+  recent: 'Changed in the last day, so still in use',
+  kept: 'Holds pictures or files you asked for',
+  own: 'One of Evani.App’s own task copies: it clears those itself',
+  unchecked: 'Not looked at this time (many copies): check again',
+  unread: 'Git couldn’t read it, so it stays',
+  gone: 'All its work is in the main version and nothing in it is unsaved; its branch stays',
+  orphan: 'An empty folder left by a working copy that is gone: only the empty folder goes',
+  orphanFull: 'It is not empty any more, so it stays',
+  orphanBack: 'It is a working copy again, so it stays'
+} as const
+// A copy holding files git ignores that nothing can make again (an export, a package, a setting): it waits for a tick.
+// A copy holding a tracked file git was told not to watch: a change in it is never shown, so it stays (F3).
+export const COPY_UNWATCHED_WHY = `Holds ${UNWATCHED_WHAT}`
+export const copyUnwatchedWhy = (rels: readonly string[]): string => `${COPY_UNWATCHED_WHY} (${namesOf(rels)}), so a change in them can’t be seen: it stays`
+export const COPY_IGNORED_WHY = 'Holds files git ignores that can’t be made again'
+export const copyIgnoredWhy = (rels: readonly string[]): string => `${COPY_IGNORED_WHY} (${namesOf(rels)}), which would go with it: tick it yourself to remove it`
+
+// What a working copy holds among the files git ignores that its older rule calls "can't be made again" but that are a job's
+// own temp files, pictures or logs by name: not a finished result, so not a reason to keep the copy.
+const INTERMEDIATE = /(^|\/)(\.evani-(tmp|shot|shots|cache)-[^/]*|\.tmp(-[^/]*)?|tmp|temp|test-tmp|test-results|playwright-report|\.playwright[^/]*|\.evani\/(tmp|shots))\/?$/i
+export const intermediateName = (rel: string): boolean => INTERMEDIATE.test(rel.replace(/\/+$/, '') + '/')
+
 // Folders a tool makes again by itself, told by a name only that tool uses (its packages, its own cache): never
 // looked into. Files a tool makes again by itself, told by their name. Anything else git ignores may be a result.
 const TOOL_DIR = /^(node_modules|__pycache__|\.vite|\.cache|\.turbo|\.next|\.nuxt|\.parcel-cache|\.nyc_output|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.gradle|\.angular|\.svelte-kit)$/i

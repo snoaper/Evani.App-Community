@@ -888,13 +888,24 @@ mod live {
         let _ = c.wait();
     }
 
-    fn quiet(cmdline: &str) -> std::process::Child {
-        std::process::Command::new("cmd.exe")
-            .args(["/c", cmdline])
-            .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .unwrap()
+    fn quiet_shell(job: &crate::win::Job) -> std::process::Child {
+        use std::io::{BufRead, BufReader, Write};
+        use std::process::{Command, Stdio};
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/d", "/q"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut shell = crate::win::spawn_into_job(job, &mut cmd, true).unwrap();
+        // Let initialization finish at normal priority before simulating an
+        // idle program. An idle process can take a long time just to start.
+        shell.stdin.as_mut().unwrap().write_all(b"echo shell-ready\r\n").unwrap();
+        let mut reader = BufReader::new(shell.stdout.as_mut().unwrap());
+        loop {
+            let mut line = Vec::new();
+            assert_ne!(reader.read_until(b'\n', &mut line).unwrap(), 0, "shell exited before startup");
+            if line.ends_with(b"shell-ready\r\n") {
+                break;
+            }
+        }
+        shell
     }
 
     fn handle(pid: u32) -> crate::win::Handle {
@@ -915,10 +926,12 @@ mod live {
 
     #[test]
     fn the_guard_lifts_idle_and_ecoqos_in_evani_apps_trees_only_and_keeps_their_children_off_the_small_cores() {
-        // Two programs as Chromium leaves a hidden page's process: idle priority, EcoQoS. Each
-        // starts a second program ~2 s later (after the look), as a helper's shell starts git.
-        let mut mine = quiet("ping -n 3 127.0.0.1 >nul & ping -n 8 127.0.0.1 >nul");
-        let mut other = quiet("ping -n 3 127.0.0.1 >nul & ping -n 8 127.0.0.1 >nul");
+        use std::io::Write;
+        // The shells wait on stdin so no child can start before the first
+        // sweep, even if Windows takes several seconds to start a process.
+        let fixtures = crate::win::Job::create(None, true, false).unwrap();
+        let mut mine = quiet_shell(&fixtures);
+        let mut other = quiet_shell(&fixtures);
         let eco = Throttle { control: EXECUTION_SPEED, state: EXECUTION_SPEED };
         let (_, system) = affinity(handle(mine.id()).raw()).unwrap();
         // This PC's main and small cores; on a processor with one kind, the last core stands in
@@ -952,9 +965,17 @@ mod live {
         assert_eq!(o_class, IDLE_CLASS, "not Evani.App's: untouched");
         assert!(o_eco, "not Evani.App's: untouched");
         assert_eq!(o_cores, system, "not Evani.App's: untouched");
-        // Its second program starts after the look: it inherits the main cores.
-        std::thread::sleep(std::time::Duration::from_millis(3500));
-        let rows_now = rows();
+        // Start a nested shell only after the parent has its affinity.
+        mine.stdin.as_mut().unwrap().write_all(b"cmd.exe /d /q\r\n").unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        let rows_now = loop {
+            let current = rows();
+            if current.iter().any(|r| r.ppid == mine.id() && r.image.eq_ignore_ascii_case("cmd.exe")) {
+                break current;
+            }
+            assert!(std::time::Instant::now() < deadline, "the later shell did not start");
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        };
         let kids: Vec<u32> = tree(&rows_now, mine.id()).into_iter().filter(|&p| p != mine.id()).collect();
         assert!(!kids.is_empty(), "its later program runs");
         for k in &kids {
@@ -982,10 +1003,11 @@ mod live {
         assert!(read(h.raw()).unwrap().left_to_windows());
         assert_eq!(priority(h.raw()), BELOW_NORMAL_CLASS);
         assert!(!held.last.contains(&other.id()));
-        for c in [&mut mine, &mut other] {
-            let _ = std::process::Command::new("taskkill").args(["/PID", &c.id().to_string(), "/T", "/F"]).creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW).output();
-            let _ = c.wait();
-        }
+        // The anonymous job owns just these test processes. Closing its
+        // handle also tears them down if an assertion fails.
+        drop(fixtures);
+        mine.wait().unwrap();
+        other.wait().unwrap();
     }
 
     #[test]

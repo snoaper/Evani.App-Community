@@ -10,7 +10,7 @@ import { app } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { UPDATABLE_TABS } from '../../platform/protocol/tabBundle'
-import { builtinTabRoots } from './commons'
+import { BUILTIN_TABS_DIR } from '../shared/commons'
 import { evaniServerOrigin } from './evaniPlatform'
 import { createTabBundles, type TabBundles, type Verifier } from './tabBundlesCore'
 
@@ -19,6 +19,12 @@ const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
 let core: TabBundles | null = null
 let onChanged: (tab: string) => void = () => {}
+
+// Installed resources first, then the source checkout. Resolving a shipped
+// tab must not initialize the Commons controller that consumes the bundle.
+export function builtinTabRoots(): string[] {
+  return [app.getAppPath(), path.join(__dirname, '..', '..')].map(root => path.join(root, 'resources', BUILTIN_TABS_DIR))
+}
 
 function shellVerifier(): Verifier | null {
   const api = (globalThis as { __evaniTabSign?: { verify?: Verifier } }).__evaniTabSign

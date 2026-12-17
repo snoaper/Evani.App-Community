@@ -7,7 +7,7 @@
 // sidebar's line (capacityStore.ts), so the two always show the same figures.
 
 import { useEffect, useState } from 'react'
-import { closeCapacityDashboard, refreshCapacity, useCapacityDashboardOpen, useCapacityView } from '../capacityStore'
+import { closeCapacityDashboard, refreshCapacity, useCapacityView } from '../capacityStore'
 import { CapacityDashboardBody } from './Capacity'
 import { useCapacityActions } from './capacityActions'
 import CloudCreditsLine from './CloudCreditsLine'
@@ -15,10 +15,6 @@ import AllAccountsCost from './CacheLine'
 import { GoogleUsage } from './GoogleSetup'
 
 export default function CapacityDashboard() {
-  return useCapacityDashboardOpen() ? <Dashboard /> : null
-}
-
-function Dashboard() {
   const { view, now } = useCapacityView()
   const actions = useCapacityActions()
   const [refreshing, setRefreshing] = useState(false)

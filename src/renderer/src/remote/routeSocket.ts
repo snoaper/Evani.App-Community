@@ -11,7 +11,7 @@
 // - A home-network try that doesn't end in a welcome is reported (onRoute 'lan', false) so the page skips
 //   the home network for a while and goes straight to the relay.
 
-import type { SocketLike } from './remoteClient'
+import type { SocketLike } from '../../../shared/remoteClient'
 
 export const LAN_WAIT_MS = 1500
 export const LAN_SKIP_MS = 2 * 60_000 // after a home-network try that failed: relay only for this long

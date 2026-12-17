@@ -145,7 +145,7 @@ const REPO_SYMBOLS: Record<string, string> = {
   'REPO-48': 'REPO_COMMONS_PUBLIC_FLY'
 }
 
-export const REPO_ENTRIES: readonly BibleEntry[] = [
+export const REPO_ENTRIES: readonly BibleEntry[] = /* @__PURE__ */ (() => [
   repo('REPO-01', 'Never quit, restart or reinstall the running Evani.App', 'The running app is the user’s live workspace; changes go live only through Restart & update, started by the owner or orchestrator.', REPO_NEVER_RESTART, 'owner (CLAUDE.md)'),
   repo('REPO-05', 'Never build into out/ or reinstall node_modules in place', 'Test builds, App Studio and the update card still use them.', REPO_NO_OUT_BUILD, 'owner (CLAUDE.md)'),
   repo('REPO-03', 'Test instances stay invisible and muted', 'Test instances run headless with a separate user-data folder, never touch the user’s screens and are muted (--mute-audio).', REPO_TEST_INSTANCES, 'owner (CLAUDE.md)', { enforcedBy: [ref('src/shared/hiddenAudio.ts')] }),
@@ -324,4 +324,4 @@ export const REPO_ENTRIES: readonly BibleEntry[] = [
     audiences: ['orchestrator', 'helper'],
     source: ref('src/shared/bible/repo.ts#SELF_UPDATE_RUST'), text: SELF_UPDATE_RUST, origin: 'owner (restart rules)', enforcedBy: [ref('src/main/update.ts#selfUpdateNote')]
   })
-]
+])()

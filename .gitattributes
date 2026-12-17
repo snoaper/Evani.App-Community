@@ -1,0 +1,5 @@
+# This checkout contains both LF and CRLF source files. Keep the existing
+# line endings and flag actual trailing whitespace under either convention.
+*.ts whitespace=trailing-space,space-before-tab,cr-at-eol
+*.tsx whitespace=trailing-space,space-before-tab,cr-at-eol
+*.rs whitespace=trailing-space,space-before-tab,cr-at-eol

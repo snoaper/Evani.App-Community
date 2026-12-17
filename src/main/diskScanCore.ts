@@ -75,7 +75,6 @@ import { holdPlanFor, linkFree, parkBuildCache } from './diskHoldCore'
 import { inspectCargoTree, type CargoProof } from './diskCacheProof'
 import { groupTotals, isCategoryId, categoryInfo, placeCategory, verdictOf, lifeOf } from '../shared/diskCategories'
 import { JOB_END_QUIET_MS } from '../shared/diskVerdict'
-import { firmUp, pressGate } from './diskFirmCore'
 import { OUTSIDE_WHY } from '../shared/diskRetention'
 import { NOT_NOTED_WHY } from '../shared/diskRemoved'
 import type { RemovalNotes } from './diskRemovedCore'
@@ -1097,6 +1096,9 @@ function* sortSteps(it: DiskItem, c: SortContext): Paced<void> {
 export const groupsOf = (items: readonly DiskItem[]) => groupTotals(items.filter((i) => !i.listOnly))
 
 export async function finishProject(prep: PreparedScan, settings: DiskSettings, sizes: Map<string, DirSize> | null = null): Promise<DiskScan> {
+  // The final verdict uses this module's job checks. Load it before the
+  // scan starts, so both checks still run together on the same results.
+  const { firmUp, pressGate } = await import('./diskFirmCore')
   const { projectId, realRoot, started, now, budget, git, gitBroken, running, found } = prep
   // Measure each, then decide.
   const items: DiskItem[] = []

@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { cargoBuildKind, cargoBusy, CARGO_SIGNATURE } from './diskBuildCore'
-import { linkFree, recoveryIdentity } from './diskHoldCore'
+import { linkFree, recoveryIdentity } from './diskIdentityCore'
 
 export async function managedColumnCache(root: string, dir: string): Promise<boolean> {
   const folder = path.join(root, '.evani')

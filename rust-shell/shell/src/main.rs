@@ -39,6 +39,9 @@ mod tab_sign;
 mod testlink;
 mod titlebar;
 mod trial_b;
+// Keep the card state machine available for unit tests even when its
+// installer-only view and process entry point are absent from this build.
+#[cfg_attr(not(all(windows, update_card_assets)), allow(dead_code))]
 mod update_card;
 mod updater;
 mod visible;

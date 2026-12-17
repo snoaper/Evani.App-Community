@@ -4,6 +4,7 @@ import { build as viteBuild, type Plugin, type ResolvedConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { MODULES_FILE } from './scripts/buildFingerprint.mjs'
 import { addToModuleList, buildRemotePage, sourceFiles } from './scripts/remotePage.mjs'
+import { checkDesktopChunks, desktopModules } from './scripts/desktopChunks'
 
 // electron-vite builds three bundles from src/:
 //   main     -> out/main     (Node side: terminals, git, files, settings;
@@ -46,9 +47,25 @@ function moduleList(bundle: 'main' | 'preload' | 'renderer'): Plugin {
 // (Restart & update, checks) make none.
 const sourcemap = process.env.EVANI_SOURCEMAPS === '1' ? ('hidden' as const) : false
 
+// Each additional require() is a synchronous file open on the startup path.
+// Keep workers isolated even if they later gain another dynamic dependency.
+let hostOnly = new Set<string>()
+const hostModules: Plugin = {
+  name: 'evani-desktop-modules',
+  apply: 'build',
+  buildEnd(error) {
+    if (error) return
+    const modules = desktopModules(this.getModuleIds(), id => this.getModuleInfo(id))
+    if (modules.size) hostOnly = modules
+  },
+  generateBundle(_options, output) {
+    checkDesktopChunks(Object.values(output).flatMap(item => item.type === 'chunk' ? [item] : []))
+  }
+}
+
 export default defineConfig({
   main: {
-    plugins: [moduleList('main')],
+    plugins: [moduleList('main'), hostModules],
     build: {
       sourcemap,
       rolldownOptions: {
@@ -74,7 +91,10 @@ export default defineConfig({
         // ../preload/index.js, browserHost.js, vibedeck-build.json), and
         // Rolldown (Vite 8) moves much of that code into shared pieces, which
         // in chunks/ would look one folder too deep.
-        output: { chunkFileNames: '[name]-[hash].js' }
+        output: {
+          chunkFileNames: '[name]-[hash].js',
+          codeSplitting: { groups: [{ name: 'desktop-host', test: id => hostOnly.has(id), includeDependenciesRecursively: false }] }
+        }
       }
     }
   },
@@ -93,7 +113,18 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react(), moduleList('renderer'), remotePage()],
-    build: { sourcemap }
+    build: {
+      sourcemap,
+      minify: true,
+      cssMinify: false,
+      // Group the desktop entry's static dependencies. Otherwise every
+      // overlap with a lazy panel creates another file to open at startup.
+      rolldownOptions: {
+        output: {
+          codeSplitting: { groups: [{ name: 'desktop', test: /[\\/]renderer[\\/]src[\\/]main\.tsx$/ }] }
+        }
+      }
+    }
   }
 })
 

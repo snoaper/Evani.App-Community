@@ -248,8 +248,9 @@ export async function runGeminiWorker(project: Project, w: GeminiStart, desk: Ge
 
     const controller = new AbortController()
     // The person's own card for one ask: its id is this run's and this ask's alone (review 4 M4).
-    const card = (tool: string, input: Record<string, unknown>, askId: string) => {
-      const answer = chat.askChatPermission(p.id, tool, input, { agentID: runId, toolUseID: askId, signal: controller.signal })
+    const card = (tool: string, input: Record<string, unknown>, askId: string, signal = controller.signal) => {
+      if (signal.aborted) return null
+      const answer = chat.askChatPermission(p.id, tool, input, { agentID: runId, toolUseID: askId, signal })
       return answer ? answer.then((r) => (r.behavior === 'allow' ? ('allow' as const) : ('deny' as const))) : null
     }
     const nextAskId = geminiAskIds(runId)
@@ -273,17 +274,18 @@ export async function runGeminiWorker(project: Project, w: GeminiStart, desk: Ge
           const a = card('Gemini', { step: `${why} Run this helper in agy’s headless mode instead? There agy decides its own permissions, and Evani.App can’t check or ask about its steps.` }, nextAskId())
           return a ? (await a) === 'allow' : false
         },
-        askPermission: async (ask) => {
+        askPermission: async (ask, requestSignal) => {
+          const signal = AbortSignal.any([controller.signal, requestSignal])
           const decision = await geminiStepAnswer(ask, {
             projectPath: cwd,
             guard: (tool, input, cwd) => geminiStepGuard(p, runId, tool, input, cwd),
-            card,
+            card: (tool, input, id) => card(tool, input, id, signal),
             unattended,
             stopRun: () => stopEarly?.(),
             nextAskId,
             onRefused: (why) => noteOwnSessionStep(p.id, runId, why)
           })
-          if (decision !== 'allow') return decision
+          if (signal.aborted || decision !== 'allow') return 'deny'
           const step = geminiPermissionTool(ask, cwd)
           if ('refuse' in step) return 'deny'
           const admission = readHookAnswer(await workspaceStepStart(p, {

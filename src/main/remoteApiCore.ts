@@ -40,6 +40,7 @@ import { PAGES_WORDS, cleanPagesState } from '../shared/phonePages'
 import { isPrivateV4 } from './remoteLanCore'
 import { cleanTriggerChange } from '../shared/stepTriggers'
 import type { RemoteScope } from '../shared/remoteProtocol'
+import type { ThreadMessage } from '../shared/types'
 import type { EngineerAnswers } from '../shared/promptEngineer'
 import { cleanPhoneHelper, phoneHelperAnswers } from '../shared/phoneHelper'
 import { pickGroups, pickOrder } from '../shared/remoteProjectList'
@@ -712,7 +713,8 @@ export async function callRemote(backend: RemoteBackend, scope: RemoteScope, met
   if (typeof method !== 'string' || !Object.hasOwn(REMOTE_CALLS, method)) return refuse('Not allowed.')
   const spec = REMOTE_CALLS[method]
   if (spec.scope === 'send' && scope !== 'send') return refuse('Not allowed: this device can only view.')
-  const list = Array.isArray(args) ? args : []
+  if (!Array.isArray(args)) return refuse('Not allowed: expected a list of arguments.')
+  const list = args
   if (list.length > spec.args.length) return refuse('Not allowed: too many arguments.')
   const a = spec.args.map((kind, i) => checkArg(kind, list[i])) as any[]
   if (spec.args[0] === 'id' && !backend.hasProject(a[0])) return refuse('Not allowed: no such project.')
@@ -1292,18 +1294,28 @@ export function pickChat(v: unknown): unknown {
   return { ...pickStatus(v), items: arr(obj(v).items).map(pickChatItem) }
 }
 
-// Queued messages: pictures become a count of none (the phone never gets them).
+// Use the same projection for reads, command results and live notifications.
+// Explicit fields keep new desktop-only metadata and binary attachments local.
+const THREAD_MESSAGE_FIELDS = [
+  'id', 'agentId', 'text', 'mode', 'state', 'pictures', 'createdAt', 'sentAt', 'relayedAt', 'deliveredAt',
+  'byYou', 'owner', 'recall', 'resumed', 'direct', 'waitingFor', 'deliveryError', 'freshFrom', 'toOrchestrator', 'autoRetries'
+] as const satisfies readonly (keyof ThreadMessage)[]
+
 export function pickQueue(v: unknown): unknown {
   const q = obj(v)
   const chat = arr(q.chat).map((m) => ({ ...pick(m, ['id', 'text', 'createdAt', 'check', 'checked']), images: [] }))
-  const threads = arr(q.threads).map((m) => {
-    const t = { ...obj(m) }
-    if (Array.isArray(t.images)) t.images = []
-    return t
-  })
+  const threads = arr(q.threads).map((m) => ({
+    ...pick(m, THREAD_MESSAGE_FIELDS), ...(Array.isArray(obj(m).images) ? { images: [] } : {})
+  }))
+  const skipped = arr(q.skipped).map((m) => ({
+    ...pick(m, ['id', 'text', 'createdAt', 'skippedAt', 'reason', 'restoredAt']), images: []
+  }))
   // Helpers waiting for the update: the words only (each has Send now on the phone too).
   const heldStarts = arr(q.heldStarts).map((s) => pick(s, ['id', 'task', 'createdAt']))
-  return scrub({ ...pick(q, ['held', 'heldFor', 'yoursGo', 'skipped', 'checking']), chat, threads, ...(heldStarts.length ? { heldStarts } : {}) })
+  return scrub({
+    ...pick(q, ['held', 'heldFor', 'yoursGo', 'checking']), chat, threads,
+    ...(Array.isArray(q.skipped) ? { skipped } : {}), ...(heldStarts.length ? { heldStarts } : {})
+  })
 }
 
 // The Prompt engineer's cards as a phone draws them: the words, the state, the brief and its questions. Not the

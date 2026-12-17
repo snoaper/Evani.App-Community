@@ -6,7 +6,8 @@
 
 import { QQ_TOOL } from './bible/names'
 import { QQ_VISUAL_AUTO_RETAKES, QQ_VISUAL_HOWTO, QQ_VISUAL_MAX_FINDINGS, QQ_VISUAL_NO_PICTURES_ASK, QQ_VISUAL_NOT_CHECKED, QQ_VISUAL_NOT_CHECKED_BOTH, QQ_VISUAL_UPGRADE_HELPER } from './bible/stages'
-import { qqSameQuestion, qqWorkerIssue, type QQIssue, type QQOutcome, type QQState, type QQSubmission } from './qqLoop'
+import type { QQIssue, QQOutcome, QQState, QQSubmission } from './qqLoop'
+import { qqSameQuestion, qqWorkerIssue } from './qqIssues'
 import type { QQReviewerPick } from './qqReviewKinds'
 import { qqReviewerOwnerReason } from './qqReviewerRetry'
 import { QQ_CAPTURE_ANSWER_MS, QQ_CAPTURE_HELP_TRIES, QQ_CAPTURE_HELP_WAIT_MS, qqCaptureOwnerReason, type QQCaptureHelp, type QQCaptureMethod } from './qqCaptureHelp'

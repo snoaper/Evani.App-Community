@@ -1,10 +1,11 @@
 // Layout: projects on the left, then the chat side (only the project's one
 // orchestrator) and, on the right, the project side (Threads, Files, Git, MCP).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { bindSwitchState, takeMainState } from './projectSwitchStore'
 import type { AppState, PauseState, ProjectActivity, RestartRequest, UpdateStatus } from '../../shared/types'
 import { api } from './util'
+import { createActivityLoader, initialActivity } from './activityReads'
 import { noteAccountMode } from './accountStore'
 import { setHaiku55 } from '../../shared/workers'
 import { runsWorking } from '../../shared/chatSendGate'
@@ -22,8 +23,11 @@ import WebChatPanel from './components/WebChatPanel'
 import LobbyPanel from './components/LobbyPanel'
 import ProjectPanel from './components/ProjectPanel'
 import ProjectSide from './components/ProjectSide'
-import SettingsDialog, { type SettingsTab } from './components/SettingsDialog'
-import TranscriptViewer from './components/TranscriptViewer'
+import type { SettingsTab } from './components/SettingsDialog'
+import LoadingDialog from './components/LoadingDialog'
+import { onDemand } from './onDemand'
+import MotionHost from './components/MotionHost'
+import { closeTranscriptViewer, useTranscriptTarget } from './transcriptStore'
 import SchedulesDialog from './components/SchedulesDialog'
 import ShareToX from './components/ShareToX'
 import RestartDialog from './components/RestartDialog'
@@ -40,7 +44,7 @@ import DesktopControlBar from './components/DesktopControlBar'
 import CrashReportCard from './components/CrashReportCard'
 import FeedbackDialog from './components/FeedbackDialog'
 import WhatsNewDialog from './components/WhatsNewDialog'
-import CapacityDashboard from './components/CapacityDashboard'
+import { closeCapacityDashboard, useCapacityDashboardOpen } from './capacityStore'
 import { setCapacityWork } from './capacityWorkStore'
 import WhatsNewVideo from './components/WhatsNewVideo'
 import VisualCompare from './components/VisualCompare'
@@ -52,7 +56,6 @@ import { runTessAction } from './voice/tessActions'
 import { useSpeechWarmUp } from './voice/warmUp'
 import { voiceSettings } from '../../shared/voice'
 import type { TessAction } from '../../shared/tessTools'
-import { lazy, Suspense } from 'react'
 import { LINK_LANE_MIN, clampSidebarWidth, shownSidebarWidth } from '../../shared/panelWidth'
 import { useLinkLane } from './linkLane'
 import { dragWidth, nudgedWidth, shownProjectWidth as shownProjectWidthFor, splitFromWidth, splitRoom } from '../../shared/splitLayout'
@@ -71,8 +74,20 @@ import { POPOUT_CHAT } from '../../shared/popoutWindows'
 
 // Voice control ("Hey Evani"): loaded only while it's on in Settings > Voice.
 const VoiceLayer = lazy(() => import('./voice/VoiceLayer'))
-// The Motion tab's hidden checker and exporter (always on; its own chunk, it brings the encoders).
-const MotionHost = lazy(() => import('./components/MotionHost'))
+const SettingsDialog = onDemand(() => import('./components/SettingsDialog'), p => <LoadingDialog title="Settings" close={p.onClose} />)
+const TranscriptViewer = onDemand(() => import('./components/TranscriptViewer'), () => <LoadingDialog title="transcript" close={closeTranscriptViewer} />)
+const CapacityDashboard = onDemand(() => import('./components/CapacityDashboard'), () => <LoadingDialog title="AI Usage & Capacity" close={closeCapacityDashboard} />)
+
+// Keep the subscriptions mounted, so requests arriving while a dialog's
+// code is still loading open the latest target, or stay closed if dismissed.
+function TranscriptDialog() {
+  const target = useTranscriptTarget()
+  return target && <TranscriptViewer key={target.opened} target={target} />
+}
+
+function CapacityDialog() {
+  return useCapacityDashboardOpen() && <CapacityDashboard />
+}
 
 // Files changed on disk in the selected project. `version` goes up on every batch.
 export interface FileChanges {
@@ -93,6 +108,7 @@ export default function App() {
   // Settings > Models' on/off switches, for every picker and worker list in this window.
   useEffect(() => syncModelToggles(state?.settings), [state?.settings])
   const [activities, setActivities] = useState<Record<string, ProjectActivity>>({})
+  const activityLoader = useRef<ReturnType<typeof createActivityLoader> | null>(null)
   const [changes, setChanges] = useState<FileChanges>({ version: 0, paths: [] })
   // Open again after a window reload for a window update, if it was open (reloadMemory.ts).
   const [showSettings, setShowSettings] = useState(() => recall<boolean>('settings-open') === true)
@@ -101,6 +117,10 @@ export default function App() {
   useEffect(() => remember('settings-open', () => settingsOpen.current || undefined), [])
   // Opened on a tab by something else, e.g. dictation needing the voice model.
   const [settingsIntent, setSettingsIntent] = useState<{ tab?: SettingsTab; setting?: string; notice?: string } | null>(null)
+  const closeSettings = useCallback(() => {
+    setShowSettings(false)
+    setSettingsIntent(null)
+  }, [])
   // The chat / project split: your ratio, or which side is made big (splitLayoutStore.ts). A pixel
   // width saved before the ratio existed still counts as yours until you drag or reset.
   const split = useSplit()
@@ -278,7 +298,8 @@ export default function App() {
       .haiku55()
       .then(setHaiku55, () => {})
       .then(() => api.getState())
-      .then(async (s) => {
+      .then((s) => {
+        if (activityLoader.current !== loader) return
         setState(s)
         // Orchestrators and web chats already running (e.g. the window reloaded
         // for a window update while they worked): show them again. Opening a
@@ -292,11 +313,8 @@ export default function App() {
             }
           })
           .catch(() => {})
-        // Load every project's threads so the sidebar can show who's working.
-        for (const p of s.projects) {
-          const activity = await api.getActivity(p.id)
-          setActivities((prev) => ({ ...prev, [p.id]: activity }))
-        }
+        const selected = s.webChats?.find(w => w.id === s.selectedWebChatId)?.projectId ?? s.selectedProjectId
+        void loader.start(s.projects, selected)
       })
     const offFiles = api.onFilesChanged((id, paths) => {
       if (id === projectIdRef.current) setChanges((c) => ({ version: c.version + 1, paths }))
@@ -313,14 +331,16 @@ export default function App() {
       heldActivity = null
       if (batch) setActivities((prev) => ({ ...prev, ...batch }))
     }
-    const offActivity = api.onActivity((id, activity) => {
+    const loader = createActivityLoader(initialActivity, (id, activity) => {
       if (!heldActivity) {
-        heldActivity = {}
+        heldActivity = Object.create(null) as Record<string, ProjectActivity>
         activityFrame = requestAnimationFrame(applyActivity)
         activityTimer = setTimeout(applyActivity, 250)
       }
       heldActivity[id] = activity
     })
+    activityLoader.current = loader
+    const offActivity = api.onActivity(loader.changed)
     api.getUpdateStatus().then(setUpdate).catch(() => {})
     // Evani.App's own orchestrator asking to restart: show the same confirmation as the button.
     const offRestart = api.onRestartRequest((request) => setRestartRequest(request))
@@ -340,6 +360,8 @@ export default function App() {
     return () => {
       offFiles()
       offActivity()
+      activityLoader.current = null
+      loader.close()
       cancelAnimationFrame(activityFrame)
       clearTimeout(activityTimer)
       offRestart()
@@ -401,7 +423,7 @@ export default function App() {
     if (!project) return
     if (isAssistant(project)) void api.assistantPrepare().catch(() => {}).then(() => api.watchFiles(project.id).catch(() => {}))
     else api.watchFiles(project.id).catch(() => {})
-    if (!activities[project.id]) api.getActivity(project.id).then((a) => setActivities((prev) => ({ ...prev, [project.id]: a })))
+    void activityLoader.current?.ensure(project.id)
     // A project moved to a new folder ("Change path…") is watched there.
   }, [project?.id, project?.path])
 
@@ -474,6 +496,7 @@ export default function App() {
         running={running}
         activities={activities}
         onChange={setState}
+        onSettingsIntent={SettingsDialog.preload}
         onOpenSettings={() => setShowSettings(true)}
         pause={pause}
         onRestart={() => setRestartRequest({})}
@@ -573,13 +596,7 @@ export default function App() {
         )}
       </ProjectSide>
       {showSettings && (
-        <ErrorGuard
-          area="settings"
-          onClose={() => {
-            setShowSettings(false)
-            setSettingsIntent(null)
-          }}
-        >
+        <ErrorGuard area="settings" onClose={closeSettings}>
           <SettingsDialog
             settings={state.settings}
             onChange={setState}
@@ -588,10 +605,7 @@ export default function App() {
             initialSetting={settingsIntent?.setting}
             voiceNotice={settingsIntent?.notice}
             project={project ? { id: project.id, name: project.name, workerModels: project.workerModels, accountId: project.accountId, accountPin: project.accountPin, geminiWorkers: project.geminiWorkers } : undefined}
-            onClose={() => {
-              setShowSettings(false)
-              setSettingsIntent(null)
-            }}
+            onClose={closeSettings}
           />
         </ErrorGuard>
       )}
@@ -610,8 +624,8 @@ export default function App() {
       <ErrorGuard area="dialog" name="schedules">
         <SchedulesDialog projects={state.projects} />
       </ErrorGuard>
-      <ErrorGuard area="dialog" name="transcript">
-        <TranscriptViewer />
+      <ErrorGuard area="dialog" name="transcript" onClose={closeTranscriptViewer}>
+        <TranscriptDialog />
       </ErrorGuard>
       <ErrorGuard area="dialog" name="compare">
         <VisualCompare />
@@ -628,8 +642,8 @@ export default function App() {
         <WhatsNewDialog />
       </ErrorGuard>
       {/* The AI Usage & Capacity dashboard, opened from the sidebar's AI Capacity panel (CapacityDashboard.tsx). */}
-      <ErrorGuard area="dialog" name="capacity">
-        <CapacityDashboard />
+      <ErrorGuard area="dialog" name="capacity" onClose={closeCapacityDashboard}>
+        <CapacityDialog />
       </ErrorGuard>
       <ErrorGuard area="dialog" name="whatsnew-video">
         <WhatsNewVideo hidden={gated} toursSeen={state.settings.toursSeen} />
@@ -661,9 +675,7 @@ export default function App() {
       <ShredNotice onChange={setState} />
       <RelayPageNotice />
       <CliPathNotice />
-      <Suspense fallback={null}>
-        <MotionHost />
-      </Suspense>
+      <MotionHost />
       <UpdateReadyCard pausePhase={pause.phase} dialogOpen={!!restartRequest} noticeShown={!!update?.lastResult} onRestart={() => setRestartRequest({})} />
     </div>
     </>
